@@ -18,11 +18,13 @@ Implements decisions from TASK-BRZ-01, TASK-SLV-01, DIR-021, and DIR-022:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html as html_lib
 import json
 import os
 import re
 import sys
+import uuid
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -241,6 +243,11 @@ Nhiệm vụ của bạn:
 3. Nguyên tắc nghiêm ngặt:
    - Không có thông tin -> `None` (hoặc `[]`). Tuyệt đối không dùng 'N/A', 'None', 'Not specified', 'Unknown'.
    - Nếu `is_competition = True`, `competitions` bắt buộc có ít nhất 1 phần tử với `name` và `summary` đầy đủ."""
+
+EXTRACTION_PROMPT_SHA256: str = hashlib.sha256(SYSTEM_PROMPT.encode("utf-8")).hexdigest()
+SILVER_SCHEMA_SHA256: str = hashlib.sha256(
+    json.dumps(Competition.model_json_schema(), sort_keys=True, ensure_ascii=False).encode("utf-8")
+).hexdigest()
 
 
 @dataclass
@@ -1174,6 +1181,10 @@ def _select_bronze_snapshots(
     for it in selected:
         resp = s3_client.get_object(Bucket=bucket_name, Key=it["key"])
         body_text = resp["Body"].read().decode("utf-8", errors="replace")
+        obj_meta = resp.get("Metadata") or {}
+        content_hash = str(obj_meta.get("content_hash") or "").strip() or hashlib.sha256(
+            body_text.encode("utf-8")
+        ).hexdigest()
         is_html = is_html_payload(body_text, it["format"])
         pages = split_bronze_pages(body_text, it["domain"]) if is_html else [(f"https://{it['domain']}/", body_text)]
         first_url = normalize_url(pages[0][0]) or f"https://{it['domain']}/"
@@ -1187,6 +1198,7 @@ def _select_bronze_snapshots(
             grouped[group_key] = {
                 **it,
                 "raw_text": body_text,
+                "content_hash": content_hash,
                 "is_html": is_html,
                 "pages": pages,
                 "source_url": first_url,
@@ -1203,10 +1215,12 @@ def run_silver_transform(
     max_items: int = 0,
     reference_year: int = DEFAULT_REFERENCE_YEAR,
     strict_gate: bool = False,
+    run_id: str | None = None,
 ) -> dict[str, Any]:
     """Execute Hybrid Deterministic Sandwich Silver transformation over R2 Bronze."""
     if not settings.bucket_name:
         raise RuntimeError("BUCKET_NAME is required in .env for Cloudflare R2 access.")
+    active_run_id = run_id or str(uuid.uuid4())
 
     s3_client = settings.create_r2_client()
     chosen_date, snapshots = _select_bronze_snapshots(
@@ -1406,18 +1420,26 @@ def run_silver_transform(
                 reasoning=ctx["reasoning"],
                 competitions=snap_comps,
             )
+            bronze_hash = snap.get("content_hash") or hashlib.sha256(
+                (snap.get("raw_text") or "").encode("utf-8")
+            ).hexdigest()
             record = {
                 "_metadata": {
+                    "run_id": active_run_id,
                     "source_domain": snap["domain"],
                     "source_url": snap["source_url"],
                     "canonical_official_url": snap_comps[0].url,
                     "source_key": snap["key"],
+                    "bronze_content_hash": bronze_hash,
                     "crawl_date": snap["date"],
                     "crawl_timestamp": snap["timestamp"],
                     "extracted_at": datetime.now(UTC).isoformat(),
                     "raw_length": len(snap["raw_text"]),
                     "clean_markdown_length": len(clean_md),
                     "pipeline_version": "v2_deterministic_sandwich",
+                    "llm_model": LLM_PROVIDER,
+                    "prompt_sha256": EXTRACTION_PROMPT_SHA256,
+                    "silver_schema_sha256": SILVER_SCHEMA_SHA256,
                 },
                 "_deterministic": signals.to_context_dict(),
                 **final_result.model_dump(mode="json"),
@@ -1464,11 +1486,15 @@ def run_silver_transform(
         batch_key = f"silver/batches/extractions_{chosen_date}_{ts_now}.json"
         batch_payload = {
             "metadata": {
+                "run_id": active_run_id,
                 "extraction_date": chosen_date,
                 "generated_at": datetime.now(UTC).isoformat(),
                 "total_targets": len(snapshots),
                 "successful_extractions": len(accepted_records),
                 "competitions_found": sum(len(r.get("competitions", [])) for r in accepted_records),
+                "llm_model": LLM_PROVIDER,
+                "prompt_sha256": EXTRACTION_PROMPT_SHA256,
+                "silver_schema_sha256": SILVER_SCHEMA_SHA256,
             },
             "results": accepted_records,
         }
@@ -1477,10 +1503,11 @@ def run_silver_transform(
             Key=batch_key,
             Body=json.dumps(batch_payload, ensure_ascii=False, indent=2).encode("utf-8"),
             ContentType="application/json; charset=utf-8",
-            Metadata={"layer": "silver", "extraction_date": chosen_date},
+            Metadata={"layer": "silver", "extraction_date": chosen_date, "run_id": active_run_id},
         )
 
     summary = {
+        "run_id": active_run_id,
         "chosen_date": chosen_date,
         "total_snapshots": len(snapshots),
         "ready_or_accepted": sum(1 for e in audit_entries if e["status"] in {"extracted", "ready_for_llm"}),
@@ -1490,6 +1517,9 @@ def run_silver_transform(
         "uploaded_json_count": len(uploaded_json_keys),
         "contract_gate_failures": contract_gate_failures,
         "entity_resolution": er_summary_dict,
+        "llm_model": LLM_PROVIDER,
+        "prompt_sha256": EXTRACTION_PROMPT_SHA256,
+        "silver_schema_sha256": SILVER_SCHEMA_SHA256,
         "entries": audit_entries,
     }
     if not dry_run and (accepted_records or run_llm):

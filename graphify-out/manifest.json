@@ -366,9 +366,9 @@
     "semantic_hash": "7cfecd5824eb7a7cc270fdf81012d48a"
   },
   "docs/tasks/tasks-data.json": {
-    "mtime": 1795927205.217791,
-    "seen": 1795927280.7350628,
-    "ast_hash": "80e3aa00781ace57eb8366dc9053736e",
+    "mtime": 1795929702.3221703,
+    "seen": 1795929778.3614576,
+    "ast_hash": "43f55b13029fda9156dda198a54c6da2",
     "semantic_hash": ""
   },
   "openapi.json": {
@@ -666,9 +666,9 @@
     "semantic_hash": "37b1e3e1ac3c069a97f3a4551f2d8c61"
   },
   "src/acdp/v2/gold_star_schema.py": {
-    "mtime": 1795926898.429531,
-    "seen": 1795927280.7351794,
-    "ast_hash": "59e17b41d3aa8bc3bfa2ec2be32c8e55",
+    "mtime": 1795929095.79565,
+    "seen": 1795929778.361557,
+    "ast_hash": "5e6c425ac8d1e2e8b41f35711d7af8ae",
     "semantic_hash": ""
   },
   "src/acdp/v2/rag_eval.py": {
@@ -678,10 +678,10 @@
     "semantic_hash": "ad9853f3ee2e42326bef9671a83e1612"
   },
   "src/acdp/v2/rag_ingest.py": {
-    "mtime": 1795708316.315181,
-    "seen": 1795852069.9282422,
-    "ast_hash": "aeecb95bdf0fe5d1f50314640cc19873",
-    "semantic_hash": "aeecb95bdf0fe5d1f50314640cc19873"
+    "mtime": 1795929470.5220568,
+    "seen": 1795929778.3615646,
+    "ast_hash": "5be23b3869069b37cdf073bf9b95b86c",
+    "semantic_hash": ""
   },
   "src/acdp/v2/schemas.py": {
     "mtime": 1795863117.3830037,
@@ -690,9 +690,9 @@
     "semantic_hash": ""
   },
   "src/acdp/v2/silver_transform.py": {
-    "mtime": 1795862951.8281,
-    "seen": 1795863362.9876754,
-    "ast_hash": "91eb4c879794813102d40d67f6ceacff",
+    "mtime": 1795929074.2876806,
+    "seen": 1795929778.3615756,
+    "ast_hash": "0ca142f4dcf06a1a2215053782c0671f",
     "semantic_hash": ""
   },
   "tests/api/__init__.py": {
@@ -1608,9 +1608,9 @@
     "semantic_hash": "f4b0ac20cb8d02434e27bead22c82cfd"
   },
   "docs/specs/0002-data-ingestion-and-schema-spec.md": {
-    "mtime": 1795863324.0311975,
-    "seen": 1795863362.9879785,
-    "ast_hash": "066cf1af69792d467fce52d38421ad5d",
+    "mtime": 1795929347.9194508,
+    "seen": 1795929778.3619153,
+    "ast_hash": "44afcb49d477adc9681954abbb505af2",
     "semantic_hash": ""
   },
   "docs/specs/0003-gold-dimensional-modeling-spec.md": {
@@ -1668,9 +1668,9 @@
     "semantic_hash": "9d040c80a6385b8004c99192e8877816"
   },
   "docs/tasks/task-registry.md": {
-    "mtime": 1795927210.9740062,
-    "seen": 1795927280.735816,
-    "ast_hash": "e05652ee8f24ca093dd837f20ecd745e",
+    "mtime": 1795929712.4383175,
+    "seen": 1795929778.3619342,
+    "ast_hash": "0c8f620e2835fbce65e9061b613351af",
     "semantic_hash": ""
   },
   ".agents/skills/academic-researcher/SKILL.md": {
@@ -1899,6 +1899,30 @@
     "mtime": 1795927267.7724621,
     "seen": 1795927280.7355678,
     "ast_hash": "0eecae758d28fadafaf0b140ca2e5c16",
+    "semantic_hash": ""
+  },
+  "src/acdp/v2/run_manifest.py": {
+    "mtime": 1795929602.8950062,
+    "seen": 1795929778.3615692,
+    "ast_hash": "48305b77580848c618da845d8ed03697",
+    "semantic_hash": ""
+  },
+  "tests/test_lineage_idempotency_dq06.py": {
+    "mtime": 1795929251.5491345,
+    "seen": 1795929778.3616133,
+    "ast_hash": "fcf07fa449192c9a2731d36a455b1a05",
+    "semantic_hash": ""
+  },
+  "docs/deliverables/TASK-DQ-06-lineage-manifest-and-idempotency-visual-dossier.html": {
+    "mtime": 1795929701.0142713,
+    "seen": 1795929778.3618052,
+    "ast_hash": "73cd4b102b77c34033087f6245838df4",
+    "semantic_hash": ""
+  },
+  "docs/deliverables/TASK-DQ-06-lineage-manifest-and-idempotency.md": {
+    "mtime": 1795929733.7560244,
+    "seen": 1795929778.3618069,
+    "ast_hash": "3eb79925115138fdccc101a57b6bf266",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {

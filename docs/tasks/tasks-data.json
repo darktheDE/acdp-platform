@@ -1143,7 +1143,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Vấn đề: Pipeline chạy on-demand từ Discovery -> Bronze -> Silver -> Gold -> Qdrant chưa ghi nhận run manifest thống nhất và chưa được kiểm thử chạy lại (idempotency). Kiểm chứng 3 trục — Lý thuyết: Data Lineage và Functional Data Engineering (idempotent, reproducible runs); Thực tiễn: lưu run_id, input content hash, schema version, model version, output row counts cho mỗi lần chạy để audit và debug; Người dùng: đảm bảo chạy lại pipeline khi cập nhật dữ liệu không làm nhân đôi bản ghi hay hỏng trạng thái web/RAG. Phương pháp: bổ sung run manifest JSON lưu kèm mỗi batch chạy, viết test chạy pipeline 2 lần liên tiếp trên cùng tập đầu vào cố định và so sánh snapshot Gold/Qdrant. Tiêu chí chấp nhận: mỗi lần chạy sinh manifest truy vết từ input hash tới output; chạy lại 2 lần cho output giống hệt nhau. Phụ thuộc: sau TASK-DQ-01, TASK-DQ-03, TASK-DQ-05.",
       "research_questions": [
@@ -1154,10 +1154,21 @@
         "Kiểm thử idempotency end-to-end: chạy 2 lần liên tiếp trên cùng input cho kết quả Gold và Qdrant đồng nhất."
       ],
       "deliverables": [
-        "docs/deliverables/TASK-DQ-06-lineage-manifest-and-idempotency.md"
+        "src/acdp/v2/run_manifest.py",
+        "src/acdp/v2/silver_transform.py",
+        "src/acdp/v2/gold_star_schema.py",
+        "src/acdp/v2/rag_ingest.py",
+        "tests/test_lineage_idempotency_dq06.py",
+        "docs/specs/0002-data-ingestion-and-schema-spec.md",
+        "docs/experiments/data/dq06-idempotency-report.json",
+        "docs/experiments/data/dq06-sample-run-manifest.json",
+        "docs/experiments/data/dq06-r2-live-lineage-audit.json",
+        "docs/experiments/data/dq06-benchmark-results.json",
+        "docs/deliverables/TASK-DQ-06-lineage-manifest-and-idempotency.md",
+        "docs/deliverables/TASK-DQ-06-lineage-manifest-and-idempotency-visual-dossier.html"
       ],
-      "notes": "Phụ thuộc TASK-DQ-01, TASK-DQ-03, TASK-DQ-05.",
-      "updated_at": "2026-11-25"
+      "notes": "Hoàn tất PipelineRunManifest (Pydantic v2 + OpenLineage) và kiểm thử 2 lượt E2E liên tiếp (0 gói pip mới). Sửa lỗi xóa đè đa mùa giải trên Qdrant (delete theo competition_key/source_key thay vì domain). Kiểm chứng 2x E2E (16->12): Bronze Run 2 skipped 16/16, 15/15 Gold Parquets khớp SHA-256 (6facbac1db073d0b...) + 50/50 & 19/19 DQ-05, Qdrant 12/12 points khớp SHA-256 (a387d913eff1abc5...), 12/12 truy vết ngược thành công. Live R2+Qdrant Cloud (chỉ đọc): 34/34 Bronze HTML có content_hash, 15 Gold tables audited, 778 Qdrant points. Benchmark 10->500 cuộc thi: hash Gold 112.73 ms. 6/6 pytest PASSED & 0 lỗi ruff.",
+      "updated_at": "2026-11-29"
     },
     {
       "id": "TASK-QA-07",

@@ -366,9 +366,9 @@
     "semantic_hash": "7cfecd5824eb7a7cc270fdf81012d48a"
   },
   "docs/tasks/tasks-data.json": {
-    "mtime": 1795926562.4875515,
-    "seen": 1795926643.5498192,
-    "ast_hash": "ffff6e8d3615ffd3bd16e14a5054a10e",
+    "mtime": 1795927205.217791,
+    "seen": 1795927280.7350628,
+    "ast_hash": "80e3aa00781ace57eb8366dc9053736e",
     "semantic_hash": ""
   },
   "openapi.json": {
@@ -666,9 +666,9 @@
     "semantic_hash": "37b1e3e1ac3c069a97f3a4551f2d8c61"
   },
   "src/acdp/v2/gold_star_schema.py": {
-    "mtime": 1795862957.5481856,
-    "seen": 1795863362.987666,
-    "ast_hash": "77fa536fa66a6b41c4d9117a883236eb",
+    "mtime": 1795926898.429531,
+    "seen": 1795927280.7351794,
+    "ast_hash": "59e17b41d3aa8bc3bfa2ec2be32c8e55",
     "semantic_hash": ""
   },
   "src/acdp/v2/rag_eval.py": {
@@ -1614,10 +1614,10 @@
     "semantic_hash": ""
   },
   "docs/specs/0003-gold-dimensional-modeling-spec.md": {
-    "mtime": 1795708365.6966126,
-    "seen": 1795852069.9284825,
-    "ast_hash": "986b01b6fbbdb0730de3d5aa044f3be2",
-    "semantic_hash": "986b01b6fbbdb0730de3d5aa044f3be2"
+    "mtime": 1795927098.9367044,
+    "seen": 1795927280.7357914,
+    "ast_hash": "8f31bca1bb5367ca3bbf0d9adf4ac339",
+    "semantic_hash": ""
   },
   "docs/specs/0004-serving-api-and-oltp-spec.md": {
     "mtime": 1795709757.1904385,
@@ -1668,9 +1668,9 @@
     "semantic_hash": "9d040c80a6385b8004c99192e8877816"
   },
   "docs/tasks/task-registry.md": {
-    "mtime": 1795926564.6932638,
-    "seen": 1795926643.550269,
-    "ast_hash": "3b469a817246e34adf60daf2b9241011",
+    "mtime": 1795927210.9740062,
+    "seen": 1795927280.735816,
+    "ast_hash": "e05652ee8f24ca093dd837f20ecd745e",
     "semantic_hash": ""
   },
   ".agents/skills/academic-researcher/SKILL.md": {
@@ -1875,6 +1875,30 @@
     "mtime": 1795926616.3971312,
     "seen": 1795926643.550177,
     "ast_hash": "6a0139de7d4b31a4bac090513a963766",
+    "semantic_hash": ""
+  },
+  "src/acdp/v2/gold_validate.py": {
+    "mtime": 1795926897.1890688,
+    "seen": 1795927280.735182,
+    "ast_hash": "160e70c67bf09b41b54486ddeb8d093b",
+    "semantic_hash": ""
+  },
+  "tests/test_gold_integrity_dq05.py": {
+    "mtime": 1795926953.5095317,
+    "seen": 1795927280.735238,
+    "ast_hash": "d5211385504b3f96a8267afffe3e9114",
+    "semantic_hash": ""
+  },
+  "docs/deliverables/TASK-DQ-05-gold-integrity-and-reconciliation-visual-dossier.html": {
+    "mtime": 1795927194.4768393,
+    "seen": 1795927280.735564,
+    "ast_hash": "1258285f4dc9f5703e66356894f3f36f",
+    "semantic_hash": ""
+  },
+  "docs/deliverables/TASK-DQ-05-gold-integrity-and-reconciliation.md": {
+    "mtime": 1795927267.7724621,
+    "seen": 1795927280.7355678,
+    "ast_hash": "0eecae758d28fadafaf0b140ca2e5c16",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {

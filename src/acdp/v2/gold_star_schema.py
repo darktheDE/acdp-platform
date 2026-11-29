@@ -1231,8 +1231,12 @@ def build_gold_star_schema(
     enforce_contract: bool = True,
     reference_year: int = DEFAULT_REFERENCE_YEAR,
     gate_report_path: Path | None = None,
+    loaded_at_override: datetime | None = None,
+    run_id: str | None = None,
 ) -> list[str | Path]:
     """Build Two-Tier Gold Star Schema in DuckDB (:memory: for R2-only, or atomic swap if db_path given)."""
+    _ = run_id  # Reserved for caller run manifest correlation without mutating Gold star columns
+    loaded_ts = loaded_at_override or datetime.now()
     if enforce_contract:
         pre_rules = validate_silver_records_pydantic(competitions, reference_year=reference_year)
         if not competitions or any(r.status == "FAIL" for r in pre_rules):
@@ -1423,7 +1427,7 @@ def build_gold_star_schema(
                     c.event_start,
                     c.event_end,
                     source_batch_file,
-                    datetime.now(),
+                    loaded_ts,
                 )
             )
             stg_text_rows.append((comp_sk, c.challenge_overview))
