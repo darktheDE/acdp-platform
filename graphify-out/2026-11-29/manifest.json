@@ -192,10 +192,10 @@
     "semantic_hash": "cdc85fb922027939016563169744f0b4"
   },
   "apps/web/app/globals.css": {
-    "mtime": 1795504066.3660257,
-    "seen": 1795852069.9281294,
-    "ast_hash": "96279994391bcce547f34196bff1e0ab",
-    "semantic_hash": "96279994391bcce547f34196bff1e0ab"
+    "mtime": 1795951073.7667608,
+    "seen": 1795951504.9680874,
+    "ast_hash": "b131edcda91474a071199032d8c8c295",
+    "semantic_hash": ""
   },
   "apps/web/app/layout.tsx": {
     "mtime": 1795624143.8706186,
@@ -288,10 +288,10 @@
     "semantic_hash": "655bf6b103dc85d5594b4c4f6f1cb800"
   },
   "apps/web/components/layout/AppShell.tsx": {
-    "mtime": 1795624085.7930534,
-    "seen": 1795852069.9281518,
-    "ast_hash": "3c81bdd718e83b42711781bea1e7f3ce",
-    "semantic_hash": "3c81bdd718e83b42711781bea1e7f3ce"
+    "mtime": 1795951077.8352427,
+    "seen": 1795951504.9681249,
+    "ast_hash": "769f9bdf53071b124052ab4e6aff31a6",
+    "semantic_hash": ""
   },
   "apps/web/components/layout/ThemeToggle.tsx": {
     "mtime": 1795504066.3740273,
@@ -300,15 +300,15 @@
     "semantic_hash": "2bb116d6c05e67987df8642d9b948763"
   },
   "apps/web/components/layout/TopNav.tsx": {
-    "mtime": 1795709629.7106853,
-    "seen": 1795852069.9281547,
-    "ast_hash": "4e7b00b3ec8559c1ae151f5fd61a1feb",
-    "semantic_hash": "4e7b00b3ec8559c1ae151f5fd61a1feb"
+    "mtime": 1795951076.902947,
+    "seen": 1795951504.9681284,
+    "ast_hash": "e78b9e913bfe5dd5e3528ee45931343e",
+    "semantic_hash": ""
   },
   "apps/web/lib/api-client.ts": {
-    "mtime": 1795949241.0921285,
-    "seen": 1795949721.8412137,
-    "ast_hash": "2cba5c96bdbf37d9b5fb5be3c7288511",
+    "mtime": 1795951056.752077,
+    "seen": 1795951504.9681315,
+    "ast_hash": "45c0da3bd06007914672c4c3536246d8",
     "semantic_hash": ""
   },
   "apps/web/lib/auth-context.tsx": {
@@ -354,9 +354,9 @@
     "semantic_hash": "fb7634113034bccbca12ddc40348b77d"
   },
   "apps/web/types/api.d.ts": {
-    "mtime": 1795949220.2746565,
-    "seen": 1795949721.8412275,
-    "ast_hash": "97e7abda59d06d8eb4873f42bbe0dd71",
+    "mtime": 1795951056.8982563,
+    "seen": 1795951504.9681504,
+    "ast_hash": "4a814e892ddb9e85a7fdf87c38adaa87",
     "semantic_hash": ""
   },
   "docker-compose.yml": {
@@ -366,15 +366,15 @@
     "semantic_hash": "7cfecd5824eb7a7cc270fdf81012d48a"
   },
   "docs/tasks/tasks-data.json": {
-    "mtime": 1795949686.8608873,
-    "seen": 1795949721.8412383,
-    "ast_hash": "d0215bb116e4144265312a01915dcb3d",
+    "mtime": 1795951395.2965925,
+    "seen": 1795951504.9681623,
+    "ast_hash": "6212f4dbf81ec04d03ac6f85a8c7ab68",
     "semantic_hash": ""
   },
   "openapi.json": {
-    "mtime": 1795949206.807507,
-    "seen": 1795949721.8412397,
-    "ast_hash": "118ab435452ef2826ae6308cedf9d358",
+    "mtime": 1795951051.248423,
+    "seen": 1795951504.9681642,
+    "ast_hash": "09fe7b01278fb2e3149b211d88e53513",
     "semantic_hash": ""
   },
   "pyproject.toml": {
@@ -750,9 +750,9 @@
     "semantic_hash": "15f100e2b9910b6ce9e53f3bd76e7821"
   },
   "tests/test_frontend_ux_and_root_sync.py": {
-    "mtime": 1795949310.7729259,
-    "seen": 1795949721.841387,
-    "ast_hash": "fe73193c8eed194b86ee1801ee43444c",
+    "mtime": 1795951159.2220416,
+    "seen": 1795951504.9683108,
+    "ast_hash": "87fdad2622bb251650b51812f8449df9",
     "semantic_hash": ""
   },
   "tests/test_gold_star_schema.py": {
@@ -1620,9 +1620,9 @@
     "semantic_hash": ""
   },
   "docs/specs/0004-serving-api-and-oltp-spec.md": {
-    "mtime": 1795949443.2005386,
-    "seen": 1795949721.8416958,
-    "ast_hash": "39e8634febfa251b817ab79d887fda0b",
+    "mtime": 1795951392.609137,
+    "seen": 1795951504.9686167,
+    "ast_hash": "e0a73d7e513d411058fa9beee4f1a265",
     "semantic_hash": ""
   },
   "docs/specs/0005-frontend-design-system-and-ux-spec.md": {
@@ -1668,9 +1668,9 @@
     "semantic_hash": "9d040c80a6385b8004c99192e8877816"
   },
   "docs/tasks/task-registry.md": {
-    "mtime": 1795949694.0510087,
-    "seen": 1795949721.8417096,
-    "ast_hash": "a1296e3db4b3a2c99ea136add9e56571",
+    "mtime": 1795951476.6366148,
+    "seen": 1795951504.9686306,
+    "ast_hash": "9750bac23c2e5dafade4a0cfc1721164",
     "semantic_hash": ""
   },
   ".agents/skills/academic-researcher/SKILL.md": {
@@ -1848,9 +1848,9 @@
     "semantic_hash": ""
   },
   "docs/contracts/rtm-registry.yaml": {
-    "mtime": 1795949437.1119213,
-    "seen": 1795949721.8412366,
-    "ast_hash": "c88f1155c88e362b7bcd2a1f093b7d59",
+    "mtime": 1795951393.892709,
+    "seen": 1795951504.968161,
+    "ast_hash": "d9204c624d68121c1fc2c59ca7987859",
     "semantic_hash": ""
   },
   "src/acdp/v2/rtm_audit.py": {
@@ -1860,9 +1860,9 @@
     "semantic_hash": ""
   },
   "tests/test_rtm_qa02.py": {
-    "mtime": 1795949438.4866383,
-    "seen": 1795949721.8414013,
-    "ast_hash": "d24b51996dac98bfb0661e93ccceb738",
+    "mtime": 1795951460.6758537,
+    "seen": 1795951504.9683251,
+    "ast_hash": "b0e151e1d7031989acf4801ad7acd682",
     "semantic_hash": ""
   },
   "docs/deliverables/TASK-QA-02-requirements-traceability-matrix-visual-dossier.html": {
@@ -1926,27 +1926,27 @@
     "semantic_hash": ""
   },
   "apps/web/components/competitions/CompetitionTeamsSection.tsx": {
-    "mtime": 1795949377.25798,
-    "seen": 1795949721.8412023,
-    "ast_hash": "6fddb31e1662abcbcb760b8e8a2927ac",
+    "mtime": 1795951133.4398546,
+    "seen": 1795951504.9681191,
+    "ast_hash": "f04c1c6f436bc68f2399e6b30923843e",
     "semantic_hash": ""
   },
   "src/acdp/api/routers/teams.py": {
-    "mtime": 1795949188.044889,
-    "seen": 1795949721.8412876,
-    "ast_hash": "02572559ca9149a5e8e7dfec993fa432",
+    "mtime": 1795951039.8334906,
+    "seen": 1795951504.968214,
+    "ast_hash": "62bc2ff2c895ac2c3494c0be66bd5ce2",
     "semantic_hash": ""
   },
   "src/acdp/api/schemas/teams.py": {
-    "mtime": 1795949186.121997,
-    "seen": 1795949721.8413038,
-    "ast_hash": "d47835efd31686776cf956fef1838ed1",
+    "mtime": 1795951036.216421,
+    "seen": 1795951504.9682293,
+    "ast_hash": "09a5228cfe7b6ecc99963f6ad3f25883",
     "semantic_hash": ""
   },
   "tests/api/test_teams.py": {
-    "mtime": 1795949233.1902606,
-    "seen": 1795949721.8413703,
-    "ast_hash": "fdcba1f6cc110cf12fe7bb9e720f8149",
+    "mtime": 1795951156.8934214,
+    "seen": 1795951504.968294,
+    "ast_hash": "09f09b50bd1b58f8fb647960c278c649",
     "semantic_hash": ""
   },
   "docs/deliverables/TASK-SRV-02-competition-team-formation-oltp-visual-dossier.html": {
@@ -1956,9 +1956,45 @@
     "semantic_hash": ""
   },
   "docs/deliverables/TASK-SRV-02-competition-team-formation-oltp.md": {
-    "mtime": 1795949672.9092252,
-    "seen": 1795949721.8416467,
-    "ast_hash": "1aa577cc8eed56a2dfc179fa7c29501a",
+    "mtime": 1795949724.5231073,
+    "seen": 1795951504.9685674,
+    "ast_hash": "f4bc66eb7759ae27891cd75b0c4975a1",
+    "semantic_hash": ""
+  },
+  "apps/web/app/teams/[teamId]/page.tsx": {
+    "mtime": 1795951126.8293045,
+    "seen": 1795951504.9680998,
+    "ast_hash": "a34b7dd75f5e32cbadf2e7afad57b8b4",
+    "semantic_hash": ""
+  },
+  "apps/web/app/teams/page.tsx": {
+    "mtime": 1795951128.019796,
+    "seen": 1795951504.9681022,
+    "ast_hash": "336859cdb216ba7e1b9d001878b283f9",
+    "semantic_hash": ""
+  },
+  "apps/web/components/teams/TeamSummarySheet.tsx": {
+    "mtime": 1795951125.0881803,
+    "seen": 1795951504.9681299,
+    "ast_hash": "a473987bbb25aed7f75715d870643bfb",
+    "semantic_hash": ""
+  },
+  "apps/web/lib/team-summary.ts": {
+    "mtime": 1795951078.7651286,
+    "seen": 1795951504.968138,
+    "ast_hash": "9ca771c7e6a2097ead178b296cb4da82",
+    "semantic_hash": ""
+  },
+  "docs/deliverables/TASK-SRV-03-team-summary-and-print-page-visual-dossier.html": {
+    "mtime": 1795951447.0562665,
+    "seen": 1795951504.9685688,
+    "ast_hash": "08ec91eeb679cafdf8361da73044aaa8",
+    "semantic_hash": ""
+  },
+  "docs/deliverables/TASK-SRV-03-team-summary-and-print-page.md": {
+    "mtime": 1795951445.9933083,
+    "seen": 1795951504.9685705,
+    "ast_hash": "36e4291f55b33dd2997fdb6df08e3515",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {

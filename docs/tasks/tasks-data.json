@@ -889,7 +889,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Xây dựng script kiểm toán tự động 8 chốt Gate G1–G8 trước khi triển khai lên Vercel Hobby và HF Spaces / Render: kiểm tra không lộ secret trong NEXT_PUBLIC_*, kiểm tra JWT Secret Production, xác nhận /docs ẩn, /rag/chat yêu cầu JWT, và Rate Limiter hoạt động.",
       "research_questions": [],
@@ -898,11 +898,13 @@
       ],
       "deliverables": [
         "src/acdp/v2/security_audit.py",
+        "tests/test_security_audit_sec03.py",
+        "docs/experiments/data/sec03-security-audit-report.json",
         "docs/deliverables/TASK-SEC-00-pre-deployment-security-and-owasp-report.md",
         "docs/deliverables/TASK-SEC-00-pre-deployment-security-and-owasp-report-visual-dossier.html"
       ],
-      "notes": "Cổng kiểm tra bắt buộc trước TASK-TST-01 (Demo Day Cloud).",
-      "updated_at": "2026-11-24"
+      "notes": "Hoàn tất CLI kiểm toán tự động 8 chốt G1–G8 (preflight 8/8 PASS trong 1309.86 ms trên 105 files; hỗ trợ --strict-prod, --env-file, --base-url, --probe-rate-limit, --out). Kiểm chứng 10/10 pytest PASSED (tests/test_security_audit_sec03.py), 0 lỗi ruff, mở đường cho TASK-QA-08 và TASK-TST-01.",
+      "updated_at": "2026-11-29"
     },
     {
       "id": "TASK-QA-01",
