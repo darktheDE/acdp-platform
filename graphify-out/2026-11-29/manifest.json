@@ -366,9 +366,9 @@
     "semantic_hash": "7cfecd5824eb7a7cc270fdf81012d48a"
   },
   "docs/tasks/tasks-data.json": {
-    "mtime": 1795926009.1608934,
-    "seen": 1795926089.2201672,
-    "ast_hash": "5166af771998ac784a20ed050ed9e9b0",
+    "mtime": 1795926562.4875515,
+    "seen": 1795926643.5498192,
+    "ast_hash": "ffff6e8d3615ffd3bd16e14a5054a10e",
     "semantic_hash": ""
   },
   "openapi.json": {
@@ -1668,9 +1668,9 @@
     "semantic_hash": "9d040c80a6385b8004c99192e8877816"
   },
   "docs/tasks/task-registry.md": {
-    "mtime": 1795926011.3596492,
-    "seen": 1795926089.2206466,
-    "ast_hash": "22bad904a0ec0851c8862976d5ead68d",
+    "mtime": 1795926564.6932638,
+    "seen": 1795926643.550269,
+    "ast_hash": "3b469a817246e34adf60daf2b9241011",
     "semantic_hash": ""
   },
   ".agents/skills/academic-researcher/SKILL.md": {
@@ -1845,6 +1845,36 @@
     "mtime": 1795926052.9749963,
     "seen": 1795926089.2205532,
     "ast_hash": "8d9cfe34a5a9a667a14891ede344b54d",
+    "semantic_hash": ""
+  },
+  "docs/contracts/rtm-registry.yaml": {
+    "mtime": 1795926372.3144107,
+    "seen": 1795926643.5498166,
+    "ast_hash": "2f8e53237cba242e9a474b8fbf172ce1",
+    "semantic_hash": ""
+  },
+  "src/acdp/v2/rtm_audit.py": {
+    "mtime": 1795926457.6083722,
+    "seen": 1795926643.5499244,
+    "ast_hash": "36abc2cdd1c82d58655cb1f8b117fd8b",
+    "semantic_hash": ""
+  },
+  "tests/test_rtm_qa02.py": {
+    "mtime": 1795926428.8555205,
+    "seen": 1795926643.5499725,
+    "ast_hash": "e88bec74c562588de2436e1d2f954118",
+    "semantic_hash": ""
+  },
+  "docs/deliverables/TASK-QA-02-requirements-traceability-matrix-visual-dossier.html": {
+    "mtime": 1795926542.0953574,
+    "seen": 1795926643.5501752,
+    "ast_hash": "1cc9b6cee0236558b0a9c9fe40bfeeae",
+    "semantic_hash": ""
+  },
+  "docs/deliverables/TASK-QA-02-requirements-traceability-matrix.md": {
+    "mtime": 1795926616.3971312,
+    "seen": 1795926643.550177,
+    "ast_hash": "6a0139de7d4b31a4bac090513a963766",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {

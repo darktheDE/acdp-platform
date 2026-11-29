@@ -1110,7 +1110,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Vấn đề: Gold Star Schema đã được phản biện mô hình (TASK-GLD-01) và hiệu chỉnh (TASK-GLD-02) nhưng chưa có bộ kiểm thử tự động chứng minh tính đúng đắn dữ liệu sau khi build. Kiểm chứng 3 trục — Lý thuyết: 4 bước thiết kế Kimball (chọn grain, xác định dimensions/facts, surrogate keys, referential integrity); Thực tiễn: dbt-style schema tests (unique, not_null, relationships, reconciliation Silver-Gold); Người dùng: dashboard giảng viên/sinh viên và API đọc Gold phải trả lời đúng 100% câu hỏi nghiệp vụ đã chốt ở TASK-QA-02. Phương pháp: viết bộ test SQL/DuckDB tự động kiểm tra tính duy nhất ở grain khai báo, phát hiện FK mồ côi, đối soát tổng số cuộc thi/giải thưởng với Silver và chạy truy vấn mẫu cho mọi câu hỏi nghiệp vụ. Tiêu chí chấp nhận: 0 bản ghi trùng grain, 0 FK mồ côi, số liệu khớp 100% với Silver và giải được 100% câu hỏi từ QA-02. Phụ thuộc: sau TASK-GLD-02 và TASK-QA-02.",
       "research_questions": [
@@ -1121,10 +1121,18 @@
         "Đối soát số liệu Gold vs Silver khớp 100% và thực thi thành công 100% truy vấn nghiệp vụ từ TASK-QA-02."
       ],
       "deliverables": [
-        "docs/deliverables/TASK-DQ-05-gold-integrity-and-reconciliation.md"
+        "src/acdp/v2/gold_validate.py",
+        "src/acdp/v2/gold_star_schema.py",
+        "tests/test_gold_integrity_dq05.py",
+        "docs/specs/0003-gold-dimensional-modeling-spec.md",
+        "docs/experiments/data/dq05-r2-live-audit-report.json",
+        "docs/experiments/data/dq05-e2e-fixture-report.json",
+        "docs/experiments/data/dq05-benchmark-results.json",
+        "docs/deliverables/TASK-DQ-05-gold-integrity-and-reconciliation.md",
+        "docs/deliverables/TASK-DQ-05-gold-integrity-and-reconciliation-visual-dossier.html"
       ],
-      "notes": "Phụ thuộc TASK-GLD-02 và TASK-QA-02.",
-      "updated_at": "2026-11-25"
+      "notes": "Hoàn tất động cơ kiểm chứng 5 bộ (0 gói pip mới) và tích hợp --verify-integrity vào gold_star_schema.py. Live Cloudflare R2 (read-only): 50/50 Core Checks (G01-G15, K01-K10, R01-R13, X01-X12), 19/19 SQL nghiệp vụ TASK-QA-02 và 4/4 Legacy BI Views PASSED (1475.15 ms; 24 cuộc thi, 90 giải, 89 mốc, bảo toàn 6,997,591,840 VND với sai số 0.00 VND tại Fact/KPI/Domain Bridge và 0.08 VND làm tròn trên Organizer Mart <= 1.0 VND). Fixture E2E 16->12 đạt 50/50 + 19/19 (601.01 ms); benchmark mở rộng 10->500 cuộc thi đạt < 640 ms validate; 8/8 pytest (bao gồm tiêm lỗi đột biến) PASSED & 0 lỗi ruff.",
+      "updated_at": "2026-11-29"
     },
     {
       "id": "TASK-DQ-06",
