@@ -925,7 +925,7 @@
       "task_type": "Architecture",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Vấn đề: NT-013 có danh sách yêu cầu nhưng chưa truy vết 1-1 tới schema Silver/Gold, API và UI, dẫn đến nguy cơ tồn tại field thừa hoặc thiếu câu hỏi nghiệp vụ cốt lõi. Kiểm chứng 3 trục — Lý thuyết: áp dụng Requirements Traceability Matrix (RTM) và Kimball Bus Matrix; Thực tiễn: quy trình schema-first / domain-driven analytics tại các đội ngũ dữ liệu sản phẩm; Người dùng: đảm bảo mọi user story của các Persona sinh viên/giảng viên (chốt ở TASK-QA-03) đều có dữ liệu đầu ra chính xác. Phương pháp: ánh xạ từng user story -> field Silver -> bảng/cột Gold -> endpoint FastAPI -> màn hình Next.js; rà soát field 'mồ côi' để loại bỏ hoặc ghi rõ lý do giữ. Tiêu chí chấp nhận: 100% user story từ bộ Persona & GVHD có đường dẫn end-to-end tới Gold/OLTP; 0 field mồ côi không có giải trình. Phụ thuộc: sau TASK-QA-03; làm đầu vào cho TASK-DQ-02, TASK-DQ-05 và TASK-QA-07.",
       "research_questions": [
@@ -936,10 +936,15 @@
         "Xác định và xử lý (loại bỏ hoặc giải trình) toàn bộ field không có consumer."
       ],
       "deliverables": [
-        "docs/deliverables/TASK-QA-02-requirements-traceability-matrix.md"
+        "docs/contracts/rtm-registry.yaml",
+        "src/acdp/v2/rtm_audit.py",
+        "tests/test_rtm_qa02.py",
+        "docs/experiments/data/qa02-rtm-audit-report.json",
+        "docs/deliverables/TASK-QA-02-requirements-traceability-matrix.md",
+        "docs/deliverables/TASK-QA-02-requirements-traceability-matrix-visual-dossier.html"
       ],
-      "notes": "Phụ thuộc TASK-QA-03; cung cấp bộ câu hỏi nghiệp vụ chuẩn cho TASK-DQ-02, TASK-DQ-05 và TASK-QA-07.",
-      "updated_at": "2026-11-25"
+      "notes": "Hoàn tất sau TASK-QA-03: truy vết 100% (24/24 câu hỏi QA-03 + 2 story vận hành) tới 266 cột thực tế (Silver=65, Gold=146, OLTP=55) với 0 trường mồ côi thiếu giải trình (185 ACTIVE_E2E, 53 GOVERNANCE_RETAIN, 24 PLANNED_CYCLE_08_09, 4 DEPRECATE_OR_FIX), phủ 30/30 FastAPI endpoints và 9/9 Next.js pages; dry-run 19/19 câu SQL Gold đạt 0 lỗi cho TASK-DQ-05; 13/13 pytest PASSED & 0 lỗi ruff.",
+      "updated_at": "2026-11-29"
     },
     {
       "id": "TASK-QA-03",

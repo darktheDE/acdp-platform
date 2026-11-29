@@ -366,9 +366,9 @@
     "semantic_hash": "7cfecd5824eb7a7cc270fdf81012d48a"
   },
   "docs/tasks/tasks-data.json": {
-    "mtime": 1795863325.599336,
-    "seen": 1795863362.9875708,
-    "ast_hash": "27d128b61b137bae822b76c968edc70b",
+    "mtime": 1795926009.1608934,
+    "seen": 1795926089.2201672,
+    "ast_hash": "5166af771998ac784a20ed050ed9e9b0",
     "semantic_hash": ""
   },
   "openapi.json": {
@@ -1668,9 +1668,9 @@
     "semantic_hash": "9d040c80a6385b8004c99192e8877816"
   },
   "docs/tasks/task-registry.md": {
-    "mtime": 1795863335.9127252,
-    "seen": 1795863362.9879966,
-    "ast_hash": "476af4797dc70a92f024492b87a512b4",
+    "mtime": 1795926011.3596492,
+    "seen": 1795926089.2206466,
+    "ast_hash": "22bad904a0ec0851c8862976d5ead68d",
     "semantic_hash": ""
   },
   ".agents/skills/academic-researcher/SKILL.md": {
@@ -1815,6 +1815,36 @@
     "mtime": 1795863483.7689636,
     "seen": 1795863545.998017,
     "ast_hash": "b5b4d943fff01428786d38074e1bda04",
+    "semantic_hash": ""
+  },
+  "docs/contracts/qa03-personas-and-business-questions.yaml": {
+    "mtime": 1795925877.2740989,
+    "seen": 1795926089.220163,
+    "ast_hash": "52585fc91fe168ff215998cfa2e5b417",
+    "semantic_hash": ""
+  },
+  "src/acdp/v2/qa03_validation.py": {
+    "mtime": 1795925893.4169433,
+    "seen": 1795926089.2202773,
+    "ast_hash": "963ac603a7b36f4ea5ea20b36584a51e",
+    "semantic_hash": ""
+  },
+  "tests/test_qa03_persona_validation.py": {
+    "mtime": 1795925836.9937189,
+    "seen": 1795926089.2203295,
+    "ast_hash": "84dc7a19d3bbbcd26ef4295b45922a48",
+    "semantic_hash": ""
+  },
+  "docs/deliverables/TASK-QA-03-persona-competitor-advisor-validation-visual-dossier.html": {
+    "mtime": 1795925996.4983647,
+    "seen": 1795926089.2205515,
+    "ast_hash": "127a2ba2895563abe625fede4587c5cf",
+    "semantic_hash": ""
+  },
+  "docs/deliverables/TASK-QA-03-persona-competitor-advisor-validation.md": {
+    "mtime": 1795926052.9749963,
+    "seen": 1795926089.2205532,
+    "ast_hash": "8d9cfe34a5a9a667a14891ede344b54d",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {

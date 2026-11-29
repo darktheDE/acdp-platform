@@ -1,0 +1,1253 @@
+metadata:
+  task_id: TASK-QA-02
+  version: "1.0.0"
+  scope: "TLCN (Phase 1)"
+  upstream_contract: "docs/contracts/qa03-personas-and-business-questions.yaml"
+  downstream_tasks:
+    - TASK-DQ-02
+    - TASK-DQ-05
+    - TASK-QA-07
+
+kimball_bus_matrix:
+  conformed_dimensions:
+    - dim_competition
+    - dim_date
+    - dim_domain
+    - dim_organizer
+  business_processes:
+    - process_id: BP-01
+      name: "Competition Publishing & Lifecycle"
+      grain: "1 row per deduplicated competition per season"
+      fact_or_bridge_tables: [fact_competitions, mart_kpi_overview, mart_competition_explorer, mart_team_and_mode_matrix]
+      dimensions:
+        dim_competition: true
+        dim_date: true
+        dim_domain: true
+        dim_organizer: true
+      oltp_boundary: "Linked loosely by SHA-256 competition_key in oltp.saved_competitions"
+
+    - process_id: BP-02
+      name: "Prize Tier Breakdown"
+      grain: "1 row per prize tier belonging to a competition"
+      fact_or_bridge_tables: [fact_prize_tiers]
+      dimensions:
+        dim_competition: true
+        dim_date: false
+        dim_domain: false
+        dim_organizer: false
+      oltp_boundary: "Read-only analytical detail on /competitions/[key]"
+
+    - process_id: BP-03
+      name: "Timeline Stage Progression"
+      grain: "1 row per competition round/milestone stage"
+      fact_or_bridge_tables: [fact_timeline_stages, mart_seasonality_academic]
+      dimensions:
+        dim_competition: true
+        dim_date: true
+        dim_domain: false
+        dim_organizer: false
+      oltp_boundary: "Factless fact supporting stage schedules & HK1/HK2/Hè planning"
+
+    - process_id: BP-04
+      name: "Domain Taxonomy Classification"
+      grain: "1 row per (competition_sk, domain_sk) with allocation_weight = 1/n"
+      fact_or_bridge_tables: [bridge_competition_domain, mart_domain_analytics]
+      dimensions:
+        dim_competition: true
+        dim_date: false
+        dim_domain: true
+        dim_organizer: false
+      oltp_boundary: "Prevents double-counting total_prize_vnd across multi-domain contests"
+
+    - process_id: BP-05
+      name: "Organizer & Sponsor Ecosystem"
+      grain: "1 row per (competition_sk, organizer_sk, role_type) with allocation_weight = 1/n"
+      fact_or_bridge_tables: [bridge_competition_organizer, mart_organizer_ecosystem]
+      dimensions:
+        dim_competition: true
+        dim_date: false
+        dim_domain: false
+        dim_organizer: true
+      oltp_boundary: "Separates role_type organizer vs partner_sponsor for faculty BI"
+
+    - process_id: BP-06
+      name: "User Transactional Interactions (OLTP Boundary)"
+      grain: "1 row per user / session / bookmark / profile / chat message"
+      fact_or_bridge_tables: [oltp.users, oltp.user_sessions, oltp.saved_competitions, oltp.user_profiles, oltp.chat_sessions, oltp.chat_messages]
+      dimensions:
+        dim_competition: true
+        dim_date: false
+        dim_domain: false
+        dim_organizer: false
+      oltp_boundary: "ACID PostgreSQL 18 / Supabase; never mixed into DuckDB Gold Parquet"
+
+user_stories:
+  - us_id: US-01
+    qa03_bq_id: BQ-01
+    persona_id: P1
+    nt013_ref: "NT-013 §2.4 (KPI Dashboard)"
+    title: "Xem KPI tổng quan số cuộc thi đang mở, tỷ lệ miễn phí và tổng quỹ giải"
+    status: implemented_e2e
+    silver_columns:
+      - silver.competitions.competition_key
+      - silver.competitions.registration_status
+      - silver.competitions.participation_fee
+      - silver.competitions.total_prize_vnd
+      - silver.competitions.team_size_max
+    gold_or_oltp_columns:
+      - gold.mart_kpi_overview.total_competitions
+      - gold.mart_kpi_overview.open_competitions
+      - gold.mart_kpi_overview.total_prize_pool_vnd
+      - gold.mart_kpi_overview.free_participation_pct
+      - gold.mart_kpi_overview.scholarship_competitions
+      - gold.mart_kpi_overview.avg_team_size_max
+      - gold.mart_kpi_overview.unique_domains
+      - gold.mart_kpi_overview.unique_organizers
+    api_endpoints:
+      - "GET /api/v1/analytics/overview"
+    api_dtos: [AnalyticsDashboardDTO, KpiOverviewDTO]
+    ui_routes: ["/dashboard"]
+    verification_gates: [TASK-DQ-03, TASK-DQ-05]
+    gold_sql_template: "SELECT total_competitions, open_competitions, total_prize_pool_vnd, free_participation_pct, scholarship_competitions, avg_team_size_max, unique_domains, unique_organizers FROM mart_kpi_overview"
+
+  - us_id: US-02
+    qa03_bq_id: BQ-02
+    persona_id: P1
+    nt013_ref: "NT-013 §2.4 (Explorer Domain Filter)"
+    title: "Lọc danh sách cuộc thi theo lĩnh vực AI & Khoa học Dữ liệu"
+    status: implemented_e2e
+    silver_columns:
+      - silver.competitions.category
+      - silver.competitions.registration_status
+    gold_or_oltp_columns:
+      - gold.mart_competition_explorer.domain_slugs
+      - gold.mart_competition_explorer.domain_groups
+      - gold.mart_competition_explorer.registration_status
+      - gold.dim_domain.domain_slug
+      - gold.bridge_competition_domain.domain_sk
+    api_endpoints:
+      - "GET /api/v1/competitions"
+    api_dtos: [PaginatedCompetitionsDTO, CompetitionSummaryDTO]
+    ui_routes: ["/competitions"]
+    verification_gates: [TASK-DQ-02, TASK-DQ-05, TASK-QA-07]
+    gold_sql_template: "SELECT competition_key, name, registration_status, total_prize_vnd FROM mart_competition_explorer WHERE list_contains(domain_slugs, 'ai-data-science') ORDER BY total_prize_vnd DESC, name ASC"
+
+  - us_id: US-03
+    qa03_bq_id: BQ-03
+    persona_id: P1
+    nt013_ref: "NT-013 §2.4 (Free & Mode Filter)"
+    title: "Tìm cuộc thi miễn phí tổ chức Online hoặc Hybrid"
+    status: implemented_e2e
+    silver_columns:
+      - silver.competitions.participation_fee
+      - silver.competitions.mode
+    gold_or_oltp_columns:
+      - gold.mart_competition_explorer.is_free
+      - gold.mart_competition_explorer.mode_canonical
+      - gold.dim_competition.is_free
+      - gold.dim_competition.mode_canonical
+    api_endpoints:
+      - "GET /api/v1/competitions"
+    api_dtos: [PaginatedCompetitionsDTO, CompetitionSummaryDTO]
+    ui_routes: ["/competitions"]
+    verification_gates: [TASK-DQ-03, TASK-DQ-05]
+    gold_sql_template: "SELECT competition_key, name, mode_canonical, is_free FROM mart_competition_explorer WHERE is_free = TRUE AND mode_canonical IN ('Online', 'Hybrid') ORDER BY name ASC"
+
+  - us_id: US-04
+    qa03_bq_id: BQ-04
+    persona_id: P1
+    nt013_ref: "NT-013 §2.1 (Deadline Tracking)"
+    title: "Sắp xếp và theo dõi các cuộc thi sắp đóng hạn đăng ký"
+    status: implemented_e2e
+    silver_columns:
+      - silver.competitions.registration_deadline
+      - silver.competitions.registration_deadline_date
+    gold_or_oltp_columns:
+      - gold.mart_competition_explorer.registration_deadline_raw
+      - gold.fact_competitions.reg_deadline_date_sk
+      - gold.dim_date.full_date
+    api_endpoints:
+      - "GET /api/v1/competitions"
+    api_dtos: [PaginatedCompetitionsDTO, CompetitionSummaryDTO]
+    ui_routes: ["/competitions"]
+    verification_gates: [TASK-DQ-02, TASK-DQ-05]
+    gold_sql_template: "SELECT d.competition_key, d.name, d.registration_deadline_raw, dd.full_date FROM fact_competitions f JOIN dim_competition d USING (competition_sk) JOIN dim_date dd ON f.reg_deadline_date_sk = dd.date_sk WHERE f.reg_deadline_date_sk != -1 ORDER BY dd.full_date ASC"
+
+  - us_id: US-05
+    qa03_bq_id: BQ-05
+    persona_id: P1
+    nt013_ref: "NT-013 §2.4 (Top Prizes & Scholarships)"
+    title: "Xếp hạng cuộc thi theo tổng quỹ giải thưởng và hỗ trợ học bổng"
+    status: implemented_e2e
+    silver_columns:
+      - silver.competitions.total_prize_pool
+      - silver.competitions.total_prize_vnd
+      - silver.prizes.is_scholarship
+    gold_or_oltp_columns:
+      - gold.mart_competition_explorer.total_prize_vnd
+      - gold.mart_competition_explorer.has_scholarship
+      - gold.fact_competitions.total_prize_vnd
+      - gold.fact_competitions.has_scholarship
+    api_endpoints:
+      - "GET /api/v1/competitions"
+    api_dtos: [PaginatedCompetitionsDTO, CompetitionSummaryDTO]
+    ui_routes: ["/competitions"]
+    verification_gates: [TASK-DQ-02, TASK-DQ-05]
+    gold_sql_template: "SELECT competition_key, name, total_prize_vnd, has_scholarship FROM mart_competition_explorer WHERE total_prize_vnd > 0 OR has_scholarship = TRUE ORDER BY total_prize_vnd DESC, name ASC LIMIT 10"
+
+  - us_id: US-06
+    qa03_bq_id: BQ-06
+    persona_id: P1
+    nt013_ref: "SPEC-0003 §2.3 (1:N Prize Breakdown)"
+    title: "Xem cơ cấu chi tiết từng hạng giải thưởng của một cuộc thi"
+    status: implemented_e2e
+    silver_columns:
+      - silver.prizes.tier_rank
+      - silver.prizes.tier
+      - silver.prizes.reward
+      - silver.prizes.estimated_value_vnd
+      - silver.prizes.is_scholarship
+    gold_or_oltp_columns:
+      - gold.fact_prize_tiers.tier_rank
+      - gold.fact_prize_tiers.tier_name
+      - gold.fact_prize_tiers.reward_description
+      - gold.fact_prize_tiers.estimated_value_vnd
+      - gold.fact_prize_tiers.is_scholarship
+      - gold.mart_competition_explorer.prize_tier_count
+    api_endpoints:
+      - "GET /api/v1/competitions/{competition_key}"
+    api_dtos: [CompetitionDetailDTO, PrizeTierDTO]
+    ui_routes: ["/competitions/[key]"]
+    verification_gates: [TASK-DQ-03, TASK-DQ-05]
+    gold_sql_template: "SELECT d.competition_key, d.name, p.tier_rank, p.tier_name, p.reward_description, p.estimated_value_vnd, p.is_scholarship FROM fact_prize_tiers p JOIN dim_competition d USING (competition_sk) ORDER BY d.name ASC, p.tier_rank ASC"
+
+  - us_id: US-07
+    qa03_bq_id: BQ-07
+    persona_id: P1
+    nt013_ref: "SPEC-0003 §2.3 (Timeline Stages 1:N)"
+    title: "Theo dõi lịch trình từng vòng thi chi tiết của cuộc thi"
+    status: implemented_e2e
+    silver_columns:
+      - silver.timeline_stages.stage_order
+      - silver.timeline_stages.stage_name
+      - silver.timeline_stages.start_date
+      - silver.timeline_stages.end_date
+      - silver.timeline_stages.description
+    gold_or_oltp_columns:
+      - gold.fact_timeline_stages.stage_order
+      - gold.fact_timeline_stages.stage_name
+      - gold.fact_timeline_stages.start_date_raw
+      - gold.fact_timeline_stages.end_date_raw
+      - gold.fact_timeline_stages.description
+      - gold.mart_competition_explorer.stage_count
+    api_endpoints:
+      - "GET /api/v1/competitions/{competition_key}"
+    api_dtos: [CompetitionDetailDTO, TimelineStageDTO]
+    ui_routes: ["/competitions/[key]"]
+    verification_gates: [TASK-DQ-03, TASK-DQ-05]
+    gold_sql_template: "SELECT d.competition_key, d.name, s.stage_order, s.stage_name, s.start_date_raw, s.end_date_raw FROM fact_timeline_stages s JOIN dim_competition d USING (competition_sk) ORDER BY d.name ASC, s.stage_order ASC"
+
+  - us_id: US-08
+    qa03_bq_id: BQ-08
+    persona_id: P1
+    nt013_ref: "NT-013 §2.4 (RAG Rulebook Q&A)"
+    title: "Hỏi đáp thể lệ chi tiết qua AI Copilot có trích dẫn URL chính thức"
+    status: implemented_e2e
+    silver_columns:
+      - silver.competitions.url
+      - silver.competitions.summary
+      - silver.competitions.challenge_overview
+    gold_or_oltp_columns:
+      - gold.mart_competition_explorer.canonical_url
+      - gold.mart_competition_explorer.domain_slugs
+      - gold.mart_competition_explorer.registration_status
+      - oltp.chat_sessions.id
+      - oltp.chat_sessions.title
+      - oltp.chat_messages.role
+      - oltp.chat_messages.content
+      - oltp.chat_messages.citations_json
+      - oltp.chat_messages.latency_ms
+    api_endpoints:
+      - "POST /api/v1/rag/chat"
+      - "POST /api/v1/rag/query"
+      - "GET /api/v1/rag/sessions"
+      - "GET /api/v1/rag/sessions/{session_id}/messages"
+      - "DELETE /api/v1/rag/sessions/{session_id}"
+    api_dtos: [RagChatRequest, RagChatResponse, RagCitationDTO, ChatSessionDTO, ChatMessageDTO]
+    ui_routes: ["/copilot"]
+    verification_gates: [TASK-QA-07]
+
+  - us_id: US-09
+    qa03_bq_id: BQ-09
+    persona_id: P1
+    nt013_ref: "DIR-022 (Student Security & IoT Scope)"
+    title: "Tìm cuộc thi An toàn Thông tin hoặc IoT phù hợp với sinh viên đại học"
+    status: implemented_e2e
+    silver_columns:
+      - silver.competitions.category
+      - silver.competitions.target_audience
+      - silver.competitions.eligibility_level
+    gold_or_oltp_columns:
+      - gold.mart_competition_explorer.domain_slugs
+      - gold.mart_competition_explorer.target_audience
+      - gold.dim_competition.target_audience
+    api_endpoints:
+      - "GET /api/v1/competitions"
+    api_dtos: [PaginatedCompetitionsDTO, CompetitionSummaryDTO]
+    ui_routes: ["/competitions", "/copilot"]
+    verification_gates: [TASK-DQ-03, TASK-DQ-05, TASK-QA-07]
+    gold_sql_template: "SELECT competition_key, name, target_audience, is_free FROM mart_competition_explorer WHERE list_contains(domain_slugs, 'security-iot-embedded') ORDER BY total_prize_vnd DESC, name ASC"
+
+  - us_id: US-10
+    qa03_bq_id: BQ-10
+    persona_id: P1
+    nt013_ref: "SPEC-0004 §2.2 (Bookmarks OLTP + Gold Enrichment)"
+    title: "Lưu cuộc thi quan tâm và đồng bộ trạng thái giải thưởng từ Gold"
+    status: implemented_e2e
+    silver_columns:
+      - silver.competitions.competition_key
+      - silver.competitions.name
+    gold_or_oltp_columns:
+      - oltp.saved_competitions.id
+      - oltp.saved_competitions.competition_key
+      - oltp.saved_competitions.competition_name_snapshot
+      - oltp.saved_competitions.personal_note
+      - oltp.saved_competitions.notify_before_deadline
+      - gold.mart_competition_explorer.mode_canonical
+      - gold.mart_competition_explorer.total_prize_vnd
+    api_endpoints:
+      - "GET /api/v1/bookmarks"
+      - "POST /api/v1/bookmarks"
+      - "DELETE /api/v1/bookmarks/{competition_key}"
+    api_dtos: [BookmarkCreateRequest, BookmarkDTO]
+    ui_routes: ["/bookmarks", "/competitions/[key]"]
+    verification_gates: [TASK-DQ-05]
+    gold_sql_template: "SELECT competition_key, name, mode_canonical, total_prize_vnd, registration_status FROM mart_competition_explorer WHERE competition_key IS NOT NULL"
+
+  - us_id: US-11
+    qa03_bq_id: BQ-11
+    persona_id: P2
+    nt013_ref: "TASK-SLV-02 (Team Size & Individual Allowed)"
+    title: "Kiểm tra quy mô đội tối thiểu/tối đa và khả năng thi cá nhân"
+    status: partial_pending_cycle08
+    silver_columns:
+      - silver.competitions.team_size_min
+      - silver.competitions.team_size_max
+      - silver.competitions.team_description
+      - silver.competitions.is_team_required
+      - silver.competitions.is_individual_allowed
+    gold_or_oltp_columns:
+      - gold.dim_competition.team_size_min
+      - gold.dim_competition.team_size_max
+      - gold.dim_competition.team_description
+      - gold.dim_competition.team_profile
+      - gold.mart_competition_explorer.team_size_min
+      - gold.mart_competition_explorer.team_size_max
+      - gold.mart_competition_explorer.team_profile
+      - gold.mart_competition_explorer.team_description
+    api_endpoints:
+      - "GET /api/v1/competitions/{competition_key}"
+    api_dtos: [CompetitionDetailDTO]
+    ui_routes: ["/competitions/[key]"]
+    verification_gates: [TASK-DQ-02, TASK-DQ-05, TASK-QA-07]
+    gold_sql_template: "SELECT competition_key, name, team_size_min, team_size_max, team_profile, team_description FROM mart_competition_explorer ORDER BY name ASC"
+
+  - us_id: US-12
+    qa03_bq_id: BQ-12
+    persona_id: P2
+    nt013_ref: "TASK-SLV-02 (G2 Structured Eligibility & Small Team)"
+    title: "Tìm cuộc thi phù hợp nhóm nhỏ 2–4 sinh viên ngành CNTT/KTDL"
+    status: partial_pending_cycle08
+    silver_columns:
+      - silver.competitions.team_size_min
+      - silver.competitions.team_size_max
+      - silver.competitions.eligibility_level
+      - silver.competitions.allowed_majors
+    gold_or_oltp_columns:
+      - gold.mart_competition_explorer.team_profile
+      - gold.mart_competition_explorer.target_audience
+      - gold.dim_competition.team_profile
+    api_endpoints:
+      - "GET /api/v1/competitions"
+    api_dtos: [PaginatedCompetitionsDTO, CompetitionSummaryDTO]
+    ui_routes: ["/competitions"]
+    verification_gates: [TASK-DQ-02, TASK-DQ-05, TASK-QA-07]
+    gold_sql_template: "SELECT competition_key, name, team_profile, team_size_min, team_size_max FROM mart_competition_explorer WHERE team_profile = 'Small Team (2-4)' ORDER BY total_prize_vnd DESC"
+
+  - us_id: US-13
+    qa03_bq_id: BQ-13
+    persona_id: P2
+    nt013_ref: "TASK-SRV-01 (Student Mini-CV Profile)"
+    title: "Quản lý và chia sẻ hồ sơ Mini-CV cá nhân phục vụ ghép đội"
+    status: implemented_e2e
+    silver_columns: []
+    gold_or_oltp_columns:
+      - oltp.users.full_name
+      - oltp.users.student_or_staff_id
+      - oltp.user_profiles.faculty
+      - oltp.user_profiles.major
+      - oltp.user_profiles.academic_year
+      - oltp.user_profiles.phone
+      - oltp.user_profiles.bio
+      - oltp.user_profiles.skills_json
+      - oltp.user_profiles.preferred_roles_json
+      - oltp.user_profiles.achievements_summary
+      - oltp.user_profiles.cv_url
+      - oltp.user_profiles.cv_storage_key
+      - oltp.user_profiles.cv_filename
+      - oltp.user_profiles.cv_size_bytes
+      - oltp.user_profiles.cv_uploaded_at
+      - oltp.user_profiles.github_url
+      - oltp.user_profiles.linkedin_url
+      - oltp.user_profiles.is_open_to_team
+    api_endpoints:
+      - "GET /api/v1/profile/me"
+      - "PUT /api/v1/profile/me"
+      - "POST /api/v1/profile/me/cv"
+      - "DELETE /api/v1/profile/me/cv"
+      - "GET /api/v1/profile/{user_id}"
+      - "GET /api/v1/profile/{user_id}/cv"
+    api_dtos: [ProfileUpdateRequest, StudentProfileDTO, PublicStudentProfileDTO]
+    ui_routes: ["/profile"]
+    verification_gates: [TASK-SRV-01]
+
+  - us_id: US-14
+    qa03_bq_id: BQ-14
+    persona_id: P2
+    nt013_ref: "TASK-SLV-02 (G3) & TASK-SRV-04"
+    title: "Đối chiếu kỹ năng yêu cầu của cuộc thi với kỹ năng Mini-CV và RAG cá nhân hóa"
+    status: partial_pending_cycle08
+    silver_columns:
+      - silver.competitions.required_skills
+    gold_or_oltp_columns:
+      - oltp.user_profiles.skills_json
+      - oltp.user_profiles.preferred_roles_json
+      - gold.mart_competition_explorer.summary
+    api_endpoints:
+      - "GET /api/v1/profile/me"
+      - "POST /api/v1/rag/chat"
+    api_dtos: [StudentProfileDTO, RagChatResponse]
+    ui_routes: ["/profile", "/copilot"]
+    verification_gates: [TASK-DQ-02, TASK-QA-07]
+
+  - us_id: US-15
+    qa03_bq_id: BQ-15
+    persona_id: P2
+    nt013_ref: "TASK-SLV-02 (G4 Team Registration Deadline)"
+    title: "Kiểm tra hạn chốt đăng ký riêng theo đội (team_registration_deadline)"
+    status: partial_pending_cycle08
+    silver_columns:
+      - silver.competitions.team_registration_deadline
+      - silver.competitions.team_registration_deadline_date
+    gold_or_oltp_columns:
+      - gold.fact_competitions.reg_deadline_date_sk
+      - gold.mart_competition_explorer.registration_deadline_raw
+    api_endpoints:
+      - "GET /api/v1/competitions/{competition_key}"
+    api_dtos: [CompetitionDetailDTO]
+    ui_routes: ["/competitions/[key]"]
+    verification_gates: [TASK-DQ-02]
+
+  - us_id: US-16
+    qa03_bq_id: BQ-16
+    persona_id: P2
+    nt013_ref: "SPEC-0004 §2.2 & TASK-SRV-02"
+    title: "Xác thực khóa competition_key tồn tại trên Gold trước khi lưu/tạo đội OLTP"
+    status: implemented_e2e
+    silver_columns:
+      - silver.competitions.competition_key
+    gold_or_oltp_columns:
+      - gold.dim_competition.competition_key
+      - gold.dim_competition.name
+      - oltp.saved_competitions.competition_key
+    api_endpoints:
+      - "POST /api/v1/bookmarks"
+    api_dtos: [BookmarkCreateRequest, BookmarkDTO]
+    ui_routes: ["/competitions/[key]", "/bookmarks"]
+    verification_gates: [TASK-DQ-05]
+    gold_sql_template: "SELECT competition_key, name FROM dim_competition WHERE competition_key IS NOT NULL"
+
+  - us_id: US-17
+    qa03_bq_id: BQ-17
+    persona_id: P2
+    nt013_ref: "TASK-SLV-02 (G4) & TASK-SRV-03 (Advisor One-Pager)"
+    title: "Xuất màn hình tổng hợp cuộc thi + thể lệ gốc + thành viên gửi Giảng viên"
+    status: partial_pending_cycle08
+    silver_columns:
+      - silver.competitions.official_rules_url
+      - silver.competitions.organizer_contact
+      - silver.competitions.requires_advisor
+    gold_or_oltp_columns:
+      - gold.mart_competition_explorer.name
+      - gold.mart_competition_explorer.canonical_url
+      - gold.mart_competition_explorer.organizers
+      - oltp.user_profiles.skills_json
+      - oltp.user_profiles.cv_url
+    api_endpoints:
+      - "GET /api/v1/competitions/{competition_key}"
+      - "GET /api/v1/profile/{user_id}"
+    planned_api_endpoints:
+      - "GET /api/v1/teams/{team_id}"
+    api_dtos: [CompetitionDetailDTO, PublicStudentProfileDTO]
+    ui_routes: ["/competitions/[key]"]
+    planned_ui_routes: ["/teams/[teamId]"]
+    verification_gates: [TASK-DQ-02]
+
+  - us_id: US-18
+    qa03_bq_id: BQ-18
+    persona_id: P3
+    nt013_ref: "SPEC-0003 EC-G1 (Weighted Bridge)"
+    title: "Phân tích số cuộc thi và quỹ giải thưởng theo 5 nhóm lĩnh vực không cộng trùng"
+    status: implemented_e2e
+    silver_columns:
+      - silver.competitions.category
+      - silver.competitions.total_prize_vnd
+    gold_or_oltp_columns:
+      - gold.mart_domain_analytics.domain_sk
+      - gold.mart_domain_analytics.domain_slug
+      - gold.mart_domain_analytics.domain_group
+      - gold.mart_domain_analytics.display_order
+      - gold.mart_domain_analytics.competition_count
+      - gold.mart_domain_analytics.allocated_prize_vnd
+      - gold.mart_domain_analytics.avg_prize_vnd
+      - gold.mart_domain_analytics.free_count
+      - gold.bridge_competition_domain.allocation_weight
+    api_endpoints:
+      - "GET /api/v1/analytics/overview"
+    api_dtos: [AnalyticsDashboardDTO, DomainMetricDTO]
+    ui_routes: ["/dashboard"]
+    verification_gates: [TASK-DQ-03, TASK-DQ-05]
+    gold_sql_template: "SELECT domain_slug, domain_group, competition_count, allocated_prize_vnd, avg_prize_vnd, free_count FROM mart_domain_analytics ORDER BY display_order ASC"
+
+  - us_id: US-19
+    qa03_bq_id: BQ-19
+    persona_id: P3
+    nt013_ref: "NT-013 §2.4 (Seasonality Heatmap)"
+    title: "Theo dõi mùa vụ cuộc thi theo tháng và học kỳ HK1/HK2/Hè HCM-UTE"
+    status: implemented_e2e
+    silver_columns:
+      - silver.competitions.event_start_date
+      - silver.competitions.registration_deadline_date
+      - silver.competitions.event_end_date
+    gold_or_oltp_columns:
+      - gold.mart_seasonality_academic.year
+      - gold.mart_seasonality_academic.month
+      - gold.mart_seasonality_academic.academic_year
+      - gold.mart_seasonality_academic.academic_term
+      - gold.mart_seasonality_academic.date_known
+      - gold.mart_seasonality_academic.competition_count
+      - gold.mart_seasonality_academic.total_prize_vnd
+      - gold.mart_seasonality_academic.competitions_csv
+      - gold.dim_date.quarter
+      - gold.dim_date.month_name_vi
+      - gold.dim_date.day_of_month
+    api_endpoints:
+      - "GET /api/v1/analytics/overview"
+      - "GET /api/v1/analytics/seasonality"
+    api_dtos: [AnalyticsDashboardDTO, SeasonalityMetricDTO]
+    ui_routes: ["/dashboard"]
+    verification_gates: [TASK-DQ-05]
+    gold_sql_template: "SELECT year, month, academic_year, academic_term, date_known, competition_count, total_prize_vnd FROM mart_seasonality_academic ORDER BY year ASC NULLS LAST, month ASC NULLS LAST"
+
+  - us_id: US-20
+    qa03_bq_id: BQ-20
+    persona_id: P3
+    nt013_ref: "SPEC-0003 §2.4 (Organizer Ecosystem)"
+    title: "Xếp hạng Ban tổ chức và Nhà tài trợ tích cực theo phân khúc tổ chức"
+    status: implemented_e2e
+    silver_columns:
+      - silver.competitions.organizers
+      - silver.competitions.partners_and_sponsors
+    gold_or_oltp_columns:
+      - gold.mart_organizer_ecosystem.organizer_sk
+      - gold.mart_organizer_ecosystem.organizer_slug
+      - gold.mart_organizer_ecosystem.organizer_name
+      - gold.mart_organizer_ecosystem.organizer_tier
+      - gold.mart_organizer_ecosystem.role_type
+      - gold.mart_organizer_ecosystem.competition_count
+      - gold.mart_organizer_ecosystem.allocated_prize_vnd
+      - gold.dim_organizer.organizer_name
+      - gold.bridge_competition_organizer.role_type
+      - gold.fact_competitions.organizer_count
+      - gold.fact_competitions.sponsor_count
+    api_endpoints:
+      - "GET /api/v1/analytics/overview"
+    api_dtos: [AnalyticsDashboardDTO, OrganizerMetricDTO]
+    ui_routes: ["/dashboard"]
+    verification_gates: [TASK-DQ-05]
+    gold_sql_template: "SELECT organizer_slug, organizer_name, organizer_tier, role_type, competition_count, allocated_prize_vnd FROM mart_organizer_ecosystem ORDER BY competition_count DESC, allocated_prize_vnd DESC LIMIT 20"
+
+  - us_id: US-21
+    qa03_bq_id: BQ-21
+    persona_id: P3
+    nt013_ref: "NT-013 §2.4 (Mode x Team Matrix)"
+    title: "Phân tích phân bố cuộc thi theo hình thức thi đấu và quy mô đội"
+    status: implemented_e2e
+    silver_columns:
+      - silver.competitions.mode
+      - silver.competitions.team_size_min
+      - silver.competitions.team_size_max
+    gold_or_oltp_columns:
+      - gold.mart_team_and_mode_matrix.mode_canonical
+      - gold.mart_team_and_mode_matrix.team_profile
+      - gold.mart_team_and_mode_matrix.competition_count
+      - gold.mart_team_and_mode_matrix.total_prize_vnd
+    api_endpoints:
+      - "GET /api/v1/analytics/overview"
+    api_dtos: [AnalyticsDashboardDTO, ModeTeamMetricDTO]
+    ui_routes: ["/dashboard"]
+    verification_gates: [TASK-DQ-05]
+    gold_sql_template: "SELECT mode_canonical, team_profile, competition_count, total_prize_vnd FROM mart_team_and_mode_matrix ORDER BY competition_count DESC, total_prize_vnd DESC"
+
+  - us_id: US-22
+    qa03_bq_id: BQ-22
+    persona_id: P3
+    nt013_ref: "TASK-GLD-01 §5.2 (Duration & Stage Depth)"
+    title: "Thống kê thời lượng diễn ra cuộc thi và số lượng vòng thi trung bình"
+    status: implemented_e2e
+    silver_columns:
+      - silver.competitions.event_start_date
+      - silver.competitions.event_end_date
+      - silver.timeline_stages.stage_order
+    gold_or_oltp_columns:
+      - gold.fact_competitions.duration_days
+      - gold.fact_competitions.stage_count
+      - gold.fact_competitions.prize_tier_count
+      - gold.fact_competitions.domain_count
+      - gold.fact_timeline_stages.stage_sk
+    api_endpoints:
+      - "GET /api/v1/competitions/{competition_key}"
+    api_dtos: [CompetitionDetailDTO]
+    ui_routes: ["/competitions/[key]"]
+    verification_gates: [TASK-DQ-05]
+    gold_sql_template: "SELECT COUNT(*) AS n_comps, ROUND(AVG(duration_days), 1) AS avg_duration_days, ROUND(AVG(stage_count), 1) AS avg_stages FROM fact_competitions"
+
+  - us_id: US-23
+    qa03_bq_id: BQ-23
+    persona_id: P3
+    nt013_ref: "TASK-GLD-01 §5.2 & TASK-CLD-07 (DataOps Scorecard)"
+    title: "Kiểm tra thẻ điểm DataOps về tỷ lệ thiếu hạn nộp (-1) và thiếu giải thưởng"
+    status: implemented_e2e
+    silver_columns:
+      - silver.competitions.registration_deadline_date
+      - silver.competitions.team_size_max
+      - silver.prizes.tier_rank
+    gold_or_oltp_columns:
+      - gold.fact_competitions.reg_deadline_date_sk
+      - gold.dim_competition.team_size_max
+      - gold.fact_competitions.prize_tier_count
+      - gold.dim_date.date_sk
+    api_endpoints:
+      - "GET /api/v1/health"
+    api_dtos: [HealthResponse]
+    ui_routes: ["/admin"]
+    verification_gates: [TASK-DQ-03, TASK-DQ-05]
+    gold_sql_template: "SELECT COUNT(*) AS total_competitions, SUM(CASE WHEN f.reg_deadline_date_sk = -1 THEN 1 ELSE 0 END) AS missing_deadline_count, SUM(CASE WHEN d.team_size_max IS NULL THEN 1 ELSE 0 END) AS missing_team_size_count, SUM(CASE WHEN f.prize_tier_count = 0 THEN 1 ELSE 0 END) AS missing_prize_tiers_count FROM fact_competitions f JOIN dim_competition d USING (competition_sk)"
+
+  - us_id: US-24
+    qa03_bq_id: BQ-24
+    persona_id: P3
+    nt013_ref: "SPEC-0003 §2.4 & TASK-CLD-07 (BI Legacy Views)"
+    title: "Truy vấn nhất quán 4 view tương thích BI trên MotherDuck Lite và Metabase"
+    status: implemented_e2e
+    silver_columns:
+      - silver.competitions.category
+      - silver.competitions.mode
+    gold_or_oltp_columns:
+      - gold.mart_domain_analytics.domain_group
+      - gold.mart_team_and_mode_matrix.mode_canonical
+      - gold.mart_seasonality_academic.academic_term
+      - gold.mart_competition_explorer.total_prize_vnd
+    api_endpoints:
+      - "GET /api/v1/analytics/overview"
+    api_dtos: [AnalyticsDashboardDTO]
+    ui_routes: ["/dashboard"]
+    verification_gates: [TASK-DQ-05]
+    gold_sql_template: "SELECT d.competition_key, d.name, d.mode_canonical, f.total_prize_vnd FROM mart_competition_explorer d JOIN fact_competitions f USING (competition_sk) ORDER BY f.total_prize_vnd DESC LIMIT 10"
+
+  - us_id: US-25
+    qa03_bq_id: null
+    persona_id: P4
+    nt013_ref: "SPEC-0004 §2.2 (Auth & RBAC)"
+    title: "Đăng ký, đăng nhập JWT, xoay vòng Refresh Token và hiển thị trang chủ"
+    status: implemented_e2e
+    silver_columns: []
+    gold_or_oltp_columns:
+      - oltp.users.id
+      - oltp.users.email
+      - oltp.users.role
+      - oltp.users.password_hash
+      - oltp.users.is_active
+      - oltp.user_sessions.id
+      - oltp.user_sessions.user_id
+      - oltp.user_sessions.refresh_token_hash
+      - oltp.user_sessions.user_agent
+      - oltp.user_sessions.expires_at
+      - oltp.user_sessions.revoked_at
+    api_endpoints:
+      - "POST /api/v1/auth/register"
+      - "POST /api/v1/auth/login"
+      - "POST /api/v1/auth/refresh"
+      - "POST /api/v1/auth/logout"
+      - "GET /api/v1/auth/me"
+    api_dtos: [TokenResponse, UserProfileDTO]
+    ui_routes: ["/", "/login"]
+    verification_gates: [TASK-SEC-01, TASK-SEC-02]
+
+  - us_id: US-26
+    qa03_bq_id: null
+    persona_id: P4
+    nt013_ref: "TASK-SEC-02 (Admin Control Center)"
+    title: "Quản trị tài khoản, khóa user spam AI, xem telemetry và làm mới cache R2/RAG"
+    status: implemented_e2e
+    silver_columns: []
+    gold_or_oltp_columns:
+      - oltp.users.id
+      - oltp.users.email
+      - oltp.users.role
+      - oltp.users.is_active
+      - oltp.users.created_at
+      - oltp.users.updated_at
+    api_endpoints:
+      - "GET /api/v1/health"
+      - "GET /api/v1/admin/users"
+      - "PATCH /api/v1/admin/users/{user_id}"
+      - "GET /api/v1/admin/telemetry"
+      - "POST /api/v1/admin/cache/refresh"
+      - "GET /api/v1/admin/docs"
+      - "GET /api/v1/admin/openapi.json"
+    api_dtos: [HealthResponse, AdminUserDTO, AdminUserUpdateRequest, AdminTelemetryDTO, AdminCacheRefreshDTO]
+    ui_routes: ["/admin"]
+    verification_gates: [TASK-SEC-02]
+
+field_audit_ledger:
+  silver:
+    competitions:
+      competition_key:
+        disposition: ACTIVE_E2E
+        consumers: [US-01, US-10, US-16]
+        rationale: "Khóa thực thể SHA-256 liên kết 1-1 từ Silver -> Gold -> OLTP saved_competitions."
+      name:
+        disposition: ACTIVE_E2E
+        consumers: [US-01, US-10, US-16]
+        rationale: "Tên cuộc thi hiển thị trên Explorer, Detail, Bookmark và Dashboard."
+      tagline:
+        disposition: ACTIVE_E2E
+        consumers: [US-01, US-06]
+        rationale: "Khẩu hiệu ngắn hiển thị trên CompetitionSummaryDTO và CompetitionDetailDTO."
+      url:
+        disposition: ACTIVE_E2E
+        consumers: [US-08]
+        rationale: "URL trang chủ chính thức (DIR-022) làm canonical_url và trích dẫn RAG."
+      summary:
+        disposition: ACTIVE_E2E
+        consumers: [US-08, US-14]
+        rationale: "Tóm tắt nội dung phục vụ tìm kiếm ILIKE và CompetitionDetailDTO."
+      organizers:
+        disposition: ACTIVE_E2E
+        consumers: [US-20]
+        rationale: "Danh sách Ban tổ chức cấp cho dim_organizer và bridge_competition_organizer."
+      partners_and_sponsors:
+        disposition: ACTIVE_E2E
+        consumers: [US-20]
+        rationale: "Danh sách nhà tài trợ/đối tác phân tách role_type='partner_sponsor' ở Gold."
+      category:
+        disposition: ACTIVE_E2E
+        consumers: [US-02, US-09, US-18, US-24]
+        rationale: "Nhãn lĩnh vực gốc ánh xạ sang 5 nhóm chuẩn trong dim_domain."
+      target_audience:
+        disposition: ACTIVE_E2E
+        consumers: [US-09, US-12]
+        rationale: "Mô tả đối tượng dự thi hiển thị trong CompetitionDetailDTO."
+      team_size_min:
+        disposition: ACTIVE_E2E
+        consumers: [US-11, US-12]
+        rationale: "Sĩ số đội tối thiểu hiển thị trên Explorer và Detail."
+      team_size_max:
+        disposition: ACTIVE_E2E
+        consumers: [US-01, US-11, US-12, US-23]
+        rationale: "Sĩ số đội tối đa phục vụ AVG(team_size_max) KPI, phân nhóm team_profile và ràng buộc lập đội."
+      is_team_required:
+        disposition: PLANNED_CYCLE_08_09
+        consumers: [US-11]
+        target_task: TASK-SRV-02
+        rationale: "Cờ bắt buộc lập đội (G2) phục vụ kiểm tra luồng tạo đội ở TASK-SRV-02."
+      team_description:
+        disposition: ACTIVE_E2E
+        consumers: [US-11]
+        rationale: "Mô tả chi tiết quy định đội truyền xuống mart_competition_explorer (giữ ở mart, chưa render thẻ UI riêng)."
+      is_individual_allowed:
+        disposition: PLANNED_CYCLE_08_09
+        consumers: [US-11]
+        target_task: TASK-SRV-02
+        rationale: "Cờ cho phép thi cá nhân (G2) tách bạch với đội nhóm ở TASK-SRV-02."
+      eligibility_level:
+        disposition: PLANNED_CYCLE_08_09
+        consumers: [US-09, US-12]
+        target_task: TASK-SRV-02
+        rationale: "Bậc học cấu trúc (G2) phục vụ lọc ODCS C08 và ghép đội phù hợp sinh viên đại học."
+      allowed_majors:
+        disposition: PLANNED_CYCLE_08_09
+        consumers: [US-12]
+        target_task: TASK-SRV-04
+        rationale: "Ngành học được phép dự thi (G2) phục vụ đối chiếu với user_profiles.major ở TASK-SRV-04."
+      required_skills:
+        disposition: PLANNED_CYCLE_08_09
+        consumers: [US-14]
+        target_task: TASK-SRV-04
+        rationale: "Kỹ năng yêu cầu (G3) phục vụ đối chiếu Mini-CV và RAG cá nhân hóa tại TASK-SRV-04."
+      mode:
+        disposition: ACTIVE_E2E
+        consumers: [US-03, US-21, US-24]
+        rationale: "Hình thức thi gốc chuẩn hóa thành mode_canonical (Online/Offline/Hybrid)."
+      location:
+        disposition: ACTIVE_E2E
+        consumers: [US-03]
+        rationale: "Địa điểm tổ chức hiển thị trong CompetitionDetailDTO."
+      participation_fee:
+        disposition: ACTIVE_E2E
+        consumers: [US-01, US-03]
+        rationale: "Chuỗi lệ phí gốc chuẩn hóa thành cờ is_free ở Gold."
+      total_prize_pool:
+        disposition: ACTIVE_E2E
+        consumers: [US-05]
+        rationale: "Chuỗi tổng giải gốc dùng cho parse_vnd_currency và hiển thị raw ở Gold."
+      total_prize_vnd:
+        disposition: ACTIVE_E2E
+        consumers: [US-01, US-05, US-18]
+        rationale: "Tổng quỹ giải quy đổi số nguyên VNĐ làm measure cộng dồn chính ở Gold."
+      registration_start:
+        disposition: GOVERNANCE_RETAIN
+        consumers: [US-04]
+        rationale: "Chuỗi ngày mở đơn gốc giữ song song phục vụ kiểm toán parse_date_value và hiển thị raw."
+      registration_deadline:
+        disposition: ACTIVE_E2E
+        consumers: [US-04]
+        rationale: "Chuỗi hạn đăng ký gốc truyền vào registration_deadline_raw trên Explorer."
+      registration_status:
+        disposition: ACTIVE_E2E
+        consumers: [US-01, US-02]
+        rationale: "Trạng thái mở/sắp mở/đóng (tự động đóng nếu quá hạn khi build Gold)."
+      event_start:
+        disposition: GOVERNANCE_RETAIN
+        consumers: [US-19]
+        rationale: "Chuỗi ngày bắt đầu sự kiện gốc giữ để đối soát ngày Việt Nam DD/MM/YYYY."
+      event_end:
+        disposition: GOVERNANCE_RETAIN
+        consumers: [US-22]
+        rationale: "Chuỗi ngày kết thúc sự kiện gốc giữ để đối soát duration_days."
+      team_registration_deadline:
+        disposition: PLANNED_CYCLE_08_09
+        consumers: [US-15]
+        target_task: TASK-SRV-02
+        rationale: "Chuỗi hạn đăng ký đội riêng (G4) chuẩn bị cho TASK-SRV-02/03."
+      registration_start_date:
+        disposition: GOVERNANCE_RETAIN
+        consumers: [US-04]
+        rationale: "Cột DATE ISO (G1) dùng cho kiểm định ODCS C05/C06 trước khi publish."
+      registration_deadline_date:
+        disposition: DEPRECATE_OR_FIX
+        consumers: [US-04, US-23]
+        target_task: TASK-BE-01
+        rationale: "Đã có cột DATE ISO chuẩn ở Silver nhưng gold_queries.py deadline_asc hiện vẫn sort trên chuỗi registration_deadline_raw; cần đưa cột DATE sang mart_competition_explorer ở TASK-BE-01."
+      event_start_date:
+        disposition: ACTIVE_E2E
+        consumers: [US-19, US-22]
+        rationale: "Cột DATE ISO (G1) làm nguồn chính xác định học kỳ HCM-UTE và duration_days."
+      event_end_date:
+        disposition: ACTIVE_E2E
+        consumers: [US-19, US-22]
+        rationale: "Cột DATE ISO (G1) phục vụ tính duration_days trên fact_competitions."
+      team_registration_deadline_date:
+        disposition: PLANNED_CYCLE_08_09
+        consumers: [US-15]
+        target_task: TASK-SRV-02
+        rationale: "Cột DATE ISO hạn chốt đội (G4) cho TASK-SRV-02/03."
+      challenge_overview:
+        disposition: ACTIVE_E2E
+        consumers: [US-08]
+        rationale: "Đề bài thử thách chi tiết hiển thị trên /competitions/[key] qua mart_competition_explorer."
+      submission_platform:
+        disposition: ACTIVE_E2E
+        consumers: [US-06]
+        rationale: "Nền tảng nộp bài hiển thị trên CompetitionDetailDTO."
+      official_rules_url:
+        disposition: PLANNED_CYCLE_08_09
+        consumers: [US-17]
+        target_task: TASK-SRV-03
+        rationale: "Link thể lệ gốc (G4) cần đưa lên mart_competition_explorer cho One-Pager GVHD ở TASK-SRV-03."
+      organizer_contact:
+        disposition: PLANNED_CYCLE_08_09
+        consumers: [US-17]
+        target_task: TASK-SRV-03
+        rationale: "Email/fanpage BTC (G4) phục vụ One-Pager GVHD ở TASK-SRV-03."
+      requires_advisor:
+        disposition: PLANNED_CYCLE_08_09
+        consumers: [US-17]
+        target_task: TASK-SRV-03
+        rationale: "Cờ yêu cầu GVHD (G4) phục vụ cảnh báo trên màn hình đội ở TASK-SRV-03."
+      source_url:
+        disposition: GOVERNANCE_RETAIN
+        consumers: []
+        rationale: "Truy vết URL gốc trước khi phân giải aggregator (G6 Lineage & ODCS W04)."
+      bronze_key:
+        disposition: GOVERNANCE_RETAIN
+        consumers: []
+        rationale: "Khóa truy ngược object HTML gốc trên R2 bronze/ (G6 Lineage)."
+      extracted_at:
+        disposition: GOVERNANCE_RETAIN
+        consumers: []
+        target_task: TASK-DQ-06
+        rationale: "Dấu thời gian trích xuất phục vụ freshness audit và CDC KLTN (G6)."
+      extractor_model:
+        disposition: GOVERNANCE_RETAIN
+        consumers: []
+        target_task: TASK-DQ-06
+        rationale: "Định danh model LLM/heuristic đã bóc tách bản ghi phục vụ run manifest (G6)."
+      schema_version:
+        disposition: GOVERNANCE_RETAIN
+        consumers: []
+        target_task: TASK-DQ-12
+        rationale: "Phiên bản hợp đồng Silver (2.0) phục vụ schema evolution ở KLTN."
+      season_year:
+        disposition: GOVERNANCE_RETAIN
+        consumers: []
+        rationale: "Năm mùa giải trích xuất bởi Entity Resolution (TASK-DQ-04) để tách năm 2025 vs 2026."
+      natural_key:
+        disposition: GOVERNANCE_RETAIN
+        consumers: []
+        rationale: "Khóa tự nhiên giải trình (core_name|org|year|domain) của TASK-DQ-04."
+      merged_source_urls:
+        disposition: GOVERNANCE_RETAIN
+        consumers: []
+        rationale: "Danh sách URL đa nguồn đã gộp về thực thể chuẩn trong TASK-DQ-04."
+
+    prizes:
+      competition_key:
+        disposition: ACTIVE_E2E
+        consumers: [US-06]
+        rationale: "Khóa liên kết 1:N về competitions và fact_competitions."
+      competition_name:
+        disposition: DEPRECATE_OR_FIX
+        consumers: []
+        target_task: TASK-DQ-12
+        rationale: "Chuỗi tên lặp lại phi chuẩn hóa phục vụ thông điệp lỗi ODCS C10/C11; có thể loại bỏ khi migration Parquet v2 ở KLTN."
+      tier_rank:
+        disposition: ACTIVE_E2E
+        consumers: [US-06, US-23]
+        rationale: "Thứ hạng giải thưởng (1, 2, 3...) làm grain khóa kép trên fact_prize_tiers."
+      tier:
+        disposition: ACTIVE_E2E
+        consumers: [US-06]
+        rationale: "Tên hạng giải hiển thị trên bảng giải thưởng chi tiết."
+      reward:
+        disposition: ACTIVE_E2E
+        consumers: [US-06]
+        rationale: "Mô tả phần thưởng hiển thị trong PrizeTierDTO."
+      quantity:
+        disposition: PLANNED_CYCLE_08_09
+        consumers: [US-06]
+        target_task: TASK-BE-01
+        rationale: "Số suất giải (G5) đã dùng để nhân tổng giải ở Silver nhưng chưa đưa sang fact_prize_tiers/DTO."
+      currency:
+        disposition: PLANNED_CYCLE_08_09
+        consumers: [US-06]
+        target_task: TASK-BE-01
+        rationale: "Đơn vị tiền tệ gốc (VND/USD/OTHER - G5) phục vụ hiển thị minh bạch tỷ giá ở Detail."
+      prize_type:
+        disposition: PLANNED_CYCLE_08_09
+        consumers: [US-06]
+        target_task: TASK-BE-01
+        rationale: "Phân loại giải thưởng (cash/scholarship/credits/merch/mixed - G5) cho lọc giải."
+      estimated_value_vnd:
+        disposition: ACTIVE_E2E
+        consumers: [US-06]
+        rationale: "Giá trị quy đổi VNĐ cho từng hạng giải trong PrizeTierDTO."
+      is_scholarship:
+        disposition: ACTIVE_E2E
+        consumers: [US-05, US-06]
+        rationale: "Cờ học bổng hiển thị badge trên Explorer và bảng giải thưởng."
+
+    timeline_stages:
+      competition_key:
+        disposition: ACTIVE_E2E
+        consumers: [US-07]
+        rationale: "Khóa liên kết 1:N về competitions."
+      competition_name:
+        disposition: DEPRECATE_OR_FIX
+        consumers: []
+        target_task: TASK-DQ-12
+        rationale: "Chuỗi tên lặp lại phục vụ thông điệp lỗi ODCS C10/C11; dọn dẹp ở schema migration KLTN."
+      stage_order:
+        disposition: ACTIVE_E2E
+        consumers: [US-07, US-22]
+        rationale: "Thứ tự vòng thi làm grain cho fact_timeline_stages."
+      stage_name:
+        disposition: ACTIVE_E2E
+        consumers: [US-07]
+        rationale: "Tên vòng thi hiển thị trong TimelineStageDTO."
+      start_date:
+        disposition: ACTIVE_E2E
+        consumers: [US-07]
+        rationale: "Chuỗi ngày bắt đầu vòng thi hiển thị trên timeline."
+      end_date:
+        disposition: ACTIVE_E2E
+        consumers: [US-07]
+        rationale: "Chuỗi ngày kết thúc vòng thi hiển thị trên timeline."
+      start_date_iso:
+        disposition: GOVERNANCE_RETAIN
+        consumers: [US-07]
+        rationale: "Ngày ISO chuẩn hóa dùng cho kiểm định ODCS C05/C06 và ánh xạ stage_start_date_sk."
+      end_date_iso:
+        disposition: GOVERNANCE_RETAIN
+        consumers: [US-07]
+        rationale: "Ngày ISO chuẩn hóa dùng cho kiểm định ODCS C05/C06 và ánh xạ stage_end_date_sk."
+      description:
+        disposition: ACTIVE_E2E
+        consumers: [US-07]
+        rationale: "Mô tả chi tiết nội dung vòng thi trong TimelineStageDTO."
+
+  gold:
+    dim_competition:
+      competition_sk: {disposition: GOVERNANCE_RETAIN, consumers: [US-06, US-07], rationale: "Surrogate key Kimball kết nối Star Schema nội bộ."}
+      competition_key: {disposition: ACTIVE_E2E, consumers: [US-16], rationale: "Natural SHA-256 key phục vụ check_competition_name()."}
+      name: {disposition: ACTIVE_E2E, consumers: [US-16], rationale: "Tên cuộc thi chuẩn trả về từ check_competition_name()."}
+      tagline: {disposition: ACTIVE_E2E, consumers: [US-01], rationale: "Khẩu hiệu ngắn cấp cho mart_competition_explorer."}
+      canonical_url: {disposition: ACTIVE_E2E, consumers: [US-08], rationale: "URL trang chủ chính thức cấp cho mart_competition_explorer."}
+      summary: {disposition: ACTIVE_E2E, consumers: [US-08], rationale: "Tóm tắt nội dung cấp cho mart_competition_explorer."}
+      target_audience: {disposition: ACTIVE_E2E, consumers: [US-09, US-12], rationale: "Đối tượng tham gia cấp cho mart_competition_explorer."}
+      team_size_min: {disposition: ACTIVE_E2E, consumers: [US-11, US-12], rationale: "Thuộc tính đội giữ duy nhất trên dim_competition theo chuẩn A1."}
+      team_size_max: {disposition: ACTIVE_E2E, consumers: [US-01, US-11, US-12, US-23], rationale: "Dùng tính AVG(team_size_max) trong mart_kpi_overview và DataOps scorecard."}
+      team_description: {disposition: ACTIVE_E2E, consumers: [US-11], rationale: "Mô tả đội cấp cho mart_competition_explorer."}
+      team_profile: {disposition: ACTIVE_E2E, consumers: [US-11, US-12, US-21], rationale: "Phân nhóm quy mô đội chuẩn hóa cho Matrix và Explorer."}
+      mode_raw: {disposition: GOVERNANCE_RETAIN, consumers: [], rationale: "Giá trị hình thức thô trước chuẩn hóa phục vụ audit BI."}
+      mode_canonical: {disposition: ACTIVE_E2E, consumers: [US-03, US-21, US-24], rationale: "Nhãn hình thức chuẩn hóa (Online/Offline/Hybrid/Unknown)."}
+      location: {disposition: ACTIVE_E2E, consumers: [US-03], rationale: "Địa điểm tổ chức cấp cho mart_competition_explorer."}
+      participation_fee_raw: {disposition: PLANNED_CYCLE_08_09, consumers: [US-03], target_task: TASK-BE-01, rationale: "Chuỗi lệ phí gốc truyền tới Explorer nhưng chưa render riêng ngoài cờ is_free."}
+      is_free: {disposition: ACTIVE_E2E, consumers: [US-03, US-18], rationale: "Cờ miễn phí chuẩn hóa cho lọc Explorer và KPI."}
+      total_prize_pool_raw: {disposition: PLANNED_CYCLE_08_09, consumers: [US-05], target_task: TASK-BE-01, rationale: "Chuỗi giải thưởng thô giữ trong Explorer cho đối chiếu hiển thị."}
+      registration_status: {disposition: ACTIVE_E2E, consumers: [US-01, US-02], rationale: "Trạng thái đã tự động đóng nếu quá hạn."}
+      submission_platform: {disposition: ACTIVE_E2E, consumers: [US-06], rationale: "Nền tảng nộp bài cấp cho mart_competition_explorer."}
+      registration_start_raw: {disposition: PLANNED_CYCLE_08_09, consumers: [US-04], target_task: TASK-BE-01, rationale: "Chuỗi ngày mở đơn giữ trong Explorer cho hiển thị đầy đủ sau này."}
+      registration_deadline_raw: {disposition: ACTIVE_E2E, consumers: [US-04, US-15], rationale: "Hiển thị hạn đăng ký trên CompetitionSummaryDTO."}
+      event_start_raw: {disposition: PLANNED_CYCLE_08_09, consumers: [US-19], target_task: TASK-BE-01, rationale: "Chuỗi ngày diễn ra giữ trong Explorer để hiển thị lịch sự kiện."}
+      event_end_raw: {disposition: PLANNED_CYCLE_08_09, consumers: [US-22], target_task: TASK-BE-01, rationale: "Chuỗi ngày kết thúc giữ trong Explorer."}
+      source_batch_file: {disposition: GOVERNANCE_RETAIN, consumers: [], rationale: "Truy vết batch Silver nguồn phục vụ kiểm toán freshness."}
+      loaded_at: {disposition: GOVERNANCE_RETAIN, consumers: [], rationale: "Timestamp build Gold phục vụ lineage và audit."}
+
+    dim_date:
+      date_sk: {disposition: ACTIVE_E2E, consumers: [US-04, US-19, US-23], rationale: "Surrogate key YYYYMMDD và -1 Unknown Member bảo vệ RI."}
+      full_date: {disposition: ACTIVE_E2E, consumers: [US-04], rationale: "Giá trị DATE chuẩn để sắp xếp/lọc theo thời gian."}
+      year: {disposition: ACTIVE_E2E, consumers: [US-19], rationale: "Năm dương lịch cho biểu đồ mùa vụ."}
+      quarter: {disposition: GOVERNANCE_RETAIN, consumers: [US-19], rationale: "Quý dương lịch chuẩn Kimball Conformed Date Dimension."}
+      month: {disposition: ACTIVE_E2E, consumers: [US-19], rationale: "Tháng cho trục hoành SeasonalityChart."}
+      month_name_vi: {disposition: GOVERNANCE_RETAIN, consumers: [US-19], rationale: "Tên tháng tiếng Việt phục vụ báo cáo MotherDuck/Metabase."}
+      day_of_month: {disposition: GOVERNANCE_RETAIN, consumers: [US-19], rationale: "Thuộc tính lịch chuẩn của Conformed Date Dimension."}
+      academic_year: {disposition: ACTIVE_E2E, consumers: [US-19], rationale: "Năm học HCM-UTE (ví dụ 2026-2027)."}
+      academic_term: {disposition: ACTIVE_E2E, consumers: [US-19, US-24], rationale: "Học kỳ HCM-UTE (HK1, HK2, Hè) phục vụ /dashboard."}
+      date_known: {disposition: ACTIVE_E2E, consumers: [US-19], rationale: "Cờ phân tách mốc ngày hợp lệ với Unknown Member -1."}
+
+    dim_domain:
+      domain_sk: {disposition: GOVERNANCE_RETAIN, consumers: [US-02, US-18], rationale: "Surrogate key 1..5 và -1 của Conformed Domain Dimension."}
+      domain_slug: {disposition: ACTIVE_E2E, consumers: [US-02, US-09, US-18], rationale: "Slug chuẩn lọc lĩnh vực trên API /competitions?domain=."}
+      domain_group: {disposition: ACTIVE_E2E, consumers: [US-02, US-18, US-24], rationale: "Tên hiển thị 5 nhóm ngành chuẩn hóa."}
+      display_order: {disposition: ACTIVE_E2E, consumers: [US-18], rationale: "Thứ tự sắp xếp ổn định trên biểu đồ DomainBarChart."}
+
+    dim_organizer:
+      organizer_sk: {disposition: GOVERNANCE_RETAIN, consumers: [US-20], rationale: "Surrogate key của Conformed Organizer Dimension."}
+      organizer_slug: {disposition: ACTIVE_E2E, consumers: [US-20], rationale: "Khóa slug định danh duy nhất đơn vị tổ chức/tài trợ."}
+      organizer_name: {disposition: ACTIVE_E2E, consumers: [US-20], rationale: "Tên hiển thị trên OrganizerRanking và Explorer."}
+      organizer_tier: {disposition: ACTIVE_E2E, consumers: [US-20], rationale: "Phân hạng University / Enterprise / Government/Agency / Community."}
+
+    fact_competitions:
+      competition_sk: {disposition: GOVERNANCE_RETAIN, consumers: [US-01, US-04, US-22, US-23], rationale: "Khóa chính 1:1 với dim_competition theo chuẩn Accumulating Snapshot."}
+      reg_start_date_sk: {disposition: GOVERNANCE_RETAIN, consumers: [US-04], rationale: "Role-playing FK tới dim_date cho ngày mở đơn."}
+      reg_deadline_date_sk: {disposition: ACTIVE_E2E, consumers: [US-04, US-23], rationale: "Role-playing FK tới dim_date dùng trong DataOps scorecard và mùa vụ."}
+      event_start_date_sk: {disposition: ACTIVE_E2E, consumers: [US-19], rationale: "Role-playing FK chính xác định học kỳ mùa vụ."}
+      event_end_date_sk: {disposition: ACTIVE_E2E, consumers: [US-19], rationale: "Role-playing FK dự phòng cho mùa vụ và duration_days."}
+      total_prize_vnd: {disposition: ACTIVE_E2E, consumers: [US-01, US-05, US-18], rationale: "Measure tài chính cộng dồn chính trên Star Schema."}
+      prize_tier_count: {disposition: ACTIVE_E2E, consumers: [US-06, US-22, US-23], rationale: "Số hạng giải con phục vụ Explorer và DataOps scorecard."}
+      stage_count: {disposition: ACTIVE_E2E, consumers: [US-07, US-22], rationale: "Số vòng thi con phục vụ Explorer và phân tích độ dài."}
+      organizer_count: {disposition: ACTIVE_E2E, consumers: [US-20], rationale: "Measure đếm số BTC phục vụ đối soát bridge."}
+      sponsor_count: {disposition: ACTIVE_E2E, consumers: [US-20], rationale: "Measure đếm số nhà tài trợ phục vụ đối soát bridge."}
+      domain_count: {disposition: ACTIVE_E2E, consumers: [US-22], rationale: "Số nhóm ngành gắn với cuộc thi phục vụ đối soát bridge."}
+      duration_days: {disposition: ACTIVE_E2E, consumers: [US-22], rationale: "Số ngày diễn ra sự kiện (event_end - event_start + 1)."}
+      has_scholarship: {disposition: ACTIVE_E2E, consumers: [US-01, US-05], rationale: "Cờ cuộc thi có học bổng trên KPI và Explorer."}
+
+    fact_prize_tiers:
+      prize_tier_sk: {disposition: GOVERNANCE_RETAIN, consumers: [US-06], rationale: "Surrogate key của Transaction Fact giải thưởng."}
+      competition_sk: {disposition: ACTIVE_E2E, consumers: [US-06], rationale: "FK về dim_competition dùng bởi fetch_competition_detail."}
+      tier_rank: {disposition: ACTIVE_E2E, consumers: [US-06], rationale: "Thứ hạng giải sắp xếp hiển thị trên Detail."}
+      tier_name: {disposition: ACTIVE_E2E, consumers: [US-06], rationale: "Tên hạng giải trong PrizeTierDTO."}
+      reward_description: {disposition: ACTIVE_E2E, consumers: [US-06], rationale: "Mô tả phần thưởng trong PrizeTierDTO."}
+      estimated_value_vnd: {disposition: ACTIVE_E2E, consumers: [US-06], rationale: "Giá trị VNĐ quy đổi trong PrizeTierDTO."}
+      is_scholarship: {disposition: ACTIVE_E2E, consumers: [US-06], rationale: "Cờ học bổng theo từng hạng giải."}
+
+    fact_timeline_stages:
+      stage_sk: {disposition: GOVERNANCE_RETAIN, consumers: [US-07, US-22], rationale: "Surrogate key của Factless Fact tiến độ vòng thi."}
+      competition_sk: {disposition: ACTIVE_E2E, consumers: [US-07], rationale: "FK về dim_competition dùng bởi fetch_competition_detail."}
+      stage_order: {disposition: ACTIVE_E2E, consumers: [US-07], rationale: "Thứ tự sắp xếp vòng thi trong TimelineStageDTO."}
+      stage_name: {disposition: ACTIVE_E2E, consumers: [US-07], rationale: "Tên vòng thi trong TimelineStageDTO."}
+      stage_start_date_sk: {disposition: GOVERNANCE_RETAIN, consumers: [US-07], rationale: "Role-playing FK ngày bắt đầu vòng thi tới dim_date."}
+      stage_end_date_sk: {disposition: GOVERNANCE_RETAIN, consumers: [US-07], rationale: "Role-playing FK ngày kết thúc vòng thi tới dim_date."}
+      start_date_raw: {disposition: ACTIVE_E2E, consumers: [US-07], rationale: "Chuỗi ngày bắt đầu hiển thị trong TimelineStageDTO."}
+      end_date_raw: {disposition: ACTIVE_E2E, consumers: [US-07], rationale: "Chuỗi ngày kết thúc hiển thị trong TimelineStageDTO."}
+      description: {disposition: ACTIVE_E2E, consumers: [US-07], rationale: "Mô tả vòng thi trong TimelineStageDTO."}
+
+    bridge_competition_domain:
+      competition_sk: {disposition: ACTIVE_E2E, consumers: [US-02, US-18], rationale: "Khóa nối cuộc thi tới lĩnh vực đa trị."}
+      domain_sk: {disposition: ACTIVE_E2E, consumers: [US-02, US-18], rationale: "Khóa nối tới dim_domain."}
+      allocation_weight: {disposition: GOVERNANCE_RETAIN, consumers: [US-18], rationale: "Trọng số 1/n bảo toàn tổng quỹ giải thưởng 0.00 VND (EC-G1)."}
+
+    bridge_competition_organizer:
+      competition_sk: {disposition: ACTIVE_E2E, consumers: [US-20], rationale: "Khóa nối cuộc thi tới BTC/nhà tài trợ."}
+      organizer_sk: {disposition: ACTIVE_E2E, consumers: [US-20], rationale: "Khóa nối tới dim_organizer."}
+      role_type: {disposition: ACTIVE_E2E, consumers: [US-20], rationale: "Phân tách organizer vs partner_sponsor."}
+      allocation_weight: {disposition: GOVERNANCE_RETAIN, consumers: [US-20], rationale: "Trọng số 1/n chống cộng trùng tiền thưởng theo đơn vị tổ chức."}
+
+    mart_kpi_overview:
+      total_competitions: {disposition: ACTIVE_E2E, consumers: [US-01], rationale: "KPI thẻ tổng số cuộc thi trên /dashboard."}
+      open_competitions: {disposition: ACTIVE_E2E, consumers: [US-01], rationale: "KPI số cuộc thi đang mở đăng ký."}
+      total_prize_pool_vnd: {disposition: ACTIVE_E2E, consumers: [US-01, US-18], rationale: "KPI tổng quỹ giải thưởng toàn hệ thống."}
+      free_participation_pct: {disposition: ACTIVE_E2E, consumers: [US-01], rationale: "KPI tỷ lệ miễn phí tham gia."}
+      scholarship_competitions: {disposition: ACTIVE_E2E, consumers: [US-01], rationale: "KPI số cuộc thi có học bổng."}
+      avg_team_size_max: {disposition: ACTIVE_E2E, consumers: [US-01], rationale: "KPI quy mô đội tối đa trung bình."}
+      unique_domains: {disposition: ACTIVE_E2E, consumers: [US-01], rationale: "KPI số nhóm ngành có cuộc thi."}
+      unique_organizers: {disposition: ACTIVE_E2E, consumers: [US-01], rationale: "KPI số đơn vị tổ chức/tài trợ."}
+
+    mart_domain_analytics:
+      domain_sk: {disposition: GOVERNANCE_RETAIN, consumers: [US-18], rationale: "Khóa định danh nhóm ngành trong mart."}
+      domain_slug: {disposition: ACTIVE_E2E, consumers: [US-18], rationale: "Slug điều hướng click lọc từ biểu đồ sang /competitions."}
+      domain_group: {disposition: ACTIVE_E2E, consumers: [US-18, US-24], rationale: "Nhãn trục biểu đồ DomainBarChart."}
+      display_order: {disposition: ACTIVE_E2E, consumers: [US-18], rationale: "Thứ tự hiển thị chuẩn trên biểu đồ."}
+      competition_count: {disposition: ACTIVE_E2E, consumers: [US-18], rationale: "Số lượng cuộc thi theo từng nhóm ngành."}
+      allocated_prize_vnd: {disposition: ACTIVE_E2E, consumers: [US-18], rationale: "Quỹ giải phân bổ theo trọng số không trùng."}
+      avg_prize_vnd: {disposition: GOVERNANCE_RETAIN, consumers: [US-18], rationale: "Chỉ số giải trung bình phục vụ MotherDuck / mở rộng UI."}
+      free_count: {disposition: ACTIVE_E2E, consumers: [US-18], rationale: "Số cuộc thi miễn phí theo ngành trong DomainMetricDTO."}
+
+    mart_seasonality_academic:
+      year: {disposition: ACTIVE_E2E, consumers: [US-19], rationale: "Năm hiển thị trên SeasonalityChart."}
+      month: {disposition: ACTIVE_E2E, consumers: [US-19], rationale: "Tháng hiển thị trên SeasonalityChart."}
+      academic_year: {disposition: ACTIVE_E2E, consumers: [US-19], rationale: "Năm học HCM-UTE trong SeasonalityMetricDTO."}
+      academic_term: {disposition: ACTIVE_E2E, consumers: [US-19, US-24], rationale: "Học kỳ HK1/HK2/Hè trong SeasonalityMetricDTO."}
+      date_known: {disposition: ACTIVE_E2E, consumers: [US-19], rationale: "Phân tách nhóm có ngày xác định trong gold_seasonality."}
+      competition_count: {disposition: ACTIVE_E2E, consumers: [US-19], rationale: "Số cuộc thi theo tháng/học kỳ."}
+      total_prize_vnd: {disposition: ACTIVE_E2E, consumers: [US-19], rationale: "Tổng giải theo tháng/học kỳ."}
+      competitions_csv: {disposition: GOVERNANCE_RETAIN, consumers: [US-19], rationale: "Danh sách tên cuộc thi nối chuỗi phục vụ MotherDuck drill-down."}
+
+    mart_organizer_ecosystem:
+      organizer_sk: {disposition: GOVERNANCE_RETAIN, consumers: [US-20], rationale: "Surrogate key đơn vị trong mart."}
+      organizer_slug: {disposition: ACTIVE_E2E, consumers: [US-20], rationale: "Slug đơn vị trong OrganizerMetricDTO."}
+      organizer_name: {disposition: ACTIVE_E2E, consumers: [US-20], rationale: "Tên đơn vị trong OrganizerRanking."}
+      organizer_tier: {disposition: ACTIVE_E2E, consumers: [US-20], rationale: "Nhóm tổ chức (University/Enterprise/Government/Community)."}
+      role_type: {disposition: ACTIVE_E2E, consumers: [US-20], rationale: "Vai trò organizer vs partner_sponsor."}
+      competition_count: {disposition: ACTIVE_E2E, consumers: [US-20], rationale: "Số cuộc thi tham gia tổ chức/tài trợ."}
+      allocated_prize_vnd: {disposition: ACTIVE_E2E, consumers: [US-20], rationale: "Giá trị giải gắn với đơn vị (làm tròn 2 chữ số thập phân)."}
+
+    mart_team_and_mode_matrix:
+      mode_canonical: {disposition: ACTIVE_E2E, consumers: [US-21, US-24], rationale: "Hình thức thi trong ModeDonutChart."}
+      team_profile: {disposition: ACTIVE_E2E, consumers: [US-21], rationale: "Nhóm quy mô đội trong ModeTeamMetricDTO."}
+      competition_count: {disposition: ACTIVE_E2E, consumers: [US-21], rationale: "Số lượng cuộc thi theo từng ô ma trận."}
+      total_prize_vnd: {disposition: ACTIVE_E2E, consumers: [US-21], rationale: "Tổng giải thưởng theo ô ma trận."}
+
+    mart_competition_explorer:
+      competition_sk: {disposition: ACTIVE_E2E, consumers: [US-06, US-07], rationale: "Khóa nội bộ nối sang fact_prize_tiers và fact_timeline_stages."}
+      competition_key: {disposition: ACTIVE_E2E, consumers: [US-02, US-10], rationale: "Khóa định danh URL /competitions/[key] và RAG payload."}
+      name: {disposition: ACTIVE_E2E, consumers: [US-02, US-17], rationale: "Tên cuộc thi trên thẻ Explorer và Detail."}
+      tagline: {disposition: ACTIVE_E2E, consumers: [US-02], rationale: "Khẩu hiệu ngắn trên thẻ Explorer."}
+      canonical_url: {disposition: ACTIVE_E2E, consumers: [US-08, US-17], rationale: "Liên kết trang chủ BTC trên Detail."}
+      summary: {disposition: ACTIVE_E2E, consumers: [US-08, US-14], rationale: "Tóm tắt hiển thị Detail và tìm kiếm từ khóa."}
+      target_audience: {disposition: ACTIVE_E2E, consumers: [US-09, US-12], rationale: "Đối tượng tham gia trên Detail."}
+      mode_canonical: {disposition: ACTIVE_E2E, consumers: [US-03, US-10], rationale: "Lọc hình thức thi và hiển thị trên Bookmark."}
+      location: {disposition: ACTIVE_E2E, consumers: [US-03], rationale: "Địa điểm tổ chức trên Detail."}
+      participation_fee_raw: {disposition: PLANNED_CYCLE_08_09, consumers: [US-03], target_task: TASK-BE-01, rationale: "Có sẵn trong OBT mart cho mở rộng hiển thị mức phí cụ thể."}
+      is_free: {disposition: ACTIVE_E2E, consumers: [US-03], rationale: "Lọc miễn phí và badge trên CompetitionCard."}
+      total_prize_pool_raw: {disposition: PLANNED_CYCLE_08_09, consumers: [US-05], target_task: TASK-BE-01, rationale: "Chuỗi giải thưởng gốc giữ trong OBT mart cho đối chiếu hiển thị."}
+      total_prize_vnd: {disposition: ACTIVE_E2E, consumers: [US-05, US-10, US-24], rationale: "Sắp xếp và hiển thị giá trị giải trên Explorer/Bookmark."}
+      prize_tier_count: {disposition: GOVERNANCE_RETAIN, consumers: [US-06], rationale: "Chỉ số tổng hợp nhanh trong OBT mart."}
+      stage_count: {disposition: GOVERNANCE_RETAIN, consumers: [US-07], rationale: "Chỉ số số vòng thi trong OBT mart."}
+      has_scholarship: {disposition: ACTIVE_E2E, consumers: [US-05], rationale: "Hiển thị nhãn Học bổng khi total_prize_vnd=0 hoặc có học bổng."}
+      team_size_min: {disposition: ACTIVE_E2E, consumers: [US-11], rationale: "Quy mô đội tối thiểu trên Summary/Detail DTO."}
+      team_size_max: {disposition: ACTIVE_E2E, consumers: [US-11], rationale: "Quy mô đội tối đa trên Summary/Detail DTO."}
+      team_profile: {disposition: ACTIVE_E2E, consumers: [US-11, US-12], rationale: "Nhãn quy mô đội hiển thị trên Explorer."}
+      team_description: {disposition: GOVERNANCE_RETAIN, consumers: [US-11], rationale: "Mô tả đội đầy đủ giữ trong OBT mart."}
+      registration_status: {disposition: ACTIVE_E2E, consumers: [US-02], rationale: "Lọc trạng thái mở/sắp mở/đóng trên Explorer."}
+      registration_start_raw: {disposition: PLANNED_CYCLE_08_09, consumers: [US-04], target_task: TASK-BE-01, rationale: "Chuỗi ngày mở đơn giữ trong OBT mart."}
+      registration_deadline_raw: {disposition: DEPRECATE_OR_FIX, consumers: [US-04, US-15], target_task: TASK-BE-01, rationale: "Hiển thị hạn đăng ký ổn, nhưng gold_queries.py đang sort deadline_asc trên chuỗi raw này; cần bổ sung registration_deadline_date ISO để sort đúng."}
+      event_start_raw: {disposition: PLANNED_CYCLE_08_09, consumers: [US-19], target_task: TASK-BE-01, rationale: "Chuỗi ngày bắt đầu sự kiện giữ trong OBT mart."}
+      event_end_raw: {disposition: PLANNED_CYCLE_08_09, consumers: [US-22], target_task: TASK-BE-01, rationale: "Chuỗi ngày kết thúc sự kiện giữ trong OBT mart."}
+      submission_platform: {disposition: ACTIVE_E2E, consumers: [US-06], rationale: "Nền tảng nộp bài trong CompetitionDetailDTO."}
+      challenge_overview: {disposition: ACTIVE_E2E, consumers: [US-08], rationale: "Nội dung thử thách dài tách từ dim_competition sang OBT mart (chuẩn A2)."}
+      domain_groups: {disposition: ACTIVE_E2E, consumers: [US-02], rationale: "Nhãn lĩnh vực hiển thị trên CompetitionCard."}
+      domain_slugs: {disposition: ACTIVE_E2E, consumers: [US-02, US-08, US-09], rationale: "Slug lọc domain trên API và Qdrant pre-filter."}
+      organizers: {disposition: ACTIVE_E2E, consumers: [US-17, US-20], rationale: "Danh sách BTC hiển thị trên CompetitionDetailDTO."}
+      partners_and_sponsors: {disposition: ACTIVE_E2E, consumers: [US-20], rationale: "Danh sách nhà tài trợ hiển thị trên CompetitionDetailDTO."}
+      source_batch_file: {disposition: GOVERNANCE_RETAIN, consumers: [], rationale: "Truy vết batch nguồn trong OBT mart."}
+
+  oltp:
+    users:
+      id: {disposition: ACTIVE_E2E, consumers: [US-25, US-26], rationale: "Khóa chính UUID người dùng."}
+      email: {disposition: ACTIVE_E2E, consumers: [US-25, US-26], rationale: "Email đăng nhập duy nhất và đối chiếu ADMIN_EMAILS."}
+      full_name: {disposition: ACTIVE_E2E, consumers: [US-13, US-25], rationale: "Họ tên sinh viên đồng bộ giữa Auth và /profile."}
+      role: {disposition: ACTIVE_E2E, consumers: [US-25, US-26], rationale: "Phân quyền RBAC (student, lecturer, admin)."}
+      student_or_staff_id: {disposition: ACTIVE_E2E, consumers: [US-13, US-26], rationale: "MSSV/Mã cán bộ hiển thị trên /profile và /admin."}
+      password_hash: {disposition: GOVERNANCE_RETAIN, consumers: [US-25], rationale: "Mật khẩu băm bảo mật phục vụ xác thực, không bao giờ xuất ra API."}
+      is_active: {disposition: ACTIVE_E2E, consumers: [US-25, US-26], rationale: "Cờ khóa tài khoản lạm dụng AI từ /admin."}
+      created_at: {disposition: ACTIVE_E2E, consumers: [US-26], rationale: "Ngày tạo tài khoản hiển thị trên /admin."}
+      updated_at: {disposition: ACTIVE_E2E, consumers: [US-26], rationale: "Ngày cập nhật tài khoản hiển thị trên /admin."}
+
+    user_sessions:
+      id: {disposition: GOVERNANCE_RETAIN, consumers: [US-25], rationale: "Khóa chính phiên đăng nhập."}
+      user_id: {disposition: GOVERNANCE_RETAIN, consumers: [US-25], rationale: "FK về users.id."}
+      refresh_token_hash: {disposition: GOVERNANCE_RETAIN, consumers: [US-25], rationale: "Hash refresh token phục vụ rotation."}
+      user_agent: {disposition: GOVERNANCE_RETAIN, consumers: [US-25], rationale: "Siêu dữ liệu thiết bị phục vụ kiểm toán bảo mật phiên."}
+      expires_at: {disposition: GOVERNANCE_RETAIN, consumers: [US-25], rationale: "Thời hạn hiệu lực refresh token."}
+      revoked_at: {disposition: GOVERNANCE_RETAIN, consumers: [US-25], rationale: "Thời điểm thu hồi khi logout hoặc rotation."}
+      created_at: {disposition: GOVERNANCE_RETAIN, consumers: [US-25], rationale: "Thời điểm khởi tạo phiên."}
+
+    saved_competitions:
+      id: {disposition: ACTIVE_E2E, consumers: [US-10], rationale: "Khóa chính bản ghi bookmark."}
+      user_id: {disposition: GOVERNANCE_RETAIN, consumers: [US-10], rationale: "FK về users.id xác thực quyền sở hữu."}
+      competition_key: {disposition: ACTIVE_E2E, consumers: [US-10, US-16], rationale: "Khóa liên kết lỏng tới Gold dim_competition."}
+      competition_name_snapshot: {disposition: ACTIVE_E2E, consumers: [US-10], rationale: "Ảnh chụp tên cuộc thi đề phòng nguồn ngoài bị gỡ."}
+      personal_note: {disposition: ACTIVE_E2E, consumers: [US-10], rationale: "Ghi chú cá nhân của sinh viên trên /bookmarks."}
+      notify_before_deadline: {disposition: PLANNED_CYCLE_08_09, consumers: [US-10], target_task: TASK-SRV-05, rationale: "Cờ bật thông báo trước hạn phục vụ dịch vụ email KLTN (TASK-SRV-05)."}
+      created_at: {disposition: ACTIVE_E2E, consumers: [US-10], rationale: "Thời điểm bấm lưu bookmark."}
+
+    chat_sessions:
+      id: {disposition: ACTIVE_E2E, consumers: [US-08], rationale: "Khóa chính phiên hỏi đáp Copilot."}
+      user_id: {disposition: GOVERNANCE_RETAIN, consumers: [US-08], rationale: "FK về users.id phân tách lịch sử theo tài khoản."}
+      title: {disposition: ACTIVE_E2E, consumers: [US-08], rationale: "Tiêu đề phiên chat hiển thị trên thanh lịch sử /copilot."}
+      created_at: {disposition: ACTIVE_E2E, consumers: [US-08], rationale: "Thời điểm tạo phiên chat."}
+      updated_at: {disposition: ACTIVE_E2E, consumers: [US-08], rationale: "Thời điểm tin nhắn mới nhất dùng để sắp xếp lịch sử."}
+
+    chat_messages:
+      id: {disposition: ACTIVE_E2E, consumers: [US-08], rationale: "Khóa chính từng lượt tin nhắn."}
+      session_id: {disposition: GOVERNANCE_RETAIN, consumers: [US-08], rationale: "FK về chat_sessions.id."}
+      role: {disposition: ACTIVE_E2E, consumers: [US-08], rationale: "Vai trò user hoặc assistant."}
+      content: {disposition: ACTIVE_E2E, consumers: [US-08], rationale: "Nội dung câu hỏi và câu trả lời RAG."}
+      citations_json: {disposition: ACTIVE_E2E, consumers: [US-08], rationale: "Danh sách trích dẫn URL bắt buộc theo Guardrail #4."}
+      latency_ms: {disposition: ACTIVE_E2E, consumers: [US-08], rationale: "Độ trễ phản hồi RAG trả về trong RagChatResponse."}
+      created_at: {disposition: ACTIVE_E2E, consumers: [US-08], rationale: "Thứ tự thời gian hiển thị hội thoại."}
+
+    user_profiles:
+      id: {disposition: GOVERNANCE_RETAIN, consumers: [US-13], rationale: "Khóa chính bảng Mini-CV."}
+      user_id: {disposition: ACTIVE_E2E, consumers: [US-13], rationale: "FK 1-1 về users.id dùng trong route /profile/{user_id}."}
+      faculty: {disposition: ACTIVE_E2E, consumers: [US-13], rationale: "Khoa theo học trên Mini-CV."}
+      major: {disposition: ACTIVE_E2E, consumers: [US-13], rationale: "Ngành học trên Mini-CV."}
+      academic_year: {disposition: ACTIVE_E2E, consumers: [US-13], rationale: "Khóa / năm học sinh viên."}
+      phone: {disposition: ACTIVE_E2E, consumers: [US-13], rationale: "SĐT liên hệ (ẩn với sinh viên khác, mở cho chủ hồ sơ/GVHD)."}
+      bio: {disposition: ACTIVE_E2E, consumers: [US-13], rationale: "Giới thiệu bản thân trên Mini-CV."}
+      skills_json: {disposition: ACTIVE_E2E, consumers: [US-13, US-14, US-17], rationale: "Danh sách kỹ năng phục vụ ghép đội và RAG cá nhân hóa."}
+      preferred_roles_json: {disposition: ACTIVE_E2E, consumers: [US-13, US-14], rationale: "Vai trò mong muốn trong đội (AI, Backend, Frontend, Pitching)."}
+      achievements_summary: {disposition: ACTIVE_E2E, consumers: [US-13], rationale: "Thành tích nổi bật gửi kèm trong Mini-CV."}
+      cv_url: {disposition: ACTIVE_E2E, consumers: [US-13, US-17], rationale: "Liên kết CV ngoài hoặc tham chiếu tải CV."}
+      cv_storage_key: {disposition: GOVERNANCE_RETAIN, consumers: [US-13], rationale: "Key đối tượng PDF trên Cloudflare R2 (profiles/cv/{user_id}.pdf)."}
+      cv_filename: {disposition: ACTIVE_E2E, consumers: [US-13], rationale: "Tên tệp CV PDF hiển thị trên giao diện."}
+      cv_size_bytes: {disposition: ACTIVE_E2E, consumers: [US-13], rationale: "Dung lượng tệp CV kiểm soát giới hạn <= 2 MB."}
+      cv_uploaded_at: {disposition: ACTIVE_E2E, consumers: [US-13], rationale: "Thời điểm tải lên tệp CV."}
+      github_url: {disposition: ACTIVE_E2E, consumers: [US-13], rationale: "Liên kết GitHub trên Mini-CV."}
+      linkedin_url: {disposition: ACTIVE_E2E, consumers: [US-13], rationale: "Liên kết LinkedIn trên Mini-CV."}
+      is_open_to_team: {disposition: ACTIVE_E2E, consumers: [US-13], rationale: "Trạng thái sẵn sàng tìm đội thi."}
+      created_at: {disposition: GOVERNANCE_RETAIN, consumers: [US-13], rationale: "Dấu thời gian khởi tạo hồ sơ."}
+      updated_at: {disposition: ACTIVE_E2E, consumers: [US-13], rationale: "Thời điểm cập nhật Mini-CV gần nhất."}
