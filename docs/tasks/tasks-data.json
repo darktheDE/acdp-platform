@@ -950,7 +950,7 @@
       "task_type": "Research & Theory",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Vấn đề: Ở giai đoạn TLCN, sản phẩm chưa hoàn thiện ở mức production nên khó tổ chức khảo sát diện rộng với sinh viên thật; cần cơ chế xác thực schema và bộ câu hỏi nghiệp vụ khả thi ngay trong kỳ TLCN (còn khảo sát cộng đồng CLB thật chuyển sang TASK-USR-01 ở KLTN). Kiểm chứng 3 trục — Lý thuyết: kỹ thuật Persona-based Requirements Validation và Domain-Driven Requirements Engineering; Thực tiễn: product discovery đối chuẩn trực tiếp các trường dữ liệu cốt lõi trên Devpost, Unstop, YBox kết hợp chuyên gia miền (GVHD); Người dùng: chuẩn hóa 3 Persona đại diện (Sinh viên tìm thi, Trưởng nhóm ghép đội, Giảng viên duyệt đội) sát nhu cầu thực tế tại HCM-UTE. Phương pháp: xây dựng 3 bộ Persona kèm kịch bản sử dụng, đối chiếu 100% trường lọc/thông tin của 3 nền tảng đối thủ và ghi nhận biên bản góp ý schema từ GVHD để chốt top-N câu hỏi nghiệp vụ. Tiêu chí chấp nhận: có hồ sơ 3 Persona chuẩn hóa, bảng đối chiếu trường dữ liệu Devpost/Unstop/YBox, biên bản tham vấn GVHD và danh sách >= 20 câu hỏi nghiệp vụ ưu tiên. Phụ thuộc: mở khóa trực tiếp TASK-QA-02, TASK-DQ-02, TASK-DQ-05 và TASK-QA-07.",
       "research_questions": [
@@ -962,10 +962,15 @@
         "Chốt danh sách top-N (>= 20) câu hỏi nghiệp vụ đưa vào TASK-QA-02 và TASK-QA-07; tách phần khảo sát CLB thật sang TASK-USR-01 (KLTN)."
       ],
       "deliverables": [
-        "docs/deliverables/TASK-QA-03-persona-competitor-advisor-validation.md"
+        "docs/contracts/qa03-personas-and-business-questions.yaml",
+        "src/acdp/v2/qa03_validation.py",
+        "tests/test_qa03_persona_validation.py",
+        "docs/experiments/data/qa03-validation-summary.json",
+        "docs/deliverables/TASK-QA-03-persona-competitor-advisor-validation.md",
+        "docs/deliverables/TASK-QA-03-persona-competitor-advisor-validation-visual-dossier.html"
       ],
-      "notes": "Điều chỉnh theo DIR-023: không khảo sát diện rộng người dùng thật trong TLCN; chuyển sang khảo sát cộng đồng/CLB ở TASK-USR-01 (KLTN).",
-      "updated_at": "2026-11-25"
+      "notes": "Hoàn tất theo DIR-023 & DIR-024: chuẩn hóa 3 Persona (P1/P2/P3), đối chuẩn 26 trường trên 8 nhóm (Devpost 95.7%, Unstop 95.7%, YBox 93.8%, 0 cột bịa đặt trên Silver/Gold/OLTP, đo tỷ lệ điền trên 24 cuộc thi live R2), tổng hợp 4 chủ điểm tham vấn GVHD + 6 mục kiểm duyệt và chốt 24 câu hỏi nghiệp vụ (BQ-01..BQ-24) mở khóa cho TASK-QA-02, TASK-DQ-05 và TASK-QA-07; 6/6 pytest PASSED & 0 lỗi ruff.",
+      "updated_at": "2026-11-29"
     },
     {
       "id": "TASK-DQ-01",
