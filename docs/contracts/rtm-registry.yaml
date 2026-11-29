@@ -72,8 +72,8 @@ kimball_bus_matrix:
 
     - process_id: BP-06
       name: "User Transactional Interactions (OLTP Boundary)"
-      grain: "1 row per user / session / bookmark / profile / chat message"
-      fact_or_bridge_tables: [oltp.users, oltp.user_sessions, oltp.saved_competitions, oltp.user_profiles, oltp.chat_sessions, oltp.chat_messages]
+      grain: "1 row per user / session / bookmark / profile / team / membership / chat message"
+      fact_or_bridge_tables: [oltp.users, oltp.user_sessions, oltp.saved_competitions, oltp.user_profiles, oltp.competition_teams, oltp.team_memberships, oltp.chat_sessions, oltp.chat_messages]
       dimensions:
         dim_competition: true
         dim_date: false
@@ -472,7 +472,7 @@ user_stories:
     persona_id: P2
     nt013_ref: "TASK-SLV-02 (G4) & TASK-SRV-03 (Advisor One-Pager)"
     title: "Xuất màn hình tổng hợp cuộc thi + thể lệ gốc + thành viên gửi Giảng viên"
-    status: partial_pending_cycle08
+    status: implemented_e2e
     silver_columns:
       - silver.competitions.official_rules_url
       - silver.competitions.organizer_contact
@@ -486,11 +486,10 @@ user_stories:
     api_endpoints:
       - "GET /api/v1/competitions/{competition_key}"
       - "GET /api/v1/profile/{user_id}"
-    planned_api_endpoints:
       - "GET /api/v1/teams/{team_id}"
-    api_dtos: [CompetitionDetailDTO, PublicStudentProfileDTO]
-    ui_routes: ["/competitions/[key]"]
-    planned_ui_routes: ["/teams/[teamId]"]
+      - "GET /api/v1/teams/{team_id}/summary"
+    api_dtos: [CompetitionDetailDTO, PublicStudentProfileDTO, CompetitionTeamDTO, TeamSummaryResponse]
+    ui_routes: ["/competitions/[key]", "/teams", "/teams/[teamId]"]
     verification_gates: [TASK-DQ-02]
 
   - us_id: US-18
@@ -719,6 +718,61 @@ user_stories:
     api_dtos: [HealthResponse, AdminUserDTO, AdminUserUpdateRequest, AdminTelemetryDTO, AdminCacheRefreshDTO]
     ui_routes: ["/admin"]
     verification_gates: [TASK-SEC-02]
+
+  - us_id: US-27
+    qa03_bq_id: null
+    persona_id: P2
+    nt013_ref: "TASK-SRV-02 (Competition Team Formation OLTP)"
+    title: "Tạo đội, xin tham gia đội, duyệt thành viên và kiểm soát giới hạn đội thuần OLTP trên cuộc thi"
+    status: implemented_e2e
+    silver_columns:
+      - silver.competitions.team_size_min
+      - silver.competitions.team_size_max
+    gold_or_oltp_columns:
+      - gold.mart_competition_explorer.team_size_min
+      - gold.mart_competition_explorer.team_size_max
+      - oltp.competition_teams.id
+      - oltp.competition_teams.competition_key
+      - oltp.competition_teams.competition_name_snapshot
+      - oltp.competition_teams.name
+      - oltp.competition_teams.leader_user_id
+      - oltp.competition_teams.description
+      - oltp.competition_teams.looking_for_roles_json
+      - oltp.competition_teams.required_skills_json
+      - oltp.competition_teams.contact_note
+      - oltp.competition_teams.max_members
+      - oltp.competition_teams.gold_team_size_min
+      - oltp.competition_teams.gold_team_size_max
+      - oltp.competition_teams.status
+      - oltp.team_memberships.id
+      - oltp.team_memberships.team_id
+      - oltp.team_memberships.competition_key
+      - oltp.team_memberships.user_id
+      - oltp.team_memberships.member_role
+      - oltp.team_memberships.desired_position
+      - oltp.team_memberships.join_message
+      - oltp.team_memberships.status
+    api_endpoints:
+      - "GET /api/v1/competitions/{competition_key}/teams"
+      - "POST /api/v1/competitions/{competition_key}/teams"
+      - "GET /api/v1/teams/my"
+      - "GET /api/v1/teams/{team_id}"
+      - "PATCH /api/v1/teams/{team_id}"
+      - "DELETE /api/v1/teams/{team_id}"
+      - "POST /api/v1/teams/{team_id}/join"
+      - "POST /api/v1/teams/{team_id}/leave"
+      - "PATCH /api/v1/teams/{team_id}/members/{membership_id}"
+    api_dtos:
+      - CompetitionTeamsResponse
+      - CompetitionTeamDTO
+      - TeamMemberDTO
+      - TeamCreateRequest
+      - TeamUpdateRequest
+      - TeamJoinRequest
+      - TeamMemberActionRequest
+      - MyTeamSummaryDTO
+    ui_routes: ["/competitions/[key]"]
+    verification_gates: [TASK-SRV-02]
 
 field_audit_ledger:
   silver:
@@ -1251,3 +1305,34 @@ field_audit_ledger:
       is_open_to_team: {disposition: ACTIVE_E2E, consumers: [US-13], rationale: "Trạng thái sẵn sàng tìm đội thi."}
       created_at: {disposition: GOVERNANCE_RETAIN, consumers: [US-13], rationale: "Dấu thời gian khởi tạo hồ sơ."}
       updated_at: {disposition: ACTIVE_E2E, consumers: [US-13], rationale: "Thời điểm cập nhật Mini-CV gần nhất."}
+
+    competition_teams:
+      id: {disposition: ACTIVE_E2E, consumers: [US-17, US-27], rationale: "Khóa chính UUID của đội thi trên từng cuộc thi."}
+      competition_key: {disposition: ACTIVE_E2E, consumers: [US-16, US-27], rationale: "Khóa liên kết lỏng SHA-256 tới Gold dim_competition."}
+      competition_name_snapshot: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "Ảnh chụp tên cuộc thi tại thời điểm lập đội."}
+      name: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "Tên đội thi duy nhất trong phạm vi một cuộc thi."}
+      leader_user_id: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "FK về users.id xác định đội trưởng sở hữu quyền duyệt/chỉnh sửa."}
+      description: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "Mô tả định hướng và mục tiêu của đội."}
+      looking_for_roles_json: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "Danh sách vai trò đội đang cần tuyển."}
+      required_skills_json: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "Danh sách kỹ năng ưu tiên của đội."}
+      contact_note: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "Thông tin liên hệ nội bộ chỉ mở cho thành viên đã duyệt."}
+      max_members: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "Trần sĩ số đội do đội trưởng chọn, bị chặn bởi Gold team_size_max."}
+      gold_team_size_min: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "Ảnh chụp quy mô tối thiểu từ Gold Layer tại thời điểm lập đội."}
+      gold_team_size_max: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "Ảnh chụp quy mô tối đa từ Gold Layer tại thời điểm lập đội."}
+      status: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "Trạng thái đội recruiting / full / closed cập nhật tự động theo ACID."}
+      created_at: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "Thời điểm khởi tạo đội thi."}
+      updated_at: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "Thời điểm cập nhật trạng thái đội gần nhất."}
+
+    team_memberships:
+      id: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "Khóa chính UUID của bản ghi thành viên hoặc yêu cầu gia nhập."}
+      team_id: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "FK về competition_teams.id (ON DELETE CASCADE)."}
+      competition_key: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "Denormalized key phục vụ Partial Unique Index 1 SV / 1 đội / cuộc thi."}
+      user_id: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "FK về users.id nối sang Mini-CV user_profiles."}
+      member_role: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "Vai trò leader hoặc member trong đội."}
+      desired_position: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "Vị trí ứng tuyển của sinh viên khi xin vào đội."}
+      join_message: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "Lời giới thiệu gửi kèm cho đội trưởng khi xin gia nhập."}
+      status: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "Trạng thái pending / approved / rejected / withdrawn / removed."}
+      reviewed_by_user_id: {disposition: GOVERNANCE_RETAIN, consumers: [US-27], rationale: "Truy vết người duyệt hoặc mời rời khỏi đội."}
+      reviewed_at: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "Thời điểm duyệt hoặc xử lý yêu cầu gia nhập."}
+      created_at: {disposition: ACTIVE_E2E, consumers: [US-27], rationale: "Thời điểm gửi yêu cầu gia nhập."}
+      updated_at: {disposition: GOVERNANCE_RETAIN, consumers: [US-27], rationale: "Thời điểm cập nhật bản ghi thành viên gần nhất."}

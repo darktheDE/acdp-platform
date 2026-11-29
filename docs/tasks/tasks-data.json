@@ -532,7 +532,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Giải quyết nhu cầu sinh viên thường phải đăng bài lên group học tập để tìm đồng đội: cho phép tạo đội và tham gia đội trực tiếp trên từng cuộc thi, lưu trên OLTP và không dùng AI.",
       "research_questions": [
@@ -541,9 +541,18 @@
       "acceptance_criteria": [
         "Sinh viên tạo đội và tham gia đội trên /competitions/[key], lưu dữ liệu chuẩn ACID trên OLTP."
       ],
-      "deliverables": ["apps/web/app/competitions", "src/acdp/api"],
-      "notes": "Không triển khai AI matchmaking ở tính năng này — thuần OLTP CRUD.",
-      "updated_at": "2026-11-22"
+      "deliverables": [
+        "apps/web/components/competitions/CompetitionTeamsSection.tsx",
+        "apps/web/app/competitions/[key]/page.tsx",
+        "src/acdp/api/db/models.py",
+        "src/acdp/api/schemas/teams.py",
+        "src/acdp/api/routers/teams.py",
+        "tests/api/test_teams.py",
+        "docs/deliverables/TASK-SRV-02-competition-team-formation-oltp.md",
+        "docs/deliverables/TASK-SRV-02-competition-team-formation-oltp-visual-dossier.html"
+      ],
+      "notes": "Completed pure OLTP team formation (competition_teams + team_memberships, FOR UPDATE + partial unique index, 9 endpoints, Gold team_size_max guard, Mini-CV applicant review). 25/25 tests passed on Supabase Cloud PG + R2 Gold + Next.js 16 build.",
+      "updated_at": "2026-11-29"
     },
     {
       "id": "TASK-SRV-03",
@@ -554,7 +563,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Xuất ra 1 màn hình tổng hợp đầy đủ thông tin ngắn gọn về cuộc thi, danh sách thành viên và hồ sơ năng lực của họ để sinh viên đại diện dùng gửi mail xin giảng viên hướng dẫn hoặc tự liên hệ nhau.",
       "research_questions": [
@@ -563,9 +572,19 @@
       "acceptance_criteria": [
         "Có route /teams/[teamId] hiển thị thông tin cuộc thi + danh sách thành viên + kỹ năng/CV, hỗ trợ in/copy."
       ],
-      "deliverables": ["apps/web/app/teams"],
-      "notes": "Việc gửi mail hoặc liên hệ trực tiếp do sinh viên tự thực hiện ngoài hệ thống.",
-      "updated_at": "2026-11-22"
+      "deliverables": [
+        "apps/web/app/teams/page.tsx",
+        "apps/web/app/teams/[teamId]/page.tsx",
+        "apps/web/components/teams/TeamSummarySheet.tsx",
+        "apps/web/lib/team-summary.ts",
+        "src/acdp/api/schemas/teams.py",
+        "src/acdp/api/routers/teams.py",
+        "tests/api/test_teams.py",
+        "docs/deliverables/TASK-SRV-03-team-summary-and-print-page.md",
+        "docs/deliverables/TASK-SRV-03-team-summary-and-print-page-visual-dossier.html"
+      ],
+      "notes": "Completed /teams and /teams/[teamId] print-ready Team + Competition summary sheet backed by GET /api/v1/teams/{team_id}/summary, A4 @media print CSS, clipboard email summary & link copy, privacy-aware contact/CV display. 9/9 tests passed + Next.js 16 build verified.",
+      "updated_at": "2026-11-29"
     },
     {
       "id": "TASK-SRV-04",

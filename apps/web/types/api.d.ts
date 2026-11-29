@@ -496,6 +496,158 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/competitions/{competition_key}/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Competition Teams
+         * @description List teams for a competition paired with Gold team-size constraints and privacy filtering.
+         */
+        get: operations["list_competition_teams_api_v1_competitions__competition_key__teams_get"];
+        put?: never;
+        /**
+         * Create Competition Team
+         * @description Create a new team on a competition after validating Gold team_size_max and one-team-per-contest ACID rule.
+         */
+        post: operations["create_competition_team_api_v1_competitions__competition_key__teams_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/my": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List My Teams
+         * @description List teams where the authenticated student is an approved member/leader or has a pending request.
+         */
+        get: operations["list_my_teams_api_v1_teams_my_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Team Detail
+         * @description Return full team detail with privacy-aware member Mini-CV profiles (ready for TASK-SRV-03).
+         */
+        get: operations["get_team_detail_api_v1_teams__team_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Team
+         * @description Disband a competition team (leader or admin only; cascades memberships).
+         */
+        delete: operations["delete_team_api_v1_teams__team_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Team
+         * @description Update team details, max_members, or recruiting/closed state (leader or admin only).
+         */
+        patch: operations["update_team_api_v1_teams__team_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Team Summary
+         * @description Return aggregated team + Gold competition summary for the /teams/[teamId] print/advisor page.
+         */
+        get: operations["get_team_summary_api_v1_teams__team_id__summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Join Team
+         * @description Submit or re-open a student's join request for a recruiting team.
+         */
+        post: operations["request_join_team_api_v1_teams__team_id__join_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leave Or Withdraw Team
+         * @description Withdraw a pending request or leave an approved non-leader team membership.
+         */
+        post: operations["leave_or_withdraw_team_api_v1_teams__team_id__leave_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/members/{membership_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Review Or Remove Team Member
+         * @description Approve/reject a join request or remove an approved member under PostgreSQL row-level locking.
+         */
+        patch: operations["review_or_remove_team_member_api_v1_teams__team_id__members__membership_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -807,6 +959,103 @@ export interface components {
             /** Team Profile */
             team_profile?: string | null;
         };
+        /**
+         * CompetitionTeamDTO
+         * @description Full competition team state with members and leader-only pending requests.
+         */
+        CompetitionTeamDTO: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Competition Key */
+            competition_key: string;
+            /** Competition Name */
+            competition_name: string;
+            /** Name */
+            name: string;
+            /**
+             * Leader User Id
+             * Format: uuid
+             */
+            leader_user_id: string;
+            /** Description */
+            description?: string | null;
+            /** Looking For Roles */
+            looking_for_roles?: string[];
+            /** Required Skills */
+            required_skills?: string[];
+            /** Contact Note */
+            contact_note?: string | null;
+            /** Max Members */
+            max_members: number;
+            /** Gold Team Size Min */
+            gold_team_size_min?: number | null;
+            /** Gold Team Size Max */
+            gold_team_size_max?: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "recruiting" | "full" | "closed";
+            /** Approved Count */
+            approved_count: number;
+            /** Pending Count */
+            pending_count: number;
+            /** Slots Remaining */
+            slots_remaining: number;
+            /** Viewer Membership Id */
+            viewer_membership_id?: string | null;
+            /** Viewer Membership Status */
+            viewer_membership_status?: ("pending" | "approved" | "rejected" | "withdrawn" | "removed") | null;
+            /**
+             * Viewer Is Leader
+             * @default false
+             */
+            viewer_is_leader: boolean;
+            /** Members */
+            members?: components["schemas"]["TeamMemberDTO"][];
+            /** Pending Requests */
+            pending_requests?: components["schemas"]["TeamMemberDTO"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * CompetitionTeamsResponse
+         * @description Competition-scoped team directory paired with Gold layer team-size constraints.
+         */
+        CompetitionTeamsResponse: {
+            /** Competition Key */
+            competition_key: string;
+            /** Competition Name */
+            competition_name: string;
+            /** Gold Team Size Min */
+            gold_team_size_min?: number | null;
+            /** Gold Team Size Max */
+            gold_team_size_max?: number | null;
+            /** Effective Max Members */
+            effective_max_members: number;
+            /** Team Profile */
+            team_profile?: string | null;
+            /**
+             * Is Solo Only
+             * @default false
+             */
+            is_solo_only: boolean;
+            /** Viewer Active Team Id */
+            viewer_active_team_id?: string | null;
+            /** Teams */
+            teams?: components["schemas"]["CompetitionTeamDTO"][];
+        };
         /** DomainMetricDTO */
         DomainMetricDTO: {
             /** Domain Slug */
@@ -898,6 +1147,54 @@ export interface components {
             competition_count: number;
             /** Total Prize Vnd */
             total_prize_vnd: number;
+        };
+        /**
+         * MyTeamSummaryDTO
+         * @description Compact summary of a team where the authenticated user is approved or pending.
+         */
+        MyTeamSummaryDTO: {
+            /**
+             * Team Id
+             * Format: uuid
+             */
+            team_id: string;
+            /** Team Name */
+            team_name: string;
+            /** Competition Key */
+            competition_key: string;
+            /** Competition Name */
+            competition_name: string;
+            /**
+             * Team Status
+             * @enum {string}
+             */
+            team_status: "recruiting" | "full" | "closed";
+            /** Approved Count */
+            approved_count: number;
+            /** Max Members */
+            max_members: number;
+            /** Pending Count */
+            pending_count: number;
+            /**
+             * My Membership Id
+             * Format: uuid
+             */
+            my_membership_id: string;
+            /**
+             * My Role
+             * @enum {string}
+             */
+            my_role: "leader" | "member";
+            /**
+             * My Status
+             * @enum {string}
+             */
+            my_status: "pending" | "approved" | "rejected" | "withdrawn" | "removed";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** OrganizerMetricDTO */
         OrganizerMetricDTO: {
@@ -1182,6 +1479,162 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * TeamCreateRequest
+         * @description Payload for creating a student team on a competition (pure OLTP).
+         */
+        TeamCreateRequest: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /** Looking For Roles */
+            looking_for_roles?: string[];
+            /** Required Skills */
+            required_skills?: string[];
+            /** Contact Note */
+            contact_note?: string | null;
+            /** Max Members */
+            max_members?: number | null;
+        };
+        /**
+         * TeamJoinRequest
+         * @description Payload for a student requesting to join a competition team.
+         */
+        TeamJoinRequest: {
+            /** Desired Position */
+            desired_position?: string | null;
+            /** Join Message */
+            join_message?: string | null;
+        };
+        /**
+         * TeamMemberActionRequest
+         * @description Leader action on a team membership or pending request.
+         */
+        TeamMemberActionRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "approve" | "reject" | "remove";
+        };
+        /**
+         * TeamMemberDTO
+         * @description Member or applicant row enriched with Mini-CV profile summary (privacy-aware).
+         */
+        TeamMemberDTO: {
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /**
+             * Member Role
+             * @enum {string}
+             */
+            member_role: "leader" | "member";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "rejected" | "withdrawn" | "removed";
+            /** Desired Position */
+            desired_position?: string | null;
+            /** Join Message */
+            join_message?: string | null;
+            /** Full Name */
+            full_name: string;
+            /** Student Or Staff Id */
+            student_or_staff_id?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Faculty */
+            faculty?: string | null;
+            /** Major */
+            major?: string | null;
+            /** Academic Year */
+            academic_year?: string | null;
+            /** Skills */
+            skills?: string[];
+            /** Preferred Roles */
+            preferred_roles?: string[];
+            /** Cv Url */
+            cv_url?: string | null;
+            /**
+             * Has Uploaded Cv
+             * @default false
+             */
+            has_uploaded_cv: boolean;
+            /** Cv Filename */
+            cv_filename?: string | null;
+            /** Cv Download Path */
+            cv_download_path?: string | null;
+            /** Bio */
+            bio?: string | null;
+            /** Achievements Summary */
+            achievements_summary?: string | null;
+            /** Github Url */
+            github_url?: string | null;
+            /** Linkedin Url */
+            linkedin_url?: string | null;
+            /**
+             * Completeness Pct
+             * @default 0
+             */
+            completeness_pct: number;
+            /**
+             * Joined At
+             * Format: date-time
+             */
+            joined_at: string;
+            /** Reviewed At */
+            reviewed_at?: string | null;
+        };
+        /**
+         * TeamSummaryResponse
+         * @description Aggregated Team + Competition summary payload for /teams/[teamId] (TASK-SRV-03).
+         */
+        TeamSummaryResponse: {
+            team: components["schemas"]["CompetitionTeamDTO"];
+            competition?: components["schemas"]["CompetitionDetailDTO"] | null;
+            /**
+             * Is Competition Archived
+             * @default false
+             */
+            is_competition_archived: boolean;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+        };
+        /**
+         * TeamUpdateRequest
+         * @description Partial update payload for team leader/admin.
+         */
+        TeamUpdateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Looking For Roles */
+            looking_for_roles?: string[] | null;
+            /** Required Skills */
+            required_skills?: string[] | null;
+            /** Contact Note */
+            contact_note?: string | null;
+            /** Max Members */
+            max_members?: number | null;
+            /** Status */
+            status?: ("recruiting" | "closed") | null;
         };
         /** TimelineStageDTO */
         TimelineStageDTO: {
@@ -2001,6 +2454,320 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminCacheRefreshDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_competition_teams_api_v1_competitions__competition_key__teams_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competition_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompetitionTeamsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_competition_team_api_v1_competitions__competition_key__teams_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                competition_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompetitionTeamDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_my_teams_api_v1_teams_my_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyTeamSummaryDTO"][];
+                };
+            };
+        };
+    };
+    get_team_detail_api_v1_teams__team_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompetitionTeamDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_team_api_v1_teams__team_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_team_api_v1_teams__team_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompetitionTeamDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_team_summary_api_v1_teams__team_id__summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamSummaryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_join_team_api_v1_teams__team_id__join_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamJoinRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompetitionTeamDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leave_or_withdraw_team_api_v1_teams__team_id__leave_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompetitionTeamDTO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_or_remove_team_member_api_v1_teams__team_id__members__membership_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+                membership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamMemberActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompetitionTeamDTO"];
                 };
             };
             /** @description Validation Error */

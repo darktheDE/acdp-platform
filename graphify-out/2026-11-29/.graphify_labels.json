@@ -1,5 +1,4 @@
 {
-  "1": "Analytics API Router",
   "3": "Ollama Validation Bridge",
   "4": "JWT Auth & Seeding",
   "8": "Cloud Environment Config",
@@ -14,7 +13,6 @@
   "28": "Doc Drift Auditor",
   "32": "Competition Cards & Detail",
   "33": "Analytics Dashboard Page",
-  "36": "Qdrant Vector Store",
   "42": "TypeScript Compiler Config",
   "43": "TLCN Thesis Report",
   "47": "Silver Progress Presentation",
@@ -23,7 +21,6 @@
   "56": "Academic Research Skill",
   "63": "Docker Compose Services",
   "66": "Competitions Explorer Page",
-  "69": "Profile Request Validation",
   "74": "Anti-Slop Scientific Skill",
   "75": "Docker Build & Profiles",
   "76": "Web Container Env Config",

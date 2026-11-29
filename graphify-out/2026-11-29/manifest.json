@@ -162,10 +162,10 @@
     "semantic_hash": "b2b4e1aae305d77c32fa56320c8a0317"
   },
   "apps/web/app/competitions/[key]/page.tsx": {
-    "mtime": 1795624192.2205627,
-    "seen": 1795852069.928123,
-    "ast_hash": "bfed87f5e14d53d16f8b0c01c842137b",
-    "semantic_hash": "bfed87f5e14d53d16f8b0c01c842137b"
+    "mtime": 1795949309.587615,
+    "seen": 1795949721.8411684,
+    "ast_hash": "643b24422f73225ff881f74de32d0b99",
+    "semantic_hash": ""
   },
   "apps/web/app/competitions/page.tsx": {
     "mtime": 1795624150.3664656,
@@ -306,10 +306,10 @@
     "semantic_hash": "4e7b00b3ec8559c1ae151f5fd61a1feb"
   },
   "apps/web/lib/api-client.ts": {
-    "mtime": 1795709690.9740582,
-    "seen": 1795852069.928156,
-    "ast_hash": "f4bede2b4b6694f455191904724c65f1",
-    "semantic_hash": "f4bede2b4b6694f455191904724c65f1"
+    "mtime": 1795949241.0921285,
+    "seen": 1795949721.8412137,
+    "ast_hash": "2cba5c96bdbf37d9b5fb5be3c7288511",
+    "semantic_hash": ""
   },
   "apps/web/lib/auth-context.tsx": {
     "mtime": 1795709625.078701,
@@ -354,10 +354,10 @@
     "semantic_hash": "fb7634113034bccbca12ddc40348b77d"
   },
   "apps/web/types/api.d.ts": {
-    "mtime": 1795709624.005518,
-    "seen": 1795852069.9281664,
-    "ast_hash": "994d1bcfc563185b1d5d6c1e0ade5ef5",
-    "semantic_hash": "994d1bcfc563185b1d5d6c1e0ade5ef5"
+    "mtime": 1795949220.2746565,
+    "seen": 1795949721.8412275,
+    "ast_hash": "97e7abda59d06d8eb4873f42bbe0dd71",
+    "semantic_hash": ""
   },
   "docker-compose.yml": {
     "mtime": 1795708317.4192948,
@@ -366,16 +366,16 @@
     "semantic_hash": "7cfecd5824eb7a7cc270fdf81012d48a"
   },
   "docs/tasks/tasks-data.json": {
-    "mtime": 1795927205.217791,
-    "seen": 1795927280.7350628,
-    "ast_hash": "80e3aa00781ace57eb8366dc9053736e",
+    "mtime": 1795949686.8608873,
+    "seen": 1795949721.8412383,
+    "ast_hash": "d0215bb116e4144265312a01915dcb3d",
     "semantic_hash": ""
   },
   "openapi.json": {
-    "mtime": 1795709615.08352,
-    "seen": 1795852069.9281702,
-    "ast_hash": "ac32273c99e9eca5c68485c53438a6d5",
-    "semantic_hash": "ac32273c99e9eca5c68485c53438a6d5"
+    "mtime": 1795949206.807507,
+    "seen": 1795949721.8412397,
+    "ast_hash": "118ab435452ef2826ae6308cedf9d358",
+    "semantic_hash": ""
   },
   "pyproject.toml": {
     "mtime": 1795513541.4034946,
@@ -438,10 +438,10 @@
     "semantic_hash": "d5b3c5dc87f4de4408be9e3e94632694"
   },
   "src/acdp/api/db/models.py": {
-    "mtime": 1795709549.7440555,
-    "seen": 1795852069.928188,
-    "ast_hash": "59c72f2d294577b9b53a80128098ec5b",
-    "semantic_hash": "59c72f2d294577b9b53a80128098ec5b"
+    "mtime": 1795949136.8888564,
+    "seen": 1795949721.8412592,
+    "ast_hash": "e984bd2ece3fecdb9988b212599f99c9",
+    "semantic_hash": ""
   },
   "src/acdp/api/db/postgres.py": {
     "mtime": 1795504066.445508,
@@ -462,10 +462,10 @@
     "semantic_hash": "c7bebc910ba96b4d60bbad55d41333ab"
   },
   "src/acdp/api/main.py": {
-    "mtime": 1795709600.8180656,
-    "seen": 1795852069.9281933,
-    "ast_hash": "2aa6a3d8873f26c336f0cc1563640c53",
-    "semantic_hash": "2aa6a3d8873f26c336f0cc1563640c53"
+    "mtime": 1795949190.8785632,
+    "seen": 1795949721.8412664,
+    "ast_hash": "671aecb08c34cc8f8d1c069f1df7c7d9",
+    "semantic_hash": ""
   },
   "src/acdp/api/middleware/__init__.py": {
     "mtime": 1795511182.9097016,
@@ -600,10 +600,10 @@
     "semantic_hash": "d01cc3a31dc8b34c9234dc355e0424bb"
   },
   "src/acdp/api/services/gold_queries.py": {
-    "mtime": 1795504066.455603,
-    "seen": 1795852069.928225,
-    "ast_hash": "f17a45062b4268616b8411558366e3ed",
-    "semantic_hash": "f17a45062b4268616b8411558366e3ed"
+    "mtime": 1795949109.3895872,
+    "seen": 1795949721.8413107,
+    "ast_hash": "d88d2e865aa17d0218e195d1fdfcd1ee",
+    "semantic_hash": ""
   },
   "src/acdp/api/services/rag_service.py": {
     "mtime": 1795513631.7745342,
@@ -666,9 +666,9 @@
     "semantic_hash": "37b1e3e1ac3c069a97f3a4551f2d8c61"
   },
   "src/acdp/v2/gold_star_schema.py": {
-    "mtime": 1795926898.429531,
-    "seen": 1795927280.7351794,
-    "ast_hash": "59e17b41d3aa8bc3bfa2ec2be32c8e55",
+    "mtime": 1795929095.79565,
+    "seen": 1795929778.361557,
+    "ast_hash": "5e6c425ac8d1e2e8b41f35711d7af8ae",
     "semantic_hash": ""
   },
   "src/acdp/v2/rag_eval.py": {
@@ -678,10 +678,10 @@
     "semantic_hash": "ad9853f3ee2e42326bef9671a83e1612"
   },
   "src/acdp/v2/rag_ingest.py": {
-    "mtime": 1795708316.315181,
-    "seen": 1795852069.9282422,
-    "ast_hash": "aeecb95bdf0fe5d1f50314640cc19873",
-    "semantic_hash": "aeecb95bdf0fe5d1f50314640cc19873"
+    "mtime": 1795929470.5220568,
+    "seen": 1795929778.3615646,
+    "ast_hash": "5be23b3869069b37cdf073bf9b95b86c",
+    "semantic_hash": ""
   },
   "src/acdp/v2/schemas.py": {
     "mtime": 1795863117.3830037,
@@ -690,9 +690,9 @@
     "semantic_hash": ""
   },
   "src/acdp/v2/silver_transform.py": {
-    "mtime": 1795862951.8281,
-    "seen": 1795863362.9876754,
-    "ast_hash": "91eb4c879794813102d40d67f6ceacff",
+    "mtime": 1795929074.2876806,
+    "seen": 1795929778.3615756,
+    "ast_hash": "0ca142f4dcf06a1a2215053782c0671f",
     "semantic_hash": ""
   },
   "tests/api/__init__.py": {
@@ -750,10 +750,10 @@
     "semantic_hash": "15f100e2b9910b6ce9e53f3bd76e7821"
   },
   "tests/test_frontend_ux_and_root_sync.py": {
-    "mtime": 1795624458.9826293,
-    "seen": 1795852069.9282584,
-    "ast_hash": "d7ed78392ccbc26bf5c1daa592e34b23",
-    "semantic_hash": "d7ed78392ccbc26bf5c1daa592e34b23"
+    "mtime": 1795949310.7729259,
+    "seen": 1795949721.841387,
+    "ast_hash": "fe73193c8eed194b86ee1801ee43444c",
+    "semantic_hash": ""
   },
   "tests/test_gold_star_schema.py": {
     "mtime": 1795504066.4740548,
@@ -1608,9 +1608,9 @@
     "semantic_hash": "f4b0ac20cb8d02434e27bead22c82cfd"
   },
   "docs/specs/0002-data-ingestion-and-schema-spec.md": {
-    "mtime": 1795863324.0311975,
-    "seen": 1795863362.9879785,
-    "ast_hash": "066cf1af69792d467fce52d38421ad5d",
+    "mtime": 1795929347.9194508,
+    "seen": 1795929778.3619153,
+    "ast_hash": "44afcb49d477adc9681954abbb505af2",
     "semantic_hash": ""
   },
   "docs/specs/0003-gold-dimensional-modeling-spec.md": {
@@ -1620,10 +1620,10 @@
     "semantic_hash": ""
   },
   "docs/specs/0004-serving-api-and-oltp-spec.md": {
-    "mtime": 1795709757.1904385,
-    "seen": 1795852069.9284837,
-    "ast_hash": "ee5eb1ff0611176ac0e5e5d33f4d51e6",
-    "semantic_hash": "ee5eb1ff0611176ac0e5e5d33f4d51e6"
+    "mtime": 1795949443.2005386,
+    "seen": 1795949721.8416958,
+    "ast_hash": "39e8634febfa251b817ab79d887fda0b",
+    "semantic_hash": ""
   },
   "docs/specs/0005-frontend-design-system-and-ux-spec.md": {
     "mtime": 1795504066.4353588,
@@ -1668,9 +1668,9 @@
     "semantic_hash": "9d040c80a6385b8004c99192e8877816"
   },
   "docs/tasks/task-registry.md": {
-    "mtime": 1795927210.9740062,
-    "seen": 1795927280.735816,
-    "ast_hash": "e05652ee8f24ca093dd837f20ecd745e",
+    "mtime": 1795949694.0510087,
+    "seen": 1795949721.8417096,
+    "ast_hash": "a1296e3db4b3a2c99ea136add9e56571",
     "semantic_hash": ""
   },
   ".agents/skills/academic-researcher/SKILL.md": {
@@ -1848,21 +1848,21 @@
     "semantic_hash": ""
   },
   "docs/contracts/rtm-registry.yaml": {
-    "mtime": 1795926372.3144107,
-    "seen": 1795926643.5498166,
-    "ast_hash": "2f8e53237cba242e9a474b8fbf172ce1",
+    "mtime": 1795949437.1119213,
+    "seen": 1795949721.8412366,
+    "ast_hash": "c88f1155c88e362b7bcd2a1f093b7d59",
     "semantic_hash": ""
   },
   "src/acdp/v2/rtm_audit.py": {
-    "mtime": 1795926457.6083722,
-    "seen": 1795926643.5499244,
-    "ast_hash": "36abc2cdd1c82d58655cb1f8b117fd8b",
+    "mtime": 1795949431.6473188,
+    "seen": 1795949721.8413472,
+    "ast_hash": "fb03279da085cd184085ded09aad7700",
     "semantic_hash": ""
   },
   "tests/test_rtm_qa02.py": {
-    "mtime": 1795926428.8555205,
-    "seen": 1795926643.5499725,
-    "ast_hash": "e88bec74c562588de2436e1d2f954118",
+    "mtime": 1795949438.4866383,
+    "seen": 1795949721.8414013,
+    "ast_hash": "d24b51996dac98bfb0661e93ccceb738",
     "semantic_hash": ""
   },
   "docs/deliverables/TASK-QA-02-requirements-traceability-matrix-visual-dossier.html": {
@@ -1899,6 +1899,66 @@
     "mtime": 1795927267.7724621,
     "seen": 1795927280.7355678,
     "ast_hash": "0eecae758d28fadafaf0b140ca2e5c16",
+    "semantic_hash": ""
+  },
+  "src/acdp/v2/run_manifest.py": {
+    "mtime": 1795929602.8950062,
+    "seen": 1795929778.3615692,
+    "ast_hash": "48305b77580848c618da845d8ed03697",
+    "semantic_hash": ""
+  },
+  "tests/test_lineage_idempotency_dq06.py": {
+    "mtime": 1795929251.5491345,
+    "seen": 1795929778.3616133,
+    "ast_hash": "fcf07fa449192c9a2731d36a455b1a05",
+    "semantic_hash": ""
+  },
+  "docs/deliverables/TASK-DQ-06-lineage-manifest-and-idempotency-visual-dossier.html": {
+    "mtime": 1795929701.0142713,
+    "seen": 1795929778.3618052,
+    "ast_hash": "73cd4b102b77c34033087f6245838df4",
+    "semantic_hash": ""
+  },
+  "docs/deliverables/TASK-DQ-06-lineage-manifest-and-idempotency.md": {
+    "mtime": 1795929733.7560244,
+    "seen": 1795929778.3618069,
+    "ast_hash": "3eb79925115138fdccc101a57b6bf266",
+    "semantic_hash": ""
+  },
+  "apps/web/components/competitions/CompetitionTeamsSection.tsx": {
+    "mtime": 1795949377.25798,
+    "seen": 1795949721.8412023,
+    "ast_hash": "6fddb31e1662abcbcb760b8e8a2927ac",
+    "semantic_hash": ""
+  },
+  "src/acdp/api/routers/teams.py": {
+    "mtime": 1795949188.044889,
+    "seen": 1795949721.8412876,
+    "ast_hash": "02572559ca9149a5e8e7dfec993fa432",
+    "semantic_hash": ""
+  },
+  "src/acdp/api/schemas/teams.py": {
+    "mtime": 1795949186.121997,
+    "seen": 1795949721.8413038,
+    "ast_hash": "d47835efd31686776cf956fef1838ed1",
+    "semantic_hash": ""
+  },
+  "tests/api/test_teams.py": {
+    "mtime": 1795949233.1902606,
+    "seen": 1795949721.8413703,
+    "ast_hash": "fdcba1f6cc110cf12fe7bb9e720f8149",
+    "semantic_hash": ""
+  },
+  "docs/deliverables/TASK-SRV-02-competition-team-formation-oltp-visual-dossier.html": {
+    "mtime": 1795949674.0956545,
+    "seen": 1795949721.8416448,
+    "ast_hash": "ec346f3867a77c541cdaf90cb6a54180",
+    "semantic_hash": ""
+  },
+  "docs/deliverables/TASK-SRV-02-competition-team-formation-oltp.md": {
+    "mtime": 1795949672.9092252,
+    "seen": 1795949721.8416467,
+    "ast_hash": "1aa577cc8eed56a2dfc179fa7c29501a",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {

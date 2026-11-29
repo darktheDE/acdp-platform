@@ -29,7 +29,7 @@ from pydantic import BaseModel, Field
 from sqlmodel import SQLModel
 
 from acdp.api.db import models as _oltp_models  # noqa: F401
-from acdp.api.routers import admin, analytics, auth, bookmarks, competitions, health, profile, rag
+from acdp.api.routers import admin, analytics, auth, bookmarks, competitions, health, profile, rag, teams
 from acdp.api.schemas import (
     admin as admin_schemas,
 )
@@ -50,6 +50,9 @@ from acdp.api.schemas import (
 )
 from acdp.api.schemas import (
     rag as rag_schemas,
+)
+from acdp.api.schemas import (
+    teams as team_schemas,
 )
 from acdp.v2.gold_star_schema import (
     GOLD_ENTITIES,
@@ -180,7 +183,7 @@ def introspect_live_codebase(web_app_dir: Path = DEFAULT_WEB_APP_DIR) -> dict[st
     }
 
     api_routes: set[str] = set()
-    for mod in (health, analytics, competitions, auth, profile, bookmarks, rag, admin):
+    for mod in (health, analytics, competitions, auth, profile, bookmarks, rag, admin, teams):
         for r in mod.router.routes:
             if isinstance(r, APIRoute):
                 for method in r.methods:
@@ -196,6 +199,7 @@ def introspect_live_codebase(web_app_dir: Path = DEFAULT_WEB_APP_DIR) -> dict[st
         comp_schemas,
         profile_schemas,
         rag_schemas,
+        team_schemas,
     ):
         for attr_name in dir(smod):
             obj = getattr(smod, attr_name)

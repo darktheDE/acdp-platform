@@ -12,7 +12,7 @@ from acdp.api.middleware.security import (
     SecurityHardeningMiddleware,
     register_security_exception_handlers,
 )
-from acdp.api.routers import admin, analytics, auth, bookmarks, competitions, health, profile, rag
+from acdp.api.routers import admin, analytics, auth, bookmarks, competitions, health, profile, rag, teams
 from acdp.config import settings
 
 
@@ -60,3 +60,4 @@ app.include_router(profile.router, prefix=API_PREFIX)
 app.include_router(bookmarks.router, prefix=API_PREFIX)
 app.include_router(rag.router, prefix=API_PREFIX)
 app.include_router(admin.router, prefix=API_PREFIX)
+app.include_router(teams.router, prefix=API_PREFIX)
