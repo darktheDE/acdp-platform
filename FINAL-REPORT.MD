@@ -95,11 +95,11 @@ HƯỚNG DẪN COPY SANG GOOGLE DOCS:
 
 # TÓM TẮT
 
-Tham gia các sân chơi học thuật chuyên môn và các cuộc thi công nghệ là phương thức quan trọng giúp sinh viên ngành Công nghệ Thông tin tích lũy năng lực giải quyết bài toán kỹ thuật thực tế. Tuy nhiên, thực trạng tiếp cận thông tin cuộc thi tại Trường Đại học Công nghệ Kỹ thuật TP.HCM cho thấy nhiều rào cản như dữ liệu cuộc thi bị phân tán trên nhiều trang tin và mạng xã hội, văn bản thể lệ dài và thiếu cấu trúc gây khó khăn khi tra cứu, sinh viên thiếu công cụ theo dõi tổng quan và Khoa Công nghệ Thông tin chưa có hệ thống định lượng phục vụ thống kê phong trào học thuật. Đề tài giải quyết bài toán trên bằng cách xây dựng Nền tảng khám phá cuộc thi học thuật (ACDP), tích hợp đường ống kỹ thuật dữ liệu tự động từ khâu phát hiện nguồn, thu thập trang động, chuẩn hóa lưu trữ đến dịch vụ hỏi đáp thể lệ có trích dẫn nguồn và cổng thông tin web.
+Tham gia các sân chơi học thuật chuyên môn và các cuộc thi công nghệ là phương thức quan trọng giúp sinh viên ngành Công nghệ Thông tin tích lũy năng lực giải quyết bài toán kỹ thuật thực tế. Tuy nhiên, thực trạng tiếp cận thông tin cuộc thi tại Trường Đại học Công nghệ Kỹ thuật TP.HCM cho thấy nhiều rào cản như dữ liệu cuộc thi bị phân tán trên nhiều trang tin và mạng xã hội, văn bản thể lệ dài và thiếu cấu trúc gây khó khăn khi tra cứu, sinh viên thiếu công cụ lập đội và theo dõi tổng quan, còn Khoa Công nghệ Thông tin chưa có hệ thống định lượng phục vụ thống kê phong trào học thuật. Đề tài giải quyết bài toán trên bằng cách xây dựng Nền tảng khám phá cuộc thi học thuật (ACDP), tích hợp đường ống kỹ thuật dữ liệu tự động từ khâu phát hiện nguồn, thu thập trang động, chuẩn hóa kiểm định theo hợp đồng dữ liệu đến dịch vụ hỏi đáp thể lệ có trích dẫn nguồn và cổng thông tin web.
 
-Trong phạm vi 15 tuần của học phần Tiểu luận chuyên ngành, nhóm nghiên cứu hoàn thiện hệ thống theo kiến trúc Medallion Lakehouse vận hành hoàn toàn trên dịch vụ lưu trữ đối tượng đám mây Cloudflare R2, kết hợp bộ máy truy vấn phân tích DuckDB trực tiếp trên tệp Parquet, cơ sở dữ liệu giao dịch PostgreSQL 18, kho vector Qdrant với mô hình nhúng BGE-M3 theo kiến trúc Dual-Layer RAG và giao diện web Next.js 16 giao tiếp qua FastAPI. Kết quả đạt được cung cấp nền tảng kỹ thuật và thực nghiệm vững chắc để mở rộng quy mô dữ liệu và thuật toán gợi ý đồng đội trong học phần Khóa luận tốt nghiệp.
+Trong phạm vi 15 tuần của học phần Tiểu luận chuyên ngành, nhóm nghiên cứu hoàn thiện hệ thống theo kiến trúc Medallion Lakehouse vận hành hoàn toàn trên dịch vụ lưu trữ đối tượng đám mây Cloudflare R2, kết hợp bộ máy truy vấn phân tích DuckDB trực tiếp trên tệp Parquet, cơ sở dữ liệu giao dịch PostgreSQL 18 phục vụ hồ sơ năng lực Mini-CV và lập đội thi đấu, kho vector Qdrant với mô hình nhúng BGE-M3 theo kiến trúc Dual-Layer RAG và giao diện web Next.js 16 giao tiếp qua FastAPI. Hệ thống đồng thời được kiểm soát bởi hợp đồng dữ liệu ODCS, phân giải thực thể đa nguồn, truy vết nguồn gốc dữ liệu và kiểm toán bảo mật OWASP. Kết quả đạt được cung cấp nền tảng kỹ thuật và thực nghiệm vững chắc để mở rộng quy mô dữ liệu toàn quốc và phát triển thuật toán AI gợi ý đồng đội tự động trong học phần Khóa luận tốt nghiệp.
 
-**Từ khóa:** Data Pipeline, Medallion Lakehouse, Focused Crawling, LLM Information Extraction, Dual-Layer RAG, DuckDB OLAP, Higher Education Analytics.
+**Từ khóa:** Data Pipeline, Medallion Lakehouse, Focused Crawling, LLM Information Extraction, Dual-Layer RAG, DuckDB OLAP, Data Governance.
 
 ---
 
@@ -113,7 +113,7 @@ Thứ nhất, thông tin phát động cuộc thi bị phân tán và thiếu ch
 
 Thứ hai, sinh viên gặp khó khăn trong việc định hướng lộ trình thi đấu và tích lũy hồ sơ năng lực. Sinh viên các khóa đầu thường thiếu bức tranh tổng quan về độ khó, lĩnh vực trọng tâm và tần suất tổ chức của từng giải đấu để lựa chọn sân chơi phù hợp với năng lực hiện tại.
 
-Thứ ba, sinh viên thiếu công cụ kết nối đồng đội có kỹ năng bổ trợ và giảng viên hướng dẫn chuyên môn. Rào cản tìm kiếm thành viên cùng chí hướng khiến nhiều cá nhân có năng lực phải bỏ qua cơ hội tham gia các cuộc thi đòi hỏi phối hợp đa vai trò.
+Thứ ba, sinh viên thiếu công cụ kết nối đồng đội có kỹ năng bổ trợ và tổng hợp thông tin đăng ký gửi giảng viên hướng dẫn chuyên môn. Rào cản tìm kiếm thành viên cùng chí hướng khiến nhiều cá nhân có năng lực phải bỏ qua cơ hội tham gia các cuộc thi đòi hỏi phối hợp đa vai trò.
 
 Thứ tư, đơn vị đào tạo thiếu công cụ quản trị dữ liệu phong trào học thuật tập trung. Công tác tổng hợp số liệu tham gia, phân loại lĩnh vực và theo dõi xu hướng cuộc thi tại Khoa Công nghệ Thông tin hiện vẫn phụ thuộc nhiều vào thống kê thủ công rời rạc.
 
@@ -121,7 +121,7 @@ Xuất phát từ bốn vấn đề thực tiễn trên, việc nghiên cứu v�
 
 ### Mục đích của đề tài
 
-Đề tài hướng tới xây dựng một hệ thống Kỹ thuật Dữ liệu hoàn chỉnh gồm đường ống phát hiện và thu thập dữ liệu đa nguồn, kho lưu trữ phân tầng Medallion Lakehouse trên nền tảng đám mây, dịch vụ hỏi đáp ngữ nghĩa thể lệ có trích dẫn nguồn tin cậy và ứng dụng web phục vụ người dùng. Hệ thống tự động hóa quá trình tổng hợp, làm sạch và mô hình hóa dữ liệu cuộc thi học thuật công nghệ dành cho sinh viên, hỗ trợ tra cứu nhanh quy chế thi đấu qua trợ lý ảo và cung cấp bảng phân tích số liệu đa chiều cho sinh viên cùng Ban Chủ nhiệm Khoa Công nghệ Thông tin.
+Đề tài hướng tới xây dựng một hệ thống Kỹ thuật Dữ liệu hoàn chỉnh gồm đường ống phát hiện và thu thập dữ liệu đa nguồn, kho lưu trữ phân tầng Medallion Lakehouse trên nền tảng đám mây, hệ thống quản trị chất lượng dữ liệu, dịch vụ hỏi đáp ngữ nghĩa thể lệ có trích dẫn nguồn tin cậy và ứng dụng web phục vụ người dùng. Hệ thống tự động hóa quá trình tổng hợp, làm sạch và mô hình hóa dữ liệu cuộc thi học thuật công nghệ dành cho sinh viên, hỗ trợ tra cứu nhanh quy chế thi đấu qua trợ lý ảo, quản lý hồ sơ năng lực và lập đội thi đấu, đồng thời cung cấp bảng phân tích số liệu đa chiều cho sinh viên cùng Ban Chủ nhiệm Khoa Công nghệ Thông tin.
 
 ### Đối tượng và phạm vi nghiên cứu
 
@@ -129,7 +129,7 @@ Xuất phát từ bốn vấn đề thực tiễn trên, việc nghiên cứu v�
 
 Về mặt dữ liệu, đối tượng nghiên cứu là các trang thông tin cuộc thi học thuật, bài đăng phát động từ đối tác truyền thông, trang chủ chính thức của ban tổ chức, văn bản thể lệ, cơ cấu giải thưởng, mốc thời gian và điều kiện dự thi thuộc nhóm lĩnh vực Công nghệ Thông tin, Trí tuệ Nhân tạo, Dữ liệu, An toàn Thông tin và Lập trình dành cho sinh viên.
 
-Về mặt kỹ thuật, đối tượng nghiên cứu bao gồm các phương pháp phát hiện nguồn dữ liệu đa tầng, kỹ thuật thu thập trang web động kết hợp bộ nhớ đệm điều kiện, quy trình trích xuất thực thể có cấu trúc bằng mô hình ngôn ngữ lớn kết hợp luật tất định, kiến trúc kho dữ liệu phân tầng trên bộ nhớ đối tượng đám mây, mô hình hóa chiều kích trên định dạng cột, kỹ thuật tìm kiếm tăng cường ngữ nghĩa hai tầng kết hợp siêu dữ liệu và kiến trúc ứng dụng web tách biệt tải giao dịch với tải phân tích.
+Về mặt kỹ thuật, đối tượng nghiên cứu bao gồm các phương pháp phát hiện nguồn dữ liệu đa tầng, kỹ thuật thu thập trang web động kết hợp bộ nhớ đệm điều kiện, quy trình trích xuất thực thể có cấu trúc bằng mô hình ngôn ngữ lớn kết hợp luật tất định, quản trị chất lượng dữ liệu qua hợp đồng dữ liệu và phân giải thực thể, kiến trúc kho dữ liệu phân tầng trên bộ nhớ đối tượng đám mây, mô hình hóa chiều kích trên định dạng cột, kỹ thuật tìm kiếm tăng cường ngữ nghĩa hai tầng kết hợp siêu dữ liệu và kiến trúc ứng dụng web tách biệt tải giao dịch với tải phân tích.
 
 #### Đối tượng khảo sát
 
@@ -139,16 +139,16 @@ Về mặt kỹ thuật, đối tượng nghiên cứu bao gồm các phương p
 
 Đề tài tập trung vào các cuộc thi học thuật, công nghệ dành cho sinh viên đại học tại khu vực TP.HCM và toàn quốc trong giai đoạn thời gian mục tiêu xung quanh năm học hiện hành, được phân định thành hai giai đoạn triển khai rõ ràng:
 
-- **Giai đoạn 1 — Tiểu luận chuyên ngành:** Tập trung xây dựng hoàn chỉnh đường ống thu thập và xử lý dữ liệu thử nghiệm trên tập mẫu từ 5 đến 10 cuộc thi công nghệ trọng điểm nhằm kiểm chứng tính khả thi kỹ thuật; hoàn thiện kho lưu trữ Medallion ba tầng độc quyền trên Cloudflare R2 kết hợp truy vấn DuckDB và lược đồ hình sao lớp Vàng; triển khai hệ thống hỏi đáp thể lệ Dual-Layer RAG trên Qdrant kèm kiểm định định lượng; xây dựng cổng thông tin web tối thiểu (Next.js 16, FastAPI, PostgreSQL 18) phục vụ tra cứu, đánh dấu cuộc thi, thống kê phân tích và quản trị cơ bản; thẩm định tính đúng đắn qua chân dung người dùng, đối sánh nền tảng và rà soát chuyên môn cùng giảng viên hướng dẫn.
-- **Giai đoạn 2 — Khóa luận tốt nghiệp:** Mở rộng thu thập dữ liệu định kỳ theo lô ở quy mô toàn quốc; triển khai khảo sát người dùng thực tế tại các câu lạc bộ học thuật; hoàn thiện hệ thống gợi ý đồng đội và kết nối hướng nghiên cứu giảng viên; xây dựng kho lưu trữ mã nguồn và báo cáo đề tài đoạt giải; tích hợp cổng AI đa nhà cung cấp tối ưu hạn mức và hoàn thiện hệ thống thiết kế giao diện đa thiết bị.
+- **Giai đoạn 1 — Tiểu luận chuyên ngành:** Xây dựng hoàn chỉnh đường ống thu thập và xử lý dữ liệu trên tập mẫu từ 5 đến 10 cuộc thi công nghệ trọng điểm nhằm kiểm chứng tính khả thi kỹ thuật; hoàn thiện kho lưu trữ Medallion ba tầng độc quyền trên Cloudflare R2 kết hợp truy vấn DuckDB và lược đồ hình sao lớp Vàng; triển khai lớp quản trị chất lượng dữ liệu gồm kiểm định lớp Đồng, hợp đồng dữ liệu ODCS, phân giải thực thể đa nguồn, đối soát lớp Vàng và truy vết nguồn gốc dữ liệu; cài đặt hệ thống hỏi đáp thể lệ Dual-Layer RAG trên Qdrant kèm đánh giá Ragas; xây dựng cổng thông tin web tối thiểu (Next.js 16, FastAPI, PostgreSQL 18) phục vụ tra cứu, đánh dấu cuộc thi, bảng thống kê, hồ sơ Mini-CV kèm lưu trữ CV trên R2, lập đội thi đấu và phiếu tóm tắt đội gửi giảng viên hướng dẫn cùng phân hệ quản trị RBAC; thẩm định tính đúng đắn qua chân dung người dùng, đối sánh nền tảng, kiểm toán bảo mật OWASP, ma trận truy vết yêu cầu và rà soát cùng giảng viên hướng dẫn.
+- **Giai đoạn 2 — Khóa luận tốt nghiệp:** Mở rộng thu thập dữ liệu định kỳ theo lô ở quy mô toàn quốc; triển khai khảo sát người dùng thực tế tại các câu lạc bộ học thuật; phát triển thuật toán AI gợi ý đồng đội tự động dựa trên vector kỹ năng và kết nối hướng nghiên cứu giảng viên; xây dựng kho lưu trữ mã nguồn và báo cáo đề tài đoạt giải; tích hợp cổng AI đa nhà cung cấp tối ưu hạn mức và hoàn thiện hệ thống thiết kế giao diện đa thiết bị.
 
 ### Phương pháp nghiên cứu và các công trình liên quan
 
-Nhóm nghiên cứu kết hợp phương pháp nghiên cứu tài liệu khoa học quốc tế, phân tích đối sánh các nền tảng khám phá cuộc thi hiện hành (như Devpost, Unstop, Kaggle và YBOX) với phương pháp thực nghiệm kỹ thuật dữ liệu theo chu trình lặp. Ở mỗi tầng xử lý trong đường ống, nhóm xây dựng tiêu chí định lượng rõ ràng để đánh giá độ bao phủ nguồn thu thập, độ chính xác và chi phí trích xuất dữ liệu bán cấu trúc, độ trễ truy vấn phân tích trên kho tệp đám mây và mức độ trung thực trích dẫn của mô hình hỏi đáp thể lệ.
+Nhóm nghiên cứu kết hợp phương pháp nghiên cứu tài liệu khoa học quốc tế, phân tích đối sánh các nền tảng khám phá cuộc thi hiện hành (như Devpost, Unstop, Kaggle và YBOX) với phương pháp thực nghiệm kỹ thuật dữ liệu theo chu trình lặp. Ở mỗi tầng xử lý trong đường ống, nhóm xây dựng tiêu chí định lượng rõ ràng để đánh giá độ bao phủ nguồn thu thập, độ chính xác và chi phí trích xuất dữ liệu bán cấu trúc, tính toàn vẹn dữ liệu qua hợp đồng dữ liệu và đối soát liên tầng, độ trễ truy vấn phân tích trên kho tệp đám mây, mức độ trung thực trích dẫn của mô hình hỏi đáp thể lệ và mức độ an toàn ứng dụng web.
 
 ### Kết quả đạt được
 
-Hệ thống đạt được các sản phẩm kỹ thuật cốt lõi trong phạm vi Tiểu luận chuyên ngành gồm: (1) Đường ống phát hiện nguồn 3 tầng và thu thập trang web động lưu trữ nguyên bản lớp Đồng trên Cloudflare R2; (2) Quy trình biến đổi lớp Bạc kết hợp kiểm định lược đồ Pydantic v2 và tệp cột Parquet nén Zstd; (3) Kho phân tích lớp Vàng gồm 15 bảng Parquet theo lược đồ hình sao và các bảng tổng hợp kết nối trực tiếp DuckDB và Metabase; (4) Dịch vụ hỏi đáp thể lệ dựa trên Qdrant, mô hình nhúng BGE-M3 và đánh giá Ragas có trích dẫn URL chính thức; (5) Cổng thông tin web Next.js 16 và giao diện lập trình ứng dụng FastAPI tích hợp PostgreSQL 18, cơ chế xác thực phân quyền và quy trình kiểm tra tự động hàng ngày.
+Hệ thống đạt được các sản phẩm kỹ thuật cốt lõi trong phạm vi Tiểu luận chuyên ngành gồm: (1) Đường ống phát hiện nguồn 3 tầng và thu thập trang web động lưu trữ nguyên bản lớp Đồng trên Cloudflare R2; (2) Quy trình biến đổi lớp Bạc kết hợp kiểm định lược đồ Pydantic v2, hợp đồng dữ liệu ODCS, phân giải thực thể đa nguồn và tệp cột Parquet; (3) Kho phân tích lớp Vàng gồm 15 bảng Parquet theo lược đồ hình sao và các bảng tổng hợp kết nối trực tiếp DuckDB và Metabase kèm kiểm tra đối soát toàn vẹn; (4) Dịch vụ hỏi đáp thể lệ dựa trên Qdrant, mô hình nhúng BGE-M3 và đánh giá Ragas có trích dẫn URL chính thức; (5) Cổng thông tin web Next.js 16 và giao diện lập trình ứng dụng FastAPI tích hợp cơ sở dữ liệu giao dịch PostgreSQL 18 gồm 8 bảng nghiệp vụ (hỗ trợ đăng nhập, lưu cuộc thi, hội thoại trợ lý ảo, hồ sơ Mini-CV, lập đội thi đấu và quản trị RBAC), đi kèm truy vết nguồn gốc dữ liệu, kiểm toán bảo mật OWASP và quy trình kiểm tra tự động hàng ngày.
 
 ---
 
@@ -322,22 +322,25 @@ Chương 1 đã hệ thống hóa cơ sở lý thuyết và kiến trúc vận h
 
 #### 2.2.1. Luồng xử lý dữ liệu đầu cuối
 
-Kiến trúc tổng thể của nền tảng ACDP được thiết kế theo mô hình đường ống dữ liệu đầu cuối khép kín trên hạ tầng đám mây Cloudflare R2, kết hợp phân tích trực tiếp bằng DuckDB, tìm kiếm ngữ nghĩa trên Qdrant và phục vụ người dùng qua FastAPI cùng Next.js 16. Toàn bộ cấu trúc liên kết từ khâu phát hiện nguồn tin đến cổng thông tin web và công cụ phân tích nghiệp vụ được trình bày trong Hình 2.1.
+Kiến trúc tổng thể của nền tảng ACDP được tổ chức theo hướng dòng chảy dữ liệu từ trái sang phải trên nền hạ tầng đám mây kết hợp điều phối tự động và quản trị chất lượng đầu cuối. Sơ đồ kiến trúc tổng quan gồm bốn lớp không gian chính là lớp điều phối vận hành ở dải trên, khung hệ thống chính ACDP với nền tảng dữ liệu và trí tuệ nhân tạo đám mây ở trung tâm, các đầu ra phục vụ người dùng cuối ở bên phải và dải kiểm soát chất lượng cùng bảo mật ở phía dưới như thể hiện tại Hình 2.1.
 
-![Kiến trúc tổng thể đường ống dữ liệu và nền tảng phục vụ ACDP](report-diagrams/acdp-pipeline.png)
+![Kiến trúc tổng thể đường ống dữ liệu và nền tảng phục vụ ACDP](report-diagrams/acdp_pipeline_v2.png)
 
 ###### Hình 2.1: Kiến trúc tổng thể đường ống dữ liệu Medallion, hệ thống RAG và tầng phục vụ web của ACDP
 
-Quan sát ở dải trên cùng của Hình 2.1, thành phần điều phối `Prefect 3.x Orchestrator` (`src/acdp/flows/medallion_pipeline.py`) giữ vai trò kiểm soát thứ tự thực thi và xử lý lỗi xuyên suốt bốn tầng dữ liệu chính từ Đồng, Bạc, Vàng đến kho vector Qdrant. Bên dưới lớp điều phối, luồng dữ liệu đầu cuối vận hành tuần tự qua sáu chặng liên kết chặt chẽ như sau:
+Quan sát dải trên cùng của Hình 2.1, ba thành phần vận hành xuyên suốt toàn bộ nền tảng gồm `Prefect 3` đảm nhận điều phối tuần tự đường ống dữ liệu, `Docker` đóng gói môi trường thực thi đồng nhất và `GitHub Actions` tự động hóa kiểm tra tích hợp liên tục cùng tác vụ sao lưu dữ liệu định kỳ lên lưu trữ đối tượng đám mây. Bên trong khung chính `ACDP Platform` và cụm `Cloud-Native Data & AI Platform`, luồng xử lý dữ liệu vận hành theo chín bước hành động từ trái sang phải:
 
-1. Chặng thứ nhất (`1. DISCOVERY & INGEST`) đảm nhận khám phá và thu thập nội dung thô từ web. Mô-đun `3-Tier URL Discovery` (`v2/discovery.py`) kết hợp ba tầng nguồn gồm RSS, Sitemap và GDELT ở tầng một, các dịch vụ tìm kiếm Tavily, Exa và Serper ở tầng hai, cùng bộ lọc kiểm soát điều kiện và ETag ở tầng ba để xuất tệp danh sách `manifest`. Dựa trên danh sách này, bộ thu thập `Crawl4AI + Playwright` (`v2/bronze_crawl.py`) sử dụng `AdaptiveCrawler` để kết xuất các trang JavaScript và SPA đa trang, sau đó đẩy thẳng qua giao thức `PUT` của `boto3 S3` lên lưu trữ đối tượng đám mây mà không ghi xuống đĩa cục bộ.
-2. Chặng thứ hai (`2. BRONZE (RAW R2)`) lưu trữ nguyên trạng kết quả thu thập tại vùng `s3://<bucket>/bronze/` dưới dạng tệp HTML đã kết xuất (`*.html`) có đánh dấu ranh giới trang (`PAGE_BOUNDARY`), giữ trọn các khối siêu dữ liệu nhúng như JSON-LD, thẻ `og:*` và dữ liệu Next.js nhằm bảo toàn hoàn toàn dữ liệu gốc. Song song đó, thư mục `bronze/_discovery/` lưu giữ bộ nhớ đệm trạng thái gồm `latest_manifest.json` và `http_cache.json` chứa dấu vân tay ETag để phục vụ các lần chạy tăng trưởng kế tiếp.
-3. Chặng thứ ba (`3. SILVER (CLEANED)`) tiếp nhận luồng `HTML` từ lớp Đồng để thực hiện quy trình `Hybrid Sandwich ETL` (`v2/silver_transform.py`). Dữ liệu đi qua cổng lọc tất định theo phạm vi cuộc thi công nghệ sinh viên, trước khi được trích xuất có cấu trúc thông qua Instructor, LiteLLM và mô hình Gemini 3.5 Flash Lite, rồi hậu kiểm ràng buộc kiểu bằng Pydantic v2. Kết quả đầu ra được ghi trở lại R2 tại ba nhánh tạo tác sạch gồm văn bản Markdown (`silver/markdown/*.md`), tệp trích xuất có cấu trúc (`silver/extractions/*.json`) và bảng cột chuẩn hóa (`silver/*.parquet`) thông qua PyArrow.
-4. Chặng thứ tư (`4. GOLD (OLAP MART)`) và nhánh `BI / DATAOPS` chuyển hóa dữ liệu lớp Bạc sang mô hình phân tích. Thành phần `DuckDB 1.5.6 Builder` (`v2/gold_star_schema.py`) đọc các tệp Parquet từ lớp Bạc, dựng lược đồ hình sao Kimball trong bộ nhớ và xuất trực tiếp 15 tệp Parquet (`s3://<bucket>/gold/`) lên R2 qua giao thức `httpfs`, bao gồm 4 bảng chiều, 3 bảng sự kiện, 2 bảng cầu nối và 6 bảng tổng hợp OBT tính toán sẵn. Từ kho tệp lớp Vàng này, dịch vụ `Metabase + DuckDB` chạy độc lập ở cổng `3001` kết nối qua `httpfs` để tạo góc nhìn phân tích trực tiếp phục vụ nhu cầu thống kê chuyên sâu của giảng viên và ban điều hành.
-5. Chặng thứ năm (`5. SEMANTIC RAG INGESTION & VECTOR STORE`, `v2/rag_ingest.py`) xây dựng kho tri thức hỏi đáp thể lệ theo kiến trúc làm giàu siêu dữ liệu hai lớp (`Dual-Layer RAG Metadata Enrichment`). Các tệp Markdown sạch (`Clean MD`) từ `silver/markdown` được tách đoạn bằng `LangChain Splitter`, đồng thời được bổ sung các trường siêu dữ liệu chuẩn hóa (`Gold OBT meta`) lấy từ bảng OBT lớp Vàng qua `DuckDB httpfs` gồm `domain_slugs`, `mode`, `total_prize_vnd`, `deadline` và `team_size`. Toàn bộ đoạn văn bản sau khi làm giàu được chuyển tới mô hình `BGE-M3 Embedder` (`@cf/baai/bge-m3`) trên Cloudflare Workers AI để tạo vector dày đặc 1024 chiều và nạp đồng bộ có kiểm soát trùng lặp theo `UUIDv5` vào bộ sưu tập `acdp_competitions_bge_m3` trên `Qdrant Cloud` có hỗ trợ lọc trước theo siêu dữ liệu.
-6. Chặng thứ sáu (`6. SERVING API (OLTP + OLAP + RAG) & WEB PORTAL`) hợp nhất toàn bộ dữ liệu để phục vụ người dùng cuối. Tầng `FastAPI Gateway` (`src/acdp/api/`, cổng `8000`) đảm nhận ba luồng dữ liệu đồng thời: truy vấn phân tích lớp Vàng qua `DuckDB httpfs`, truy hồi `Top-K Vec` từ Qdrant kết hợp Gemini 3.5 để sinh câu trả lời RAG, và đọc ghi dữ liệu giao dịch (`OLTP`) với `PostgreSQL 18` thông qua `SQLModel` và `asyncpg` cho các bảng `users`, `sessions`, `bookmarks` và `chat`. Toàn bộ chức năng được chuẩn hóa theo đặc tả OpenAPI 3.1 và cung cấp qua giao diện `REST /api/v1` cho cổng thông tin `Next.js 16 Web Portal` (`apps/web/`, cổng `3000`) với bốn phân hệ giao diện chính gồm trang khám phá và lọc cuộc thi (`/competitions`), bảng điều khiển thống kê Recharts (`/dashboard`), trợ lý hỏi đáp có trích dẫn nguồn (`/copilot`), cùng phân hệ đăng nhập JWT và lưu cuộc thi (`/bookmarks`, `/login`).
+1. Ở bước `1. Discover & crawl`, hệ thống xuất phát từ các trang web cuộc thi bên ngoài (`Competition Websites` qua RSS, Sitemap và công cụ tìm kiếm) để phát hiện liên kết hợp lệ và đưa vào cụm thu thập `Crawl4AI & Playwright` chuyên xử lý các trang web động theo cơ chế duyệt thích ứng.
+2. Ở bước `2. Upload raw HTML (Bronze)`, toàn bộ mã HTML sau kết xuất được đẩy trực tiếp lên kho lưu trữ đối tượng `Cloudflare R2` tại phân vùng lớp Đồng nhằm bảo toàn nguyên vẹn dữ liệu gốc từ trang nguồn.
+3. Ở bước `3. Clean, extract & validate`, dữ liệu thô từ `Cloudflare R2` được đưa xuống cụm biến đổi `Instructor + Gemini + Pydantic v2` để làm sạch văn bản, trích xuất thực thể có cấu trúc, áp dụng hợp đồng dữ liệu ODCS và phân giải trùng lặp thực thể đa nguồn.
+4. Ở bước `4. Upload Silver (Parquet & MD)`, kết quả sau kiểm định ở lớp Bạc được tải ngược lên `Cloudflare R2` dưới dạng song song gồm tệp bảng cột Parquet có cấu trúc và văn bản Markdown sạch phục vụ truy hồi ngữ nghĩa.
+5. Ở bước `5. Build Gold Star & OBT`, nhánh phân tích đọc dữ liệu lớp Bạc từ `Cloudflare R2` qua bộ máy `DuckDB (httpfs)` để dựng mô hình lược đồ hình sao cùng các bảng tổng hợp OBT, xuất ra 15 tệp Parquet lớp Vàng đặt trên đám mây.
+6. Ở bước `6. Chunk & embed`, nhánh tri thức đọc văn bản Markdown sạch cùng siêu dữ liệu từ `Cloudflare R2` để phân đoạn theo cấu trúc và gửi qua dịch vụ `Workers AI` sử dụng mô hình `BGE-M3` tạo vector biểu diễn ngữ nghĩa.
+7. Ở bước `7. Index & pre-filter`, các vector dày đặc kèm siêu dữ liệu chuẩn hóa từ lớp Vàng được nạp vào cơ sở dữ liệu vector `Qdrant Cloud` có hỗ trợ lọc điều kiện trước khi truy hồi.
+8. Ở bước `8. Visualize BI`, công cụ trực quan hóa dữ liệu `Metabase` kết nối trực tiếp tới lớp Vàng thông qua `DuckDB (httpfs)` để dựng bảng biểu phân tích phục vụ công tác thống kê quản trị của Khoa.
+9. Ở bước `9. Serve web & copilot`, tầng phục vụ `FastAPI` đóng vai trò cổng trung tâm tiếp nhận ba luồng dữ liệu nội bộ gồm truy vấn phân tích (`Query OLAP`) từ `DuckDB`, truy hồi ngữ cảnh (`Retrieve Top-K`) từ `Qdrant Cloud` kết hợp mô hình ngôn ngữ dự phòng, và đọc ghi giao dịch hai chiều (`Read / write OLTP`) với `PostgreSQL 18 (Supabase)` lưu giữ thông tin tài khoản, hồ sơ năng lực, nhóm thi đấu và lịch sử hội thoại, qua đó cung cấp giao diện REST bảo mật bằng JWT/RBAC cho ứng dụng `Next.js 16 (Vercel)` phục vụ người dùng cuối.
 
-Nhờ cấu trúc sáu chặng phân tách rành mạch như trong Hình 2.1, mỗi thành phần công nghệ chỉ đảm nhận đúng loại tải dữ liệu tối ưu của mình, qua đó vừa giữ nguyên khả năng tái xử lý từ dữ liệu thô trên R2, vừa bảo đảm phản hồi nhanh và chính xác trên giao diện người dùng.
+Phía dưới khung kiến trúc chính trong Hình 2.1, dải bảo chứng chất lượng đóng vai trò rào chắn xuyên suốt toàn bộ vòng đời dữ liệu và ứng dụng thông qua bốn trụ cột gồm hợp đồng dữ liệu `ODCS Data Contracts`, cơ chế truy vết nguồn gốc cùng tính lũy đẳng `Data Lineage & Idempotency`, bộ đánh giá hỏi đáp `Ragas RAG Evaluation` và kiểm toán an toàn thông tin `OWASP Security & RTM`. Cách tổ chức từ trái sang phải này giúp tách bạch rạch ròi tầng lưu trữ đối tượng, nhánh xử lý phân tích, nhánh tìm kiếm ngữ nghĩa và nhánh giao dịch người dùng trên một kiến trúc thống nhất.
 
 #### 2.2.2. Kiến trúc triển khai trên hạ tầng đám mây
 
@@ -357,7 +360,7 @@ Nhờ cấu trúc sáu chặng phân tách rành mạch như trong Hình 2.1, m�
 
 #### 2.4.1. Luồng biến đổi dữ liệu lớp Bạc
 
-*(Đang chờ triển khai nội dung)*
+*(Đang chờ triển khai nội dung — bao gồm Hybrid Sandwich ETL, Hợp đồng dữ liệu ODCS và Phân giải thực thể đa nguồn)*
 
 #### 2.4.2. Thiết kế cấu trúc trường dữ liệu lớp Bạc
 
@@ -387,11 +390,11 @@ Nhờ cấu trúc sáu chặng phân tách rành mạch như trong Hình 2.1, m�
 
 #### 2.7.1. Phân tách tải giao dịch và mô hình dữ liệu người dùng
 
-*(Đang chờ triển khai nội dung)*
+*(Đang chờ triển khai nội dung — gồm 8 bảng OLTP: users, user_sessions, saved_competitions, chat_sessions, chat_messages, user_profiles, competition_teams, team_memberships và lưu trữ CV trên R2)*
 
 #### 2.7.2. Kiến trúc cổng dịch vụ, xác thực và giao diện web
 
-*(Đang chờ triển khai nội dung)*
+*(Đang chờ triển khai nội dung — gồm Explorer, Dashboard, Mini-CV Profile, Teams & Printable Summary, Copilot và Admin RBAC)*
 
 ### 2.8. Kiến trúc điều phối và vận hành tự động
 
@@ -401,7 +404,7 @@ Nhờ cấu trúc sáu chặng phân tách rành mạch như trong Hình 2.1, m�
 
 #### 2.8.2. Cơ chế giám sát chất lượng dữ liệu và sao lưu định kỳ
 
-*(Đang chờ triển khai nội dung)*
+*(Đang chờ triển khai nội dung — bao gồm Data Lineage / Run Manifest, Idempotency, Kiểm toán bảo mật OWASP và sao lưu R2)*
 
 ### 2.9. Kết luận Chương 2
 
@@ -457,7 +460,7 @@ Nhờ cấu trúc sáu chặng phân tách rành mạch như trong Hình 2.1, m�
 
 #### 3.4.3. Kiểm định dữ liệu và lưu trữ định dạng cột
 
-*(Đang chờ triển khai nội dung)*
+*(Đang chờ triển khai nội dung — bao gồm kiểm định Pydantic v2, Hợp đồng dữ liệu ODCS và Phân giải thực thể đa nguồn)*
 
 ### 3.5. Triển khai lớp mô hình hóa và phân tích
 
@@ -483,11 +486,11 @@ Nhờ cấu trúc sáu chặng phân tách rành mạch như trong Hình 2.1, m�
 
 #### 3.7.1. Cài đặt cơ sở dữ liệu giao dịch và dịch vụ lập trình
 
-*(Đang chờ triển khai nội dung)*
+*(Đang chờ triển khai nội dung — cài đặt 8 bảng PostgreSQL 18, lưu CV trên R2, API profile/teams/admin/rag/auth)*
 
 #### 3.7.2. Cài đặt giao diện tra cứu, bảng thống kê và trợ lý ảo
 
-*(Đang chờ triển khai nội dung)*
+*(Đang chờ triển khai nội dung — cài đặt giao diện Explorer, Dashboard, Profile Mini-CV, Teams & Printable Summary, Copilot và Admin)*
 
 ### 3.8. Triển khai điều phối, bảo mật và vận hành
 
@@ -497,7 +500,7 @@ Nhờ cấu trúc sáu chặng phân tách rành mạch như trong Hình 2.1, m�
 
 #### 3.8.2. Cài đặt phân quyền, kiểm tra định kỳ và sao lưu tự động
 
-*(Đang chờ triển khai nội dung)*
+*(Đang chờ triển khai nội dung — bao gồm Data Lineage / Run Manifest, kiểm toán bảo mật OWASP, GitHub Actions DQ & backup R2)*
 
 ### 3.9. Kết luận Chương 3
 
