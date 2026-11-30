@@ -589,8 +589,8 @@
     {
       "id": "TASK-SRV-04",
       "title": "Nâng cấp RAG Chatbot Tư vấn Cuộc thi Phù hợp theo Hồ sơ Sinh viên",
-      "cycle": "Cycle 08",
-      "scope": "TLCN (Phase 1)",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
       "layer": "Serving & Web",
       "task_type": "Engineering",
       "is_no_code": false,
@@ -605,8 +605,8 @@
         "Chatbot trả lời câu hỏi gợi ý cuộc thi phù hợp kèm trích dẫn URL chính thức."
       ],
       "deliverables": ["src/acdp/api/services/rag_service.py"],
-      "notes": "",
-      "updated_at": "2026-11-22"
+      "notes": "Deferred from TLCN (Cycle 08) to KLTN (Phase 2 / Cycle 09) per user decision (2026-11-30).",
+      "updated_at": "2026-11-30"
     },
     {
       "id": "TASK-ING-02",
@@ -1245,15 +1245,15 @@
     {
       "id": "TASK-QA-09",
       "title": "Quy trình Triage & Sửa lỗi (Bug Ledger, RCA, Regression Test)",
-      "cycle": "Cycle 08",
-      "scope": "TLCN (Phase 1)",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
       "layer": "Academic & Ops",
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
       "status": "todo",
       "priority": "high",
-      "problem_statement": "Vấn đề: Các lỗi phát sinh trong lúc crawl, trích xuất LLM, truy vấn Gold hay phục vụ Web chưa được ghi nhận có hệ thống, phân tích nguyên nhân gốc (RCA) và khóa bằng regression test. Kiểm chứng 3 trục — Lý thuyết: quản lý sự cố, Root Cause Analysis (5 Whys) và Regression Testing trong kỹ thuật phần mềm & dữ liệu; Thực tiễn: mọi bug được sửa trong đội ngũ chuyên nghiệp đều đi kèm ticket/RCA và một test case tái hiện lỗi trước khi đóng; Người dùng: giảm thiểu lặp lại lỗi cũ trước ngày bảo vệ Demo Day. Phương pháp: chuẩn hóa mẫu Bug Ledger + RCA trong repo, quy định mọi bug sửa xong phải đính kèm regression test vào bộ test CI và tổng hợp các lỗi điển hình đã xử lý. Tiêu chí chấp nhận: có mẫu RCA chuẩn hóa, sổ theo dõi lỗi hoạt động và 100% bug đã đóng có regression test kèm theo. Phụ thuộc: liên kết chặt với TASK-QA-08 và chạy xuyên suốt trước TASK-TST-01.",
+      "problem_statement": "Vấn đề: Các lỗi phát sinh trong lúc crawl, trích xuất LLM, truy vấn Gold hay phục vụ Web chưa được ghi nhận có hệ thống, phân tích nguyên nhân gốc (RCA) và khóa bằng regression test. Kiểm chứng 3 trục — Lý thuyết: quản lý sự cố, Root Cause Analysis (5 Whys) và Regression Testing trong kỹ thuật phần mềm & dữ liệu; Thực tiễn: mọi bug được sửa trong đội ngũ chuyên nghiệp đều đi kèm ticket/RCA và một test case tái hiện lỗi trước khi đóng; Người dùng: giảm thiểu lặp lại lỗi cũ trước ngày bảo vệ Demo Day. Phương pháp: chuẩn hóa mẫu Bug Ledger + RCA trong repo, quy định mọi bug sửa xong phải đính kèm regression test vào bộ test CI và tổng hợp các lỗi điển hình đã xử lý. Tiêu chí chấp nhận: có mẫu RCA chuẩn hóa, sổ theo dõi lỗi hoạt động và 100% bug đã đóng có regression test kèm theo. Phụ thuộc: liên kết chặt với TASK-QA-08 và chạy xuyên suốt ở KLTN.",
       "research_questions": [
         "Nhóm lỗi nào lặp lại nhiều nhất giữa các lớp Bronze/Silver/Gold/API và cần ưu tiên regression test?"
       ],
@@ -1264,8 +1264,8 @@
       "deliverables": [
         "docs/deliverables/TASK-QA-09-bug-triage-rca-and-regression.md"
       ],
-      "notes": "Gắn với TASK-QA-08; tổng hợp minh chứng thực tế cho TASK-TST-01 và TASK-ACD-01.",
-      "updated_at": "2026-11-25"
+      "notes": "Deferred from TLCN (Cycle 08) to KLTN (Phase 2 / Cycle 09) per user decision (2026-11-30) to keep TLCN focused on pipeline accuracy.",
+      "updated_at": "2026-11-30"
     },
     {
       "id": "TASK-DQ-11",
@@ -1395,17 +1395,17 @@
     {
       "id": "TASK-FE-01",
       "title": "Hoàn thiện FE Tiểu luận: Giao diện Tối giản, Dễ dùng & Mượt mà cho Demo Bảo vệ",
-      "cycle": "Cycle 08",
-      "scope": "TLCN (Phase 1)",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
       "layer": "Serving & Web",
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
       "status": "todo",
       "priority": "high",
-      "problem_statement": "Vấn đề: Giao diện TLCN cần phục vụ tốt kịch bản bảo vệ trong 15 phút trước Hội đồng, ưu tiên rõ ràng, ít thao tác thừa và ổn định thay vì dàn trải hiệu ứng phức tạp (phần Design System sâu dành cho KLTN ở TASK-FE-02). Kiểm chứng 3 trục — Lý thuyết: nguyên lý Usability Heuristics (Nielsen) về sự tối giản và khả năng nhận diện trạng thái hệ thống; Thực tiễn: chuẩn bị giao diện MVP demo-ready với đầy đủ loading skeleton, empty state, error boundary và thông báo rõ ràng; Người dùng: sinh viên và giảng viên (cũng như Hội đồng chấm thi) thao tác xuyên suốt từ trang chủ -> lọc cuộc thi -> /profile -> ghép đội -> One-Pager -> /copilot mà không bị vấp hay rối mắt. Phương pháp: rà soát toàn bộ luồng trang trong apps/web/app, tinh gọn bố cục, chuẩn hóa hiển thị link nguồn URL trích dẫn trên RAG Copilot và chạy thử kịch bản demo liên hoàn. Tiêu chí chấp nhận: 100% luồng demo chạy mượt không lỗi console/hydration, mọi màn hình có đủ trạng thái loading/empty/error và build Next.js thành công. Phụ thuộc: phối hợp TASK-SRV-01..04 và TASK-BE-01; hoàn thành trước TASK-TST-01.",
+      "problem_statement": "Vấn đề: Giao diện TLCN cần phục vụ tốt kịch bản bảo vệ trong 15 phút trước Hội đồng, ưu tiên rõ ràng, ít thao tác thừa và ổn định thay vì dàn trải hiệu ứng phức tạp (phần Design System sâu dành cho KLTN ở TASK-FE-02). Kiểm chứng 3 trục — Lý thuyết: nguyên lý Usability Heuristics (Nielsen) về sự tối giản và khả năng nhận diện trạng thái hệ thống; Thực tiễn: chuẩn bị giao diện MVP demo-ready với đầy đủ loading skeleton, empty state, error boundary và thông báo rõ ràng; Người dùng: sinh viên và giảng viên (cũng như Hội đồng chấm thi) thao tác xuyên suốt từ trang chủ -> lọc cuộc thi -> /profile -> ghép đội -> One-Pager -> /copilot mà không bị vấp hay rối mắt. Phương pháp: rà soát toàn bộ luồng trang trong apps/web/app, tinh gọn bố cục, chuẩn hóa hiển thị link nguồn URL trích dẫn trên RAG Copilot và chạy thử kịch bản demo liên hoàn. Tiêu chí chấp nhận: 100% luồng demo chạy mượt không lỗi console/hydration, mọi màn hình có đủ trạng thái loading/empty/error và build Next.js thành công. Phụ thuộc: phối hợp TASK-SRV-01..04 và TASK-BE-01; hoàn thành ở KLTN (TASK-HF-01 đã đáp ứng mức demo TLCN).",
       "research_questions": [
-        "Điểm nghẽn thao tác hoặc lỗi UI/trạng thái nào dễ gây vấp nhất trong 15 phút Demo bảo vệ TLCN?"
+        "Điểm nghẽn thao tác hoặc lỗi UI/trạng thái nào dễ gây vấp nhất trong 15 phút Demo bảo vệ?"
       ],
       "acceptance_criteria": [
         "Rà soát và tinh gọn luồng UI cho trang chủ, chi tiết cuộc thi, /profile, ghép đội, One-Pager, /copilot và /admin.",
@@ -1416,21 +1416,21 @@
         "apps/web/app",
         "docs/deliverables/TASK-FE-01-tlcn-clean-demo-ui.md"
       ],
-      "notes": "Phân tầng theo DIR-023: TLCN làm FE tối giản, dễ dùng, dễ demo; nâng cấp Design System toàn diện tại TASK-FE-02 (KLTN).",
-      "updated_at": "2026-11-25"
+      "notes": "Deferred from TLCN (Cycle 08) to KLTN (Phase 2 / Cycle 09) per user decision (2026-11-30); TASK-HF-01 already covers TLCN demo UI cleanup.",
+      "updated_at": "2026-11-30"
     },
     {
       "id": "TASK-BE-01",
       "title": "Hoàn thiện & Tối ưu Toàn diện Backend (Tối ưu API, Truy vấn OLTP/OLAP & Tối ưu Luồng AI)",
-      "cycle": "Cycle 08",
-      "scope": "TLCN -> KLTN",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
       "layer": "Serving & Web",
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
       "status": "todo",
       "priority": "high",
-      "problem_statement": "Vấn đề: FastAPI hiện đang phục vụ song song 3 kho dữ liệu (Supabase PostgreSQL 18 OLTP, DuckDB đọc Parquet trực tiếp trên R2, Qdrant Cloud + LLM) nhưng chưa được tối ưu toàn diện về connection pool, projection/predicate pushdown, caching, nén ngữ cảnh RAG và streaming. Kiểm chứng 3 trục — Lý thuyết: tối ưu hóa truy vấn phân tích (column pruning, predicate pushdown), nén ngữ cảnh RAG (context compression) và kiểm soát độ trễ đuôi (tail latency p95); Thực tiễn: chuẩn hóa async SQLAlchemy pooling cho Supabase Session Pooler, TTL cache cho Gold Parquet queries, loại bỏ N+1 queries, dùng streaming SSE và circuit breaker không chặn event loop; Người dùng: trang web phản hồi nhanh, không bị timeout khi khởi động lại hoặc hỏi đáp liên tiếp. Phương pháp: profile toàn bộ endpoint FastAPI (p50/p95 latency) và đo token/request trước tối ưu, áp dụng các kỹ thuật tối ưu API + AI Serving rồi đo benchmark đối chiếu sau tối ưu. Tiêu chí chấp nhận: p95 latency các endpoint đọc Gold/OLTP giảm rõ rệt so với baseline; token ngữ cảnh RAG giảm mà không tụt Faithfulness; test tải cơ bản 0 lỗi 500/event-loop blocking. Phụ thuộc: sau NT-029 và TASK-CLD-04/06; làm nền cho TASK-TST-01 (TLCN) và TASK-AI-01 (KLTN).",
+      "problem_statement": "Vấn đề: FastAPI hiện đang phục vụ song song 3 kho dữ liệu (Supabase PostgreSQL 18 OLTP, DuckDB đọc Parquet trực tiếp trên R2, Qdrant Cloud + LLM) nhưng chưa được tối ưu toàn diện về connection pool, projection/predicate pushdown, caching, nén ngữ cảnh RAG và streaming. Kiểm chứng 3 trục — Lý thuyết: tối ưu hóa truy vấn phân tích (column pruning, predicate pushdown), nén ngữ cảnh RAG (context compression) và kiểm soát độ trễ đuôi (tail latency p95); Thực tiễn: chuẩn hóa async SQLAlchemy pooling cho Supabase Session Pooler, TTL cache cho Gold Parquet queries, loại bỏ N+1 queries, dùng streaming SSE và circuit breaker không chặn event loop; Người dùng: trang web phản hồi nhanh, không bị timeout khi khởi động lại hoặc hỏi đáp liên tiếp. Phương pháp: profile toàn bộ endpoint FastAPI (p50/p95 latency) và đo token/request trước tối ưu, áp dụng các kỹ thuật tối ưu API + AI Serving rồi đo benchmark đối chiếu sau tối ưu. Tiêu chí chấp nhận: p95 latency các endpoint đọc Gold/OLTP giảm rõ rệt so với baseline; token ngữ cảnh RAG giảm mà không tụt Faithfulness; test tải cơ bản 0 lỗi 500/event-loop blocking. Phụ thuộc: sau NT-029 và TASK-CLD-04/06; làm nền cho TASK-AI-01 (KLTN).",
       "research_questions": [
         "Endpoint nào đang có p95 latency cao nhất khi đọc DuckDB trên R2 hoặc truy vấn Supabase Pooler, và giảm được bao nhiêu % token khi nén metadata RAG?"
       ],
@@ -1443,8 +1443,8 @@
         "src/acdp/api",
         "docs/deliverables/TASK-BE-01-backend-api-and-ai-optimization.md"
       ],
-      "notes": "Scope TLCN -> KLTN: hoàn thiện phần tối ưu cốt lõi ở Cycle 08 phục vụ Demo TLCN và làm nền cho Multi-Provider Free AI Gateway (TASK-AI-01) ở KLTN.",
-      "updated_at": "2026-11-25"
+      "notes": "Deferred from TLCN to KLTN (Phase 2 / Cycle 09) per user decision (2026-11-30); pairs with TASK-AI-01 for production scale.",
+      "updated_at": "2026-11-30"
     },
     {
       "id": "TASK-DOC-01",
@@ -1613,15 +1613,15 @@
     {
       "id": "TASK-OPS-04",
       "title": "Nghiên cứu & Tự cài đặt Bộ Tool/MCP Hỗ trợ Dev (Excalidraw CLI/MCP, Repo Tree/Graph Visualizer, Repomix, Playwright/DB MCP)",
-      "cycle": "Cycle 08",
-      "scope": "TLCN -> KLTN",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
       "layer": "Academic & Ops",
       "task_type": "No-Code / External Integration",
       "is_no_code": true,
       "owner": "Hung",
       "status": "todo",
       "priority": "low",
-      "problem_statement": "Bổ sung các công cụ và MCP server cá nhân giúp tăng tốc vẽ sơ đồ kiến trúc (Excalidraw CLI/MCP), trực quan hóa cây thư mục/dependency graph (GitDiagram, Repo Visualizer, Repomix), và kiểm thử E2E/truy vấn nhanh (Playwright MCP, DuckDB/PostgreSQL MCP) trong quá trình phát triển TLCN -> KLTN.",
+      "problem_statement": "Bổ sung các công cụ và MCP server cá nhân giúp tăng tốc vẽ sơ đồ kiến trúc (Excalidraw CLI/MCP), trực quan hóa cây thư mục/dependency graph (GitDiagram, Repo Visualizer, Repomix), và kiểm thử E2E/truy vấn nhanh (Playwright MCP, DuckDB/PostgreSQL MCP) trong quá trình phát triển KLTN.",
       "research_questions": [
         "Tổ hợp MCP server và CLI nào nhẹ, dễ tích hợp vào Antigravity/IDE để hỗ trợ vẽ sơ đồ báo cáo và debug nhanh?"
       ],
@@ -1633,8 +1633,8 @@
       "deliverables": [
         "docs/tasks/task-registry.md"
       ],
-      "notes": "Task tự vọc & nâng cao năng suất dev cá nhân (không ảnh hưởng luồng code chính).",
-      "updated_at": "2026-11-25"
+      "notes": "Deferred from TLCN to KLTN (Phase 2 / Cycle 09) per user decision (2026-11-30); personal productivity tooling.",
+      "updated_at": "2026-11-30"
     }
   ]
 }
