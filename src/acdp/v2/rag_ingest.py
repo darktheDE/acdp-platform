@@ -305,13 +305,19 @@ def enrich_document_with_gold_metadata(
     doc: Document,
     gold_by_url: dict[str, dict[str, Any]],
     gold_by_domain: dict[str, dict[str, Any]],
+    gold_by_ckey: dict[str, dict[str, Any]] | None = None,
 ) -> Document:
     """Enrich a Silver Clean Markdown Document with Gold mart_competition_explorer payload fields."""
+    ckey = str(doc.metadata.get("competition_key") or "").strip()
     raw_url = str(doc.metadata.get("canonical_url") or doc.metadata.get("source_url") or "")
     norm_url = normalize_canonical_url(raw_url, str(doc.metadata.get("competition_name") or "")) if raw_url else ""
     domain = str(doc.metadata.get("domain") or "").lower()
 
-    gold_meta = gold_by_url.get(norm_url) or gold_by_domain.get(domain)
+    gold_meta = (
+        (gold_by_ckey or {}).get(ckey)
+        or gold_by_url.get(norm_url)
+        or gold_by_domain.get(domain)
+    )
     if gold_meta:
         doc.metadata.update(
             {
@@ -517,12 +523,112 @@ def ensure_collection(
         ("metadata.registration_status", PayloadSchemaType.KEYWORD),
         ("metadata.is_free", PayloadSchemaType.BOOL),
     )
+    if "Local" in type(getattr(qdrant_client, "_client", None)).__name__:
+        return
     for field_name, schema_type in payload_indexes:
-        qdrant_client.create_payload_index(
+        try:
+            qdrant_client.create_payload_index(
+                collection_name=collection_name,
+                field_name=field_name,
+                field_schema=schema_type,
+            )
+        except NotImplementedError:
+            continue
+
+
+def ingest_documents_idempotent(
+    docs: list[Document],
+    embeddings: Embeddings,
+    qdrant_client: QdrantClient,
+    collection_name: str,
+    expected_dim: int,
+    *,
+    lineage_context: dict[str, Any] | None = None,
+    batch_size: int = EMBED_BATCH_SIZE,
+    chunker: PercentileSemanticChunker | None = None,
+    quiet: bool = False,
+) -> dict[str, Any]:
+    """Idempotently chunk, embed, delete-by-domain, and upsert UUIDv5 points into Qdrant."""
+    ensure_collection(qdrant_client, embeddings, collection_name, expected_dim)
+    active_chunker = chunker or build_chunker(embeddings)
+    store = QdrantVectorStore(
+        client=qdrant_client,
+        collection_name=collection_name,
+        embedding=embeddings,
+    )
+
+    ordered_docs = sorted(
+        docs,
+        key=lambda d: (str(d.metadata.get("domain") or ""), str(d.metadata.get("source_key") or "")),
+    )
+
+    total_chunks = 0
+    completed_domains: list[str] = []
+    point_ids_by_domain: dict[str, list[str]] = defaultdict(list)
+    point_ids_by_competition_key: dict[str, list[str]] = defaultdict(list)
+    all_point_ids: list[str] = []
+
+    ctx = lineage_context or {}
+    bronze_hash_map: dict[str, str] = dict(ctx.get("bronze_hashes_by_source_key") or {})
+    static_lineage = {
+        k: v
+        for k, v in ctx.items()
+        if k in {"prompt_sha256", "llm_model", "embedding_model", "silver_schema_sha256", "gold_schema_version"}
+        and v is not None
+    }
+
+    for idx, src_doc in enumerate(ordered_docs, 1):
+        doc = Document(page_content=src_doc.page_content, metadata=dict(src_doc.metadata))
+        domain = str(doc.metadata["domain"])
+        source_key = str(doc.metadata.get("source_key") or "")
+        bronze_key = str(doc.metadata.get("bronze_key") or "")
+        if static_lineage:
+            doc.metadata.update(static_lineage)
+        if not doc.metadata.get("bronze_content_hash"):
+            bhash = bronze_hash_map.get(source_key) or bronze_hash_map.get(bronze_key)
+            if bhash:
+                doc.metadata["bronze_content_hash"] = bhash
+
+        if not quiet:
+            print(f">> [{idx}/{len(ordered_docs)}] Chunking & embedding from silver/markdown/: {domain} ...")
+        parts = chunk_single_document(active_chunker, doc)
+        ids = [
+            str(uuid.uuid5(uuid.NAMESPACE_URL, f"{c.metadata['source_key']}#{c.metadata['chunk_index']}"))
+            for c in parts
+        ]
+        comp_key = str(doc.metadata.get("competition_key") or "").strip()
+        if comp_key:
+            delete_filter = Filter(
+                must=[FieldCondition(key="metadata.competition_key", match=MatchValue(value=comp_key))]
+            )
+        elif source_key:
+            delete_filter = Filter(
+                must=[FieldCondition(key="metadata.source_key", match=MatchValue(value=source_key))]
+            )
+        else:
+            delete_filter = Filter(
+                must=[FieldCondition(key="metadata.domain", match=MatchValue(value=domain))]
+            )
+        qdrant_client.delete(
             collection_name=collection_name,
-            field_name=field_name,
-            field_schema=schema_type,
+            points_selector=delete_filter,
         )
+        store.add_documents(parts, ids=ids, batch_size=batch_size)
+        completed_domains.append(domain)
+        total_chunks += len(parts)
+        point_ids_by_domain[domain].extend(ids)
+        if comp_key:
+            point_ids_by_competition_key[comp_key].extend(ids)
+        all_point_ids.extend(ids)
+
+    return {
+        "docs_loaded": len(ordered_docs),
+        "completed_domains": completed_domains,
+        "total_chunks": total_chunks,
+        "point_ids_by_domain": dict(point_ids_by_domain),
+        "point_ids_by_competition_key": dict(point_ids_by_competition_key),
+        "all_point_ids": all_point_ids,
+    }
 
 
 def ingest(
@@ -563,44 +669,38 @@ def ingest(
         url=settings.get_qdrant_url(),
         api_key=settings.get_qdrant_api_key(),
     )
-    ensure_collection(qdrant_client, embeddings, collection_name, embedding_dim)
-    chunker = build_chunker(embeddings)
-    store = QdrantVectorStore(
-        client=qdrant_client,
-        collection_name=collection_name,
-        embedding=embeddings,
+    from acdp.v2.silver_transform import EXTRACTION_PROMPT_SHA256, LLM_PROVIDER, SILVER_SCHEMA_SHA256
+
+    lineage_context = {
+        "prompt_sha256": EXTRACTION_PROMPT_SHA256,
+        "llm_model": LLM_PROVIDER,
+        "embedding_model": settings.get_embedding_model(),
+        "silver_schema_sha256": SILVER_SCHEMA_SHA256,
+        "gold_schema_version": "spec-0003-v2",
+    }
+    try:
+        res = ingest_documents_idempotent(
+            docs=docs,
+            embeddings=embeddings,
+            qdrant_client=qdrant_client,
+            collection_name=collection_name,
+            expected_dim=embedding_dim,
+            lineage_context=lineage_context,
+            batch_size=EMBED_BATCH_SIZE,
+        )
+    except EmbeddingRateLimitError as exc:
+        print(f"\n>> [429 STOP] {exc}")
+        raise SystemExit(1) from exc
+
+    print(
+        f">> Hoàn tất ingest {res['total_chunks']} chunk ({len(res['completed_domains'])} domain) "
+        f"từ silver/markdown/ vào '{collection_name}'."
     )
-
-    total_chunks = 0
-    completed_domains: list[str] = []
-    for idx, doc in enumerate(docs, 1):
-        domain = doc.metadata["domain"]
-        print(f">> [{idx}/{len(docs)}] Chunking & embedding from silver/markdown/: {domain} ...")
-        try:
-            parts = chunk_single_document(chunker, doc)
-            ids = [
-                str(uuid.uuid5(uuid.NAMESPACE_URL, f"{c.metadata['source_key']}#{c.metadata['chunk_index']}"))
-                for c in parts
-            ]
-            qdrant_client.delete(
-                collection_name=collection_name,
-                points_selector=Filter(
-                    must=[FieldCondition(key="metadata.domain", match=MatchValue(value=domain))]
-                ),
-            )
-            store.add_documents(parts, ids=ids, batch_size=EMBED_BATCH_SIZE)
-            completed_domains.append(domain)
-            total_chunks += len(parts)
-        except EmbeddingRateLimitError as exc:
-            print(f"\n>> [429 STOP] {exc}")
-            raise SystemExit(1) from exc
-
-    print(f">> Hoàn tất ingest {total_chunks} chunk ({len(completed_domains)} domain) từ silver/markdown/ vào '{collection_name}'.")
     return {
         "chosen_date": chosen_date,
-        "docs_loaded": len(docs),
-        "completed_domains": completed_domains,
-        "total_chunks": total_chunks,
+        "docs_loaded": res["docs_loaded"],
+        "completed_domains": res["completed_domains"],
+        "total_chunks": res["total_chunks"],
         "dry_run": False,
     }
 

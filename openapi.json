@@ -1241,6 +1241,513 @@
           }
         ]
       }
+    },
+    "/api/v1/competitions/{competition_key}/teams": {
+      "get": {
+        "tags": [
+          "Teams"
+        ],
+        "summary": "List Competition Teams",
+        "description": "List teams for a competition paired with Gold team-size constraints and privacy filtering.",
+        "operationId": "list_competition_teams_api_v1_competitions__competition_key__teams_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "competition_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Competition Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompetitionTeamsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Teams"
+        ],
+        "summary": "Create Competition Team",
+        "description": "Create a new team on a competition after validating Gold team_size_max and one-team-per-contest ACID rule.",
+        "operationId": "create_competition_team_api_v1_competitions__competition_key__teams_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "competition_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Competition Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompetitionTeamDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/my": {
+      "get": {
+        "tags": [
+          "Teams"
+        ],
+        "summary": "List My Teams",
+        "description": "List teams where the authenticated student is an approved member/leader or has a pending request.",
+        "operationId": "list_my_teams_api_v1_teams_my_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyTeamSummaryDTO"
+                  },
+                  "type": "array",
+                  "title": "Response List My Teams Api V1 Teams My Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/teams/{team_id}": {
+      "get": {
+        "tags": [
+          "Teams"
+        ],
+        "summary": "Get Team Detail",
+        "description": "Return full team detail with privacy-aware member Mini-CV profiles (ready for TASK-SRV-03).",
+        "operationId": "get_team_detail_api_v1_teams__team_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompetitionTeamDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Teams"
+        ],
+        "summary": "Update Team",
+        "description": "Update team details, max_members, or recruiting/closed state (leader or admin only).",
+        "operationId": "update_team_api_v1_teams__team_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompetitionTeamDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Teams"
+        ],
+        "summary": "Delete Team",
+        "description": "Disband a competition team (leader or admin only; cascades memberships).",
+        "operationId": "delete_team_api_v1_teams__team_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{team_id}/summary": {
+      "get": {
+        "tags": [
+          "Teams"
+        ],
+        "summary": "Get Team Summary",
+        "description": "Return aggregated team + Gold competition summary for the /teams/[teamId] print/advisor page.",
+        "operationId": "get_team_summary_api_v1_teams__team_id__summary_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamSummaryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{team_id}/join": {
+      "post": {
+        "tags": [
+          "Teams"
+        ],
+        "summary": "Request Join Team",
+        "description": "Submit or re-open a student's join request for a recruiting team.",
+        "operationId": "request_join_team_api_v1_teams__team_id__join_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamJoinRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompetitionTeamDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{team_id}/leave": {
+      "post": {
+        "tags": [
+          "Teams"
+        ],
+        "summary": "Leave Or Withdraw Team",
+        "description": "Withdraw a pending request or leave an approved non-leader team membership.",
+        "operationId": "leave_or_withdraw_team_api_v1_teams__team_id__leave_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompetitionTeamDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{team_id}/members/{membership_id}": {
+      "patch": {
+        "tags": [
+          "Teams"
+        ],
+        "summary": "Review Or Remove Team Member",
+        "description": "Approve/reject a join request or remove an approved member under PostgreSQL row-level locking.",
+        "operationId": "review_or_remove_team_member_api_v1_teams__team_id__members__membership_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "membership_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Membership Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamMemberActionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompetitionTeamDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2064,6 +2571,272 @@
         ],
         "title": "CompetitionSummaryDTO"
       },
+      "CompetitionTeamDTO": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "competition_key": {
+            "type": "string",
+            "title": "Competition Key"
+          },
+          "competition_name": {
+            "type": "string",
+            "title": "Competition Name"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "leader_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Leader User Id"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "looking_for_roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Looking For Roles"
+          },
+          "required_skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Required Skills"
+          },
+          "contact_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Note"
+          },
+          "max_members": {
+            "type": "integer",
+            "title": "Max Members"
+          },
+          "gold_team_size_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gold Team Size Min"
+          },
+          "gold_team_size_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gold Team Size Max"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "recruiting",
+              "full",
+              "closed"
+            ],
+            "title": "Status"
+          },
+          "approved_count": {
+            "type": "integer",
+            "title": "Approved Count"
+          },
+          "pending_count": {
+            "type": "integer",
+            "title": "Pending Count"
+          },
+          "slots_remaining": {
+            "type": "integer",
+            "title": "Slots Remaining"
+          },
+          "viewer_membership_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Viewer Membership Id"
+          },
+          "viewer_membership_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "approved",
+                  "rejected",
+                  "withdrawn",
+                  "removed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Viewer Membership Status"
+          },
+          "viewer_is_leader": {
+            "type": "boolean",
+            "title": "Viewer Is Leader",
+            "default": false
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/TeamMemberDTO"
+            },
+            "type": "array",
+            "title": "Members"
+          },
+          "pending_requests": {
+            "items": {
+              "$ref": "#/components/schemas/TeamMemberDTO"
+            },
+            "type": "array",
+            "title": "Pending Requests"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "competition_key",
+          "competition_name",
+          "name",
+          "leader_user_id",
+          "max_members",
+          "status",
+          "approved_count",
+          "pending_count",
+          "slots_remaining",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CompetitionTeamDTO",
+        "description": "Full competition team state with members and leader-only pending requests."
+      },
+      "CompetitionTeamsResponse": {
+        "properties": {
+          "competition_key": {
+            "type": "string",
+            "title": "Competition Key"
+          },
+          "competition_name": {
+            "type": "string",
+            "title": "Competition Name"
+          },
+          "gold_team_size_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gold Team Size Min"
+          },
+          "gold_team_size_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gold Team Size Max"
+          },
+          "effective_max_members": {
+            "type": "integer",
+            "title": "Effective Max Members"
+          },
+          "team_profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Profile"
+          },
+          "is_solo_only": {
+            "type": "boolean",
+            "title": "Is Solo Only",
+            "default": false
+          },
+          "viewer_active_team_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Viewer Active Team Id"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/CompetitionTeamDTO"
+            },
+            "type": "array",
+            "title": "Teams"
+          }
+        },
+        "type": "object",
+        "required": [
+          "competition_key",
+          "competition_name",
+          "effective_max_members"
+        ],
+        "title": "CompetitionTeamsResponse",
+        "description": "Competition-scoped team directory paired with Gold layer team-size constraints."
+      },
       "DomainMetricDTO": {
         "properties": {
           "domain_slug": {
@@ -2262,6 +3035,94 @@
           "total_prize_vnd"
         ],
         "title": "ModeTeamMetricDTO"
+      },
+      "MyTeamSummaryDTO": {
+        "properties": {
+          "team_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Team Id"
+          },
+          "team_name": {
+            "type": "string",
+            "title": "Team Name"
+          },
+          "competition_key": {
+            "type": "string",
+            "title": "Competition Key"
+          },
+          "competition_name": {
+            "type": "string",
+            "title": "Competition Name"
+          },
+          "team_status": {
+            "type": "string",
+            "enum": [
+              "recruiting",
+              "full",
+              "closed"
+            ],
+            "title": "Team Status"
+          },
+          "approved_count": {
+            "type": "integer",
+            "title": "Approved Count"
+          },
+          "max_members": {
+            "type": "integer",
+            "title": "Max Members"
+          },
+          "pending_count": {
+            "type": "integer",
+            "title": "Pending Count"
+          },
+          "my_membership_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "My Membership Id"
+          },
+          "my_role": {
+            "type": "string",
+            "enum": [
+              "leader",
+              "member"
+            ],
+            "title": "My Role"
+          },
+          "my_status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "withdrawn",
+              "removed"
+            ],
+            "title": "My Status"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team_id",
+          "team_name",
+          "competition_key",
+          "competition_name",
+          "team_status",
+          "approved_count",
+          "max_members",
+          "pending_count",
+          "my_membership_id",
+          "my_role",
+          "my_status",
+          "updated_at"
+        ],
+        "title": "MyTeamSummaryDTO",
+        "description": "Compact summary of a team where the authenticated user is approved or pending."
       },
       "OrganizerMetricDTO": {
         "properties": {
@@ -3156,6 +4017,511 @@
         ],
         "title": "StudentProfileDTO",
         "description": "Full Mini-CV profile returned to the authenticated owner."
+      },
+      "TeamCreateRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "looking_for_roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Looking For Roles"
+          },
+          "required_skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Required Skills"
+          },
+          "contact_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Note"
+          },
+          "max_members": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20.0,
+                "minimum": 2.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Members"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "TeamCreateRequest",
+        "description": "Payload for creating a student team on a competition (pure OLTP)."
+      },
+      "TeamJoinRequest": {
+        "properties": {
+          "desired_position": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desired Position"
+          },
+          "join_message": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Join Message"
+          }
+        },
+        "type": "object",
+        "title": "TeamJoinRequest",
+        "description": "Payload for a student requesting to join a competition team."
+      },
+      "TeamMemberActionRequest": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject",
+              "remove"
+            ],
+            "title": "Action"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "TeamMemberActionRequest",
+        "description": "Leader action on a team membership or pending request."
+      },
+      "TeamMemberDTO": {
+        "properties": {
+          "membership_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Membership Id"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "member_role": {
+            "type": "string",
+            "enum": [
+              "leader",
+              "member"
+            ],
+            "title": "Member Role"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "withdrawn",
+              "removed"
+            ],
+            "title": "Status"
+          },
+          "desired_position": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desired Position"
+          },
+          "join_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Join Message"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "student_or_staff_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Or Staff Id"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "faculty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Faculty"
+          },
+          "major": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Major"
+          },
+          "academic_year": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Year"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skills"
+          },
+          "preferred_roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Preferred Roles"
+          },
+          "cv_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cv Url"
+          },
+          "has_uploaded_cv": {
+            "type": "boolean",
+            "title": "Has Uploaded Cv",
+            "default": false
+          },
+          "cv_filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cv Filename"
+          },
+          "cv_download_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cv Download Path"
+          },
+          "bio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bio"
+          },
+          "achievements_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Achievements Summary"
+          },
+          "github_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Github Url"
+          },
+          "linkedin_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linkedin Url"
+          },
+          "completeness_pct": {
+            "type": "integer",
+            "title": "Completeness Pct",
+            "default": 0
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Joined At"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "membership_id",
+          "user_id",
+          "member_role",
+          "status",
+          "full_name",
+          "joined_at"
+        ],
+        "title": "TeamMemberDTO",
+        "description": "Member or applicant row enriched with Mini-CV profile summary (privacy-aware)."
+      },
+      "TeamSummaryResponse": {
+        "properties": {
+          "team": {
+            "$ref": "#/components/schemas/CompetitionTeamDTO"
+          },
+          "competition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CompetitionDetailDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_competition_archived": {
+            "type": "boolean",
+            "title": "Is Competition Archived",
+            "default": false
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team",
+          "generated_at"
+        ],
+        "title": "TeamSummaryResponse",
+        "description": "Aggregated Team + Competition summary payload for /teams/[teamId] (TASK-SRV-03)."
+      },
+      "TeamUpdateRequest": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "looking_for_roles": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Looking For Roles"
+          },
+          "required_skills": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Skills"
+          },
+          "contact_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Note"
+          },
+          "max_members": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20.0,
+                "minimum": 2.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Members"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "recruiting",
+                  "closed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "title": "TeamUpdateRequest",
+        "description": "Partial update payload for team leader/admin."
       },
       "TimelineStageDTO": {
         "properties": {

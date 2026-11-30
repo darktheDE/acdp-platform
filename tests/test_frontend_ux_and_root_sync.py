@@ -23,13 +23,17 @@ PUBLIC_UI_FILES: tuple[Path, ...] = (
     WEB_DIR / "app" / "dashboard" / "page.tsx",
     WEB_DIR / "app" / "copilot" / "page.tsx",
     WEB_DIR / "app" / "bookmarks" / "page.tsx",
+    WEB_DIR / "app" / "teams" / "page.tsx",
+    WEB_DIR / "app" / "teams" / "[teamId]" / "page.tsx",
     WEB_DIR / "app" / "login" / "page.tsx",
     WEB_DIR / "components" / "brand" / "AcdpLogo.tsx",
     WEB_DIR / "components" / "layout" / "AppShell.tsx",
     WEB_DIR / "components" / "layout" / "TopNav.tsx",
     WEB_DIR / "components" / "competitions" / "BookmarkButton.tsx",
     WEB_DIR / "components" / "competitions" / "CompetitionCard.tsx",
+    WEB_DIR / "components" / "competitions" / "CompetitionTeamsSection.tsx",
     WEB_DIR / "components" / "competitions" / "FilterSidebar.tsx",
+    WEB_DIR / "components" / "teams" / "TeamSummarySheet.tsx",
     WEB_DIR / "components" / "copilot" / "CopilotWorkspace.tsx",
     WEB_DIR / "components" / "charts" / "DomainBarChart.tsx",
     WEB_DIR / "components" / "charts" / "ModeDonutChart.tsx",
@@ -96,6 +100,13 @@ def test_frontend_use_case_ux_enhancements() -> None:
 
     copilot_page_text = (WEB_DIR / "app" / "copilot" / "page.tsx").read_text(encoding="utf-8")
     assert "buildCompetitionScopes" in copilot_page_text
+
+    summary_sheet_text = (WEB_DIR / "components" / "teams" / "TeamSummarySheet.tsx").read_text(encoding="utf-8")
+    assert "window.print()" in summary_sheet_text
+    assert "buildTeamEmailSummaryText" in summary_sheet_text
+
+    teams_section_text = (WEB_DIR / "components" / "competitions" / "CompetitionTeamsSection.tsx").read_text(encoding="utf-8")
+    assert "/teams/" in teams_section_text
 
 
 def test_root_openapi_env_compose_and_readme_are_synced() -> None:

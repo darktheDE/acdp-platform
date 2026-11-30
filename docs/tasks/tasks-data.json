@@ -532,7 +532,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Giải quyết nhu cầu sinh viên thường phải đăng bài lên group học tập để tìm đồng đội: cho phép tạo đội và tham gia đội trực tiếp trên từng cuộc thi, lưu trên OLTP và không dùng AI.",
       "research_questions": [
@@ -541,9 +541,18 @@
       "acceptance_criteria": [
         "Sinh viên tạo đội và tham gia đội trên /competitions/[key], lưu dữ liệu chuẩn ACID trên OLTP."
       ],
-      "deliverables": ["apps/web/app/competitions", "src/acdp/api"],
-      "notes": "Không triển khai AI matchmaking ở tính năng này — thuần OLTP CRUD.",
-      "updated_at": "2026-11-22"
+      "deliverables": [
+        "apps/web/components/competitions/CompetitionTeamsSection.tsx",
+        "apps/web/app/competitions/[key]/page.tsx",
+        "src/acdp/api/db/models.py",
+        "src/acdp/api/schemas/teams.py",
+        "src/acdp/api/routers/teams.py",
+        "tests/api/test_teams.py",
+        "docs/deliverables/TASK-SRV-02-competition-team-formation-oltp.md",
+        "docs/deliverables/TASK-SRV-02-competition-team-formation-oltp-visual-dossier.html"
+      ],
+      "notes": "Completed pure OLTP team formation (competition_teams + team_memberships, FOR UPDATE + partial unique index, 9 endpoints, Gold team_size_max guard, Mini-CV applicant review). 25/25 tests passed on Supabase Cloud PG + R2 Gold + Next.js 16 build.",
+      "updated_at": "2026-11-29"
     },
     {
       "id": "TASK-SRV-03",
@@ -554,7 +563,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Xuất ra 1 màn hình tổng hợp đầy đủ thông tin ngắn gọn về cuộc thi, danh sách thành viên và hồ sơ năng lực của họ để sinh viên đại diện dùng gửi mail xin giảng viên hướng dẫn hoặc tự liên hệ nhau.",
       "research_questions": [
@@ -563,9 +572,19 @@
       "acceptance_criteria": [
         "Có route /teams/[teamId] hiển thị thông tin cuộc thi + danh sách thành viên + kỹ năng/CV, hỗ trợ in/copy."
       ],
-      "deliverables": ["apps/web/app/teams"],
-      "notes": "Việc gửi mail hoặc liên hệ trực tiếp do sinh viên tự thực hiện ngoài hệ thống.",
-      "updated_at": "2026-11-22"
+      "deliverables": [
+        "apps/web/app/teams/page.tsx",
+        "apps/web/app/teams/[teamId]/page.tsx",
+        "apps/web/components/teams/TeamSummarySheet.tsx",
+        "apps/web/lib/team-summary.ts",
+        "src/acdp/api/schemas/teams.py",
+        "src/acdp/api/routers/teams.py",
+        "tests/api/test_teams.py",
+        "docs/deliverables/TASK-SRV-03-team-summary-and-print-page.md",
+        "docs/deliverables/TASK-SRV-03-team-summary-and-print-page-visual-dossier.html"
+      ],
+      "notes": "Completed /teams and /teams/[teamId] print-ready Team + Competition summary sheet backed by GET /api/v1/teams/{team_id}/summary, A4 @media print CSS, clipboard email summary & link copy, privacy-aware contact/CV display. 9/9 tests passed + Next.js 16 build verified.",
+      "updated_at": "2026-11-29"
     },
     {
       "id": "TASK-SRV-04",
@@ -870,7 +889,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Xây dựng script kiểm toán tự động 8 chốt Gate G1–G8 trước khi triển khai lên Vercel Hobby và HF Spaces / Render: kiểm tra không lộ secret trong NEXT_PUBLIC_*, kiểm tra JWT Secret Production, xác nhận /docs ẩn, /rag/chat yêu cầu JWT, và Rate Limiter hoạt động.",
       "research_questions": [],
@@ -879,11 +898,13 @@
       ],
       "deliverables": [
         "src/acdp/v2/security_audit.py",
+        "tests/test_security_audit_sec03.py",
+        "docs/experiments/data/sec03-security-audit-report.json",
         "docs/deliverables/TASK-SEC-00-pre-deployment-security-and-owasp-report.md",
         "docs/deliverables/TASK-SEC-00-pre-deployment-security-and-owasp-report-visual-dossier.html"
       ],
-      "notes": "Cổng kiểm tra bắt buộc trước TASK-TST-01 (Demo Day Cloud).",
-      "updated_at": "2026-11-24"
+      "notes": "Hoàn tất CLI kiểm toán tự động 8 chốt G1–G8 (preflight 8/8 PASS trong 1309.86 ms trên 105 files; hỗ trợ --strict-prod, --env-file, --base-url, --probe-rate-limit, --out). Kiểm chứng 10/10 pytest PASSED (tests/test_security_audit_sec03.py), 0 lỗi ruff, mở đường cho TASK-QA-08 và TASK-TST-01.",
+      "updated_at": "2026-11-29"
     },
     {
       "id": "TASK-QA-01",
@@ -925,7 +946,7 @@
       "task_type": "Architecture",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Vấn đề: NT-013 có danh sách yêu cầu nhưng chưa truy vết 1-1 tới schema Silver/Gold, API và UI, dẫn đến nguy cơ tồn tại field thừa hoặc thiếu câu hỏi nghiệp vụ cốt lõi. Kiểm chứng 3 trục — Lý thuyết: áp dụng Requirements Traceability Matrix (RTM) và Kimball Bus Matrix; Thực tiễn: quy trình schema-first / domain-driven analytics tại các đội ngũ dữ liệu sản phẩm; Người dùng: đảm bảo mọi user story của các Persona sinh viên/giảng viên (chốt ở TASK-QA-03) đều có dữ liệu đầu ra chính xác. Phương pháp: ánh xạ từng user story -> field Silver -> bảng/cột Gold -> endpoint FastAPI -> màn hình Next.js; rà soát field 'mồ côi' để loại bỏ hoặc ghi rõ lý do giữ. Tiêu chí chấp nhận: 100% user story từ bộ Persona & GVHD có đường dẫn end-to-end tới Gold/OLTP; 0 field mồ côi không có giải trình. Phụ thuộc: sau TASK-QA-03; làm đầu vào cho TASK-DQ-02, TASK-DQ-05 và TASK-QA-07.",
       "research_questions": [
@@ -936,10 +957,15 @@
         "Xác định và xử lý (loại bỏ hoặc giải trình) toàn bộ field không có consumer."
       ],
       "deliverables": [
-        "docs/deliverables/TASK-QA-02-requirements-traceability-matrix.md"
+        "docs/contracts/rtm-registry.yaml",
+        "src/acdp/v2/rtm_audit.py",
+        "tests/test_rtm_qa02.py",
+        "docs/experiments/data/qa02-rtm-audit-report.json",
+        "docs/deliverables/TASK-QA-02-requirements-traceability-matrix.md",
+        "docs/deliverables/TASK-QA-02-requirements-traceability-matrix-visual-dossier.html"
       ],
-      "notes": "Phụ thuộc TASK-QA-03; cung cấp bộ câu hỏi nghiệp vụ chuẩn cho TASK-DQ-02, TASK-DQ-05 và TASK-QA-07.",
-      "updated_at": "2026-11-25"
+      "notes": "Hoàn tất sau TASK-QA-03: truy vết 100% (24/24 câu hỏi QA-03 + 2 story vận hành) tới 266 cột thực tế (Silver=65, Gold=146, OLTP=55) với 0 trường mồ côi thiếu giải trình (185 ACTIVE_E2E, 53 GOVERNANCE_RETAIN, 24 PLANNED_CYCLE_08_09, 4 DEPRECATE_OR_FIX), phủ 30/30 FastAPI endpoints và 9/9 Next.js pages; dry-run 19/19 câu SQL Gold đạt 0 lỗi cho TASK-DQ-05; 13/13 pytest PASSED & 0 lỗi ruff.",
+      "updated_at": "2026-11-29"
     },
     {
       "id": "TASK-QA-03",
@@ -950,7 +976,7 @@
       "task_type": "Research & Theory",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Vấn đề: Ở giai đoạn TLCN, sản phẩm chưa hoàn thiện ở mức production nên khó tổ chức khảo sát diện rộng với sinh viên thật; cần cơ chế xác thực schema và bộ câu hỏi nghiệp vụ khả thi ngay trong kỳ TLCN (còn khảo sát cộng đồng CLB thật chuyển sang TASK-USR-01 ở KLTN). Kiểm chứng 3 trục — Lý thuyết: kỹ thuật Persona-based Requirements Validation và Domain-Driven Requirements Engineering; Thực tiễn: product discovery đối chuẩn trực tiếp các trường dữ liệu cốt lõi trên Devpost, Unstop, YBox kết hợp chuyên gia miền (GVHD); Người dùng: chuẩn hóa 3 Persona đại diện (Sinh viên tìm thi, Trưởng nhóm ghép đội, Giảng viên duyệt đội) sát nhu cầu thực tế tại HCM-UTE. Phương pháp: xây dựng 3 bộ Persona kèm kịch bản sử dụng, đối chiếu 100% trường lọc/thông tin của 3 nền tảng đối thủ và ghi nhận biên bản góp ý schema từ GVHD để chốt top-N câu hỏi nghiệp vụ. Tiêu chí chấp nhận: có hồ sơ 3 Persona chuẩn hóa, bảng đối chiếu trường dữ liệu Devpost/Unstop/YBox, biên bản tham vấn GVHD và danh sách >= 20 câu hỏi nghiệp vụ ưu tiên. Phụ thuộc: mở khóa trực tiếp TASK-QA-02, TASK-DQ-02, TASK-DQ-05 và TASK-QA-07.",
       "research_questions": [
@@ -962,10 +988,15 @@
         "Chốt danh sách top-N (>= 20) câu hỏi nghiệp vụ đưa vào TASK-QA-02 và TASK-QA-07; tách phần khảo sát CLB thật sang TASK-USR-01 (KLTN)."
       ],
       "deliverables": [
-        "docs/deliverables/TASK-QA-03-persona-competitor-advisor-validation.md"
+        "docs/contracts/qa03-personas-and-business-questions.yaml",
+        "src/acdp/v2/qa03_validation.py",
+        "tests/test_qa03_persona_validation.py",
+        "docs/experiments/data/qa03-validation-summary.json",
+        "docs/deliverables/TASK-QA-03-persona-competitor-advisor-validation.md",
+        "docs/deliverables/TASK-QA-03-persona-competitor-advisor-validation-visual-dossier.html"
       ],
-      "notes": "Điều chỉnh theo DIR-023: không khảo sát diện rộng người dùng thật trong TLCN; chuyển sang khảo sát cộng đồng/CLB ở TASK-USR-01 (KLTN).",
-      "updated_at": "2026-11-25"
+      "notes": "Hoàn tất theo DIR-023 & DIR-024: chuẩn hóa 3 Persona (P1/P2/P3), đối chuẩn 26 trường trên 8 nhóm (Devpost 95.7%, Unstop 95.7%, YBox 93.8%, 0 cột bịa đặt trên Silver/Gold/OLTP, đo tỷ lệ điền trên 24 cuộc thi live R2), tổng hợp 4 chủ điểm tham vấn GVHD + 6 mục kiểm duyệt và chốt 24 câu hỏi nghiệp vụ (BQ-01..BQ-24) mở khóa cho TASK-QA-02, TASK-DQ-05 và TASK-QA-07; 6/6 pytest PASSED & 0 lỗi ruff.",
+      "updated_at": "2026-11-29"
     },
     {
       "id": "TASK-DQ-01",
@@ -976,7 +1007,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Vấn đề: Đã có code lưu raw HTML lên R2 nhưng chưa có bộ kiểm định chứng minh Bronze tuân thủ đầy đủ nguyên lý append-only/bất biến và tái xử lý an toàn. Kiểm chứng 3 trục — Lý thuyết: chuẩn Bronze Layer trong Medallion Architecture (raw source-of-truth, immutable, metadata lineage); Thực tiễn: thực hành lakehouse tại doanh nghiệp dùng content hash, source URL, ingestion timestamp để chống ghi đè mất lịch sử; Người dùng: đảm bảo mọi thông tin/quy định ở Gold/RAG luôn truy ngược được về bản gốc Bronze. Phương pháp: xây dựng checklist và bộ test kiểm tra content SHA-256 hash, URL gốc, timestamp, encoding UTF-8 và chạy re-crawl 2 lần liên tiếp. Tiêu chí chấp nhận: 100% object Bronze đủ metadata provenance; re-crawl cùng nội dung không tạo bản ghi trùng lặp ngoài kiểm soát. Phụ thuộc: sau TASK-BRZ-02.",
       "research_questions": [
@@ -987,10 +1018,14 @@
         "Test tự động xác nhận chạy re-crawl cùng URL/nội dung là idempotent."
       ],
       "deliverables": [
-        "docs/deliverables/TASK-DQ-01-bronze-validation-report.md"
+        "src/acdp/v2/bronze_crawl.py",
+        "src/acdp/v2/bronze_validate.py",
+        "tests/test_bronze_validation_dq01.py",
+        "docs/deliverables/TASK-DQ-01-bronze-validation-report.md",
+        "docs/deliverables/TASK-DQ-01-bronze-validation-report-visual-dossier.html"
       ],
       "notes": "Phụ thuộc TASK-BRZ-02; đầu vào cho TASK-DQ-06.",
-      "updated_at": "2026-11-25"
+      "updated_at": "2026-11-28"
     },
     {
       "id": "TASK-DQ-02",
@@ -1001,7 +1036,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Vấn đề: Pipeline Silver dùng Hybrid DE + LLM nhưng chưa có ground-truth gán nhãn tay để đo mức độ chính xác thực tế của từng field. Kiểm chứng 3 trục — Lý thuyết: phương pháp đánh giá trích xuất thông tin (Precision, Recall, F1, Exact Match theo trường); Thực tiễn: quy trình LLM extraction evaluation dùng golden set trong production để kiểm soát sai số trước khi đưa vào warehouse; Người dùng: đảm bảo ngày hạn chót, giải thưởng, đối tượng và URL chính thức hiển thị cho sinh viên không bị sai lệch. Phương pháp: gán nhãn thủ công toàn bộ 5–10 cuộc thi scope TLCN, chạy pipeline trích xuất và tính điểm theo từng field, phân loại nguyên nhân lỗi (parser HTML, prompt, trang động). Tiêu chí chấp nhận: có golden dataset chuẩn hóa; báo cáo Precision/Recall/Exact-Match từng field đạt ngưỡng đề ra và có bảng phân loại lỗi. Phụ thuộc: sau TASK-SLV-03, TASK-SLV-04 và TASK-QA-02.",
       "research_questions": [
@@ -1012,10 +1047,15 @@
         "Xuất báo cáo Precision/Recall/Exact-Match theo từng field kèm phân loại lỗi theo nguyên nhân."
       ],
       "deliverables": [
-        "docs/deliverables/TASK-DQ-02-silver-golden-dataset-accuracy.md"
+        "docs/experiments/data/silver-golden-dataset-v1.json",
+        "src/acdp/v2/silver_eval.py",
+        "docs/experiments/data/silver-dq02-eval-results.json",
+        "tests/test_silver_eval_dq02.py",
+        "docs/deliverables/TASK-DQ-02-silver-golden-dataset-accuracy.md",
+        "docs/deliverables/TASK-DQ-02-silver-golden-dataset-accuracy-visual-dossier.html"
       ],
       "notes": "Phụ thuộc TASK-SLV-03, TASK-SLV-04, TASK-QA-02.",
-      "updated_at": "2026-11-25"
+      "updated_at": "2026-11-28"
     },
     {
       "id": "TASK-DQ-03",
@@ -1026,7 +1066,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Vấn đề: Dữ liệu đi từ Bronze -> Silver -> Gold hiện thiếu chốt chặn chất lượng tự động (fail-fast), có nguy cơ đẩy dữ liệu lỗi hoặc thiếu URL chính thức sang Gold/Web. Kiểm chứng 3 trục — Lý thuyết: Data Contracts (ODCS / Andrew Jones) và nguyên lý circuit breaker trong data pipeline; Thực tiễn: áp dụng Pydantic / Great Expectations / DuckDB assertions để chặn dữ liệu bẩn trước khi publish; Người dùng: không bao giờ hiển thị cuộc thi hết hạn sai năm, thiếu trang chính thức (DIR-022) hoặc sai định dạng trên cổng sinh viên. Phương pháp: định nghĩa hợp đồng dữ liệu bằng Pydantic v2 + SQL check trên DuckDB (not-null, enum, phạm vi ngày 2025–2027, URL chính thức), cấu hình pipeline dừng khi vi phạm và xuất báo cáo gate. Tiêu chí chấp nhận: pipeline tự động fail khi nạp fixture vi phạm contract; xuất báo cáo pass/fail theo từng rule. Phụ thuộc: sau TASK-SLV-04; bắt buộc trước TASK-QA-08.",
       "research_questions": [
@@ -1037,10 +1077,18 @@
         "Kiểm chứng bằng fixture lỗi: pipeline dừng đúng lúc và ghi nhận báo cáo vi phạm."
       ],
       "deliverables": [
-        "docs/deliverables/TASK-DQ-03-data-contracts-and-quality-gates.md"
+        "docs/contracts/acdp-silver-competition.odcs.yaml",
+        "src/acdp/v2/data_contracts.py",
+        "src/acdp/v2/gold_star_schema.py",
+        "src/acdp/v2/silver_transform.py",
+        "tests/fixtures/dq03/valid_silver_batch.json",
+        "tests/fixtures/dq03/invalid_silver_batch.json",
+        "tests/test_data_contracts_dq03.py",
+        "docs/deliverables/TASK-DQ-03-data-contracts-and-quality-gates.md",
+        "docs/deliverables/TASK-DQ-03-data-contracts-and-quality-gates-visual-dossier.html"
       ],
-      "notes": "Phụ thuộc TASK-SLV-04; bắt buộc hoàn thành trước TASK-QA-08 (CI).",
-      "updated_at": "2026-11-25"
+      "notes": "Đã triển khai hợp đồng ODCS v3.2.0 (19 rules: 14 CRITICAL + 5 WARNING) và WAP circuit breaker bằng Pydantic v2 + DuckDB 1.5.6 SQL (0 gói pip mới). Kiểm chứng Phương án A chỉ đọc trên R2 (24 Silver, 90 prizes, 89 stages, 24 Gold): 19/24 sạch, bắt đúng 5 bản ghi lỗi DIR-022 (C03: 4 URL nhiễu, C08: MARKETING ARENA 2026); valid fixture pass 11/11 CRITICAL (0% false-positive); invalid fixture trip exit 1 (0 Parquet written); 37/37 pytest PASSED & 0 ruff errors.",
+      "updated_at": "2026-11-28"
     },
     {
       "id": "TASK-DQ-04",
@@ -1051,7 +1099,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Vấn đề: Discovery 3 tầng (TASK-ING-03) có thể trả về cùng một cuộc thi từ nhiều trang báo/đối tác hoặc các mùa giải khác nhau (2025 vs 2026), gây trùng lặp bản ghi ở Silver/Gold. Kiểm chứng 3 trục — Lý thuyết: bài toán Entity Resolution / Deduplication và khóa tự nhiên (natural key) trong kho dữ liệu; Thực tiễn: chuẩn hóa tên + đơn vị tổ chức + năm kết hợp canonical URL ở các hệ thống tổng hợp sự kiện; Người dùng: mỗi cuộc thi trong một mùa giải chỉ xuất hiện 1 bản ghi duy nhất, không làm rối danh sách và số liệu thống kê. Phương pháp: định nghĩa quy tắc khóa tự nhiên (tên chuẩn hóa + đơn vị tổ chức + năm + official domain), xử lý gộp nguồn phụ về trang chính thức (DIR-022) và viết unit test các ca trùng/khác mùa. Tiêu chí chấp nhận: 100% ca trùng đa nguồn được gộp về 1 thực thể chuẩn; cuộc thi khác mùa giải (2025 vs 2026) được tách đúng. Phụ thuộc: sau TASK-ING-03 và TASK-SLV-04.",
       "research_questions": [
@@ -1062,10 +1110,17 @@
         "Bộ unit test bao phủ các ca trùng từ nhiều nguồn tin và các ca cùng tên nhưng khác năm tổ chức."
       ],
       "deliverables": [
-        "docs/deliverables/TASK-DQ-04-entity-resolution-and-dedup.md"
+        "src/acdp/v2/entity_resolution.py",
+        "src/acdp/v2/schemas.py",
+        "src/acdp/v2/silver_transform.py",
+        "src/acdp/v2/gold_star_schema.py",
+        "tests/fixtures/dq04/multi_source_and_season_batch.json",
+        "tests/test_entity_resolution_dq04.py",
+        "docs/deliverables/TASK-DQ-04-entity-resolution-and-dedup.md",
+        "docs/deliverables/TASK-DQ-04-entity-resolution-and-dedup-visual-dossier.html"
       ],
-      "notes": "Phụ thuộc TASK-ING-03 và TASK-SLV-04.",
-      "updated_at": "2026-11-25"
+      "notes": "Hoàn tất bộ máy Entity Resolution 5 bước + khóa tự nhiên composite (core_name|primary_org|season_year|official_domain) và season-scoped competition_key (#season=YYYY), tích hợp Silver/Gold/Transform (0 gói pip mới). Kiểm chứng Phương án A chỉ đọc trên R2 (26 domain JSON -> 23 thực thể, bắt sống 3 cụm trùng Code Tour 2026, Thực Chiến AI 2026, VinUni Datathon 2026); fixture 16->12 đạt 100% merge/split và 0% false merge; 52/52 pytest PASSED & 0 lỗi ruff.",
+      "updated_at": "2026-11-28"
     },
     {
       "id": "TASK-DQ-05",
@@ -1076,7 +1131,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Vấn đề: Gold Star Schema đã được phản biện mô hình (TASK-GLD-01) và hiệu chỉnh (TASK-GLD-02) nhưng chưa có bộ kiểm thử tự động chứng minh tính đúng đắn dữ liệu sau khi build. Kiểm chứng 3 trục — Lý thuyết: 4 bước thiết kế Kimball (chọn grain, xác định dimensions/facts, surrogate keys, referential integrity); Thực tiễn: dbt-style schema tests (unique, not_null, relationships, reconciliation Silver-Gold); Người dùng: dashboard giảng viên/sinh viên và API đọc Gold phải trả lời đúng 100% câu hỏi nghiệp vụ đã chốt ở TASK-QA-02. Phương pháp: viết bộ test SQL/DuckDB tự động kiểm tra tính duy nhất ở grain khai báo, phát hiện FK mồ côi, đối soát tổng số cuộc thi/giải thưởng với Silver và chạy truy vấn mẫu cho mọi câu hỏi nghiệp vụ. Tiêu chí chấp nhận: 0 bản ghi trùng grain, 0 FK mồ côi, số liệu khớp 100% với Silver và giải được 100% câu hỏi từ QA-02. Phụ thuộc: sau TASK-GLD-02 và TASK-QA-02.",
       "research_questions": [
@@ -1087,10 +1142,18 @@
         "Đối soát số liệu Gold vs Silver khớp 100% và thực thi thành công 100% truy vấn nghiệp vụ từ TASK-QA-02."
       ],
       "deliverables": [
-        "docs/deliverables/TASK-DQ-05-gold-integrity-and-reconciliation.md"
+        "src/acdp/v2/gold_validate.py",
+        "src/acdp/v2/gold_star_schema.py",
+        "tests/test_gold_integrity_dq05.py",
+        "docs/specs/0003-gold-dimensional-modeling-spec.md",
+        "docs/experiments/data/dq05-r2-live-audit-report.json",
+        "docs/experiments/data/dq05-e2e-fixture-report.json",
+        "docs/experiments/data/dq05-benchmark-results.json",
+        "docs/deliverables/TASK-DQ-05-gold-integrity-and-reconciliation.md",
+        "docs/deliverables/TASK-DQ-05-gold-integrity-and-reconciliation-visual-dossier.html"
       ],
-      "notes": "Phụ thuộc TASK-GLD-02 và TASK-QA-02.",
-      "updated_at": "2026-11-25"
+      "notes": "Hoàn tất động cơ kiểm chứng 5 bộ (0 gói pip mới) và tích hợp --verify-integrity vào gold_star_schema.py. Live Cloudflare R2 (read-only): 50/50 Core Checks (G01-G15, K01-K10, R01-R13, X01-X12), 19/19 SQL nghiệp vụ TASK-QA-02 và 4/4 Legacy BI Views PASSED (1475.15 ms; 24 cuộc thi, 90 giải, 89 mốc, bảo toàn 6,997,591,840 VND với sai số 0.00 VND tại Fact/KPI/Domain Bridge và 0.08 VND làm tròn trên Organizer Mart <= 1.0 VND). Fixture E2E 16->12 đạt 50/50 + 19/19 (601.01 ms); benchmark mở rộng 10->500 cuộc thi đạt < 640 ms validate; 8/8 pytest (bao gồm tiêm lỗi đột biến) PASSED & 0 lỗi ruff.",
+      "updated_at": "2026-11-29"
     },
     {
       "id": "TASK-DQ-06",
@@ -1101,7 +1164,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Vấn đề: Pipeline chạy on-demand từ Discovery -> Bronze -> Silver -> Gold -> Qdrant chưa ghi nhận run manifest thống nhất và chưa được kiểm thử chạy lại (idempotency). Kiểm chứng 3 trục — Lý thuyết: Data Lineage và Functional Data Engineering (idempotent, reproducible runs); Thực tiễn: lưu run_id, input content hash, schema version, model version, output row counts cho mỗi lần chạy để audit và debug; Người dùng: đảm bảo chạy lại pipeline khi cập nhật dữ liệu không làm nhân đôi bản ghi hay hỏng trạng thái web/RAG. Phương pháp: bổ sung run manifest JSON lưu kèm mỗi batch chạy, viết test chạy pipeline 2 lần liên tiếp trên cùng tập đầu vào cố định và so sánh snapshot Gold/Qdrant. Tiêu chí chấp nhận: mỗi lần chạy sinh manifest truy vết từ input hash tới output; chạy lại 2 lần cho output giống hệt nhau. Phụ thuộc: sau TASK-DQ-01, TASK-DQ-03, TASK-DQ-05.",
       "research_questions": [
@@ -1112,10 +1175,21 @@
         "Kiểm thử idempotency end-to-end: chạy 2 lần liên tiếp trên cùng input cho kết quả Gold và Qdrant đồng nhất."
       ],
       "deliverables": [
-        "docs/deliverables/TASK-DQ-06-lineage-manifest-and-idempotency.md"
+        "src/acdp/v2/run_manifest.py",
+        "src/acdp/v2/silver_transform.py",
+        "src/acdp/v2/gold_star_schema.py",
+        "src/acdp/v2/rag_ingest.py",
+        "tests/test_lineage_idempotency_dq06.py",
+        "docs/specs/0002-data-ingestion-and-schema-spec.md",
+        "docs/experiments/data/dq06-idempotency-report.json",
+        "docs/experiments/data/dq06-sample-run-manifest.json",
+        "docs/experiments/data/dq06-r2-live-lineage-audit.json",
+        "docs/experiments/data/dq06-benchmark-results.json",
+        "docs/deliverables/TASK-DQ-06-lineage-manifest-and-idempotency.md",
+        "docs/deliverables/TASK-DQ-06-lineage-manifest-and-idempotency-visual-dossier.html"
       ],
-      "notes": "Phụ thuộc TASK-DQ-01, TASK-DQ-03, TASK-DQ-05.",
-      "updated_at": "2026-11-25"
+      "notes": "Hoàn tất PipelineRunManifest (Pydantic v2 + OpenLineage) và kiểm thử 2 lượt E2E liên tiếp (0 gói pip mới). Sửa lỗi xóa đè đa mùa giải trên Qdrant (delete theo competition_key/source_key thay vì domain). Kiểm chứng 2x E2E (16->12): Bronze Run 2 skipped 16/16, 15/15 Gold Parquets khớp SHA-256 (6facbac1db073d0b...) + 50/50 & 19/19 DQ-05, Qdrant 12/12 points khớp SHA-256 (a387d913eff1abc5...), 12/12 truy vết ngược thành công. Live R2+Qdrant Cloud (chỉ đọc): 34/34 Bronze HTML có content_hash, 15 Gold tables audited, 778 Qdrant points. Benchmark 10->500 cuộc thi: hash Gold 112.73 ms. 6/6 pytest PASSED & 0 lỗi ruff.",
+      "updated_at": "2026-11-29"
     },
     {
       "id": "TASK-QA-07",

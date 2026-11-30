@@ -29,7 +29,7 @@ flowchart LR
 
 ### 2.2. PostgreSQL OLTP Schema DDL (`PG 17+` Parity)
 
-Hệ quản trị **PostgreSQL (`18.7-alpine3.23` Docker local / `PG 17` Supabase Cloud Free)** quản lý 6 bảng quan hệ sau trong schema mặc định `public` (bắt buộc tương thích cú pháp `PG 17+` để đồng bộ Cloud–Local theo `RFC-0001`):
+Hệ quản trị **PostgreSQL (`18.7-alpine3.23` Docker local / `PG 17` Supabase Cloud Free)** quản lý 8 bảng quan hệ sau trong schema mặc định `public` (bắt buộc tương thích cú pháp `PG 17+` để đồng bộ Cloud–Local theo `RFC-0001`):
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
@@ -118,6 +118,49 @@ CREATE TABLE IF NOT EXISTS user_profiles (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_user_profiles_user_id ON user_profiles(user_id);
+
+-- 7. Đội thi sinh viên theo từng cuộc thi (Thuần OLTP, liên kết lỏng Gold - TASK-SRV-02)
+CREATE TABLE IF NOT EXISTS competition_teams (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    competition_key VARCHAR(64) NOT NULL,
+    competition_name_snapshot VARCHAR(255) NOT NULL,
+    name VARCHAR(120) NOT NULL,
+    leader_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    description TEXT,
+    looking_for_roles_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+    required_skills_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+    contact_note VARCHAR(300),
+    max_members INTEGER NOT NULL CHECK (max_members >= 2 AND max_members <= 20),
+    gold_team_size_min INTEGER,
+    gold_team_size_max INTEGER,
+    status VARCHAR(16) NOT NULL DEFAULT 'recruiting' CHECK (status IN ('recruiting', 'full', 'closed')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_competition_teams_comp_name UNIQUE (competition_key, name)
+);
+CREATE INDEX IF NOT EXISTS idx_competition_teams_comp_key ON competition_teams(competition_key, created_at);
+CREATE INDEX IF NOT EXISTS idx_competition_teams_leader ON competition_teams(leader_user_id);
+
+-- 8. Thành viên & yêu cầu xin vào đội (ACID: tối đa 1 đội approved / sinh viên / cuộc thi)
+CREATE TABLE IF NOT EXISTS team_memberships (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    team_id UUID NOT NULL REFERENCES competition_teams(id) ON DELETE CASCADE,
+    competition_key VARCHAR(64) NOT NULL,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    member_role VARCHAR(16) NOT NULL DEFAULT 'member' CHECK (member_role IN ('leader', 'member')),
+    desired_position VARCHAR(80),
+    join_message TEXT,
+    status VARCHAR(16) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'withdrawn', 'removed')),
+    reviewed_by_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    reviewed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_team_membership_team_user UNIQUE (team_id, user_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_one_approved_team_per_user_competition
+    ON team_memberships(user_id, competition_key) WHERE status = 'approved';
+CREATE INDEX IF NOT EXISTS idx_team_memberships_team_status ON team_memberships(team_id, status);
+CREATE INDEX IF NOT EXISTS idx_team_memberships_user_comp ON team_memberships(user_id, competition_key);
 ```
 
 **Quy tắc khóa liên kết chéo (`saved_competitions.competition_key`)**: Khóa ngoại không tạo trực tiếp sang DuckDB vì hai động cơ chạy tách rời. Trường `competition_key` lưu chuỗi SHA-256 dài 64 ký tự hex khớp với `dim_competition.competition_key`. Cột `competition_name_snapshot` bảo lưu tên cuộc thi tại thời điểm bấm lưu để giao diện vẫn hiển thị hợp lệ ngay cả khi nguồn ngoài đóng cửa hoặc thay đổi cấu trúc.
@@ -147,6 +190,16 @@ Tiền tố chung cho toàn bộ tài nguyên nghiệp vụ là `/api/v1`:
 | **Bookmarks** | `GET /api/v1/bookmarks` | `saved_competitions` + `mart_competition_explorer` | Bearer JWT | Danh sách cuộc thi đã lưu kèm trạng thái đồng bộ Gold |
 | **Bookmarks** | `POST /api/v1/bookmarks` | `saved_competitions` + `dim_competition` | Bearer JWT | Lưu cuộc thi (kiểm tra tồn tại ở DuckDB trước khi ghi PG) |
 | **Bookmarks** | `DELETE /api/v1/bookmarks/{competition_key}` | `saved_competitions` | Bearer JWT | Hủy lưu cuộc thi thuộc quyền sở hữu người dùng |
+| **Teams** | `GET /api/v1/competitions/{competition_key}/teams` | `competition_teams`, `team_memberships`, `user_profiles`, `mart_competition_explorer` | Công khai (tùy chọn JWT) | Danh sách đội của cuộc thi kèm giới hạn quy mô từ Gold và lọc riêng tư |
+| **Teams** | `POST /api/v1/competitions/{competition_key}/teams` | `competition_teams`, `team_memberships`, `mart_competition_explorer` | Bearer JWT | Tạo đội mới thuần OLTP (chặn solo-only và vượt trần `team_size_max`) |
+| **Teams** | `GET /api/v1/teams/my` | `competition_teams`, `team_memberships` | Bearer JWT | Danh sách đội đang tham gia hoặc đang chờ duyệt của sinh viên |
+| **Teams** | `GET /api/v1/teams/{team_id}` | `competition_teams`, `team_memberships`, `user_profiles` | Công khai (tùy chọn JWT) | Chi tiết đội kèm danh sách Mini-CV thành viên |
+| **Teams** | `GET /api/v1/teams/{team_id}/summary` | `competition_teams`, `team_memberships`, `user_profiles`, `mart_competition_explorer`, `fact_prize_tiers`, `fact_timeline_stages` | Công khai (tùy chọn JWT) | Bản tổng hợp đội thi + cuộc thi cho màn hình `/teams/[teamId]` & in PDF gửi Giảng viên (`TASK-SRV-03`) |
+| **Teams** | `PATCH /api/v1/teams/{team_id}` | `competition_teams`, `mart_competition_explorer` | Bearer JWT (Leader/Admin) | Cập nhật thông tin đội, sĩ số tối đa hoặc đóng/mở tuyển |
+| **Teams** | `DELETE /api/v1/teams/{team_id}` | `competition_teams` | Bearer JWT (Leader/Admin) | Giải tán đội thi (`ON DELETE CASCADE`) |
+| **Teams** | `POST /api/v1/teams/{team_id}/join` | `competition_teams`, `team_memberships` | Bearer JWT | Gửi yêu cầu xin gia nhập đội (hoặc mở lại yêu cầu cũ) |
+| **Teams** | `POST /api/v1/teams/{team_id}/leave` | `competition_teams`, `team_memberships` | Bearer JWT | Rút yêu cầu chờ duyệt hoặc rời khỏi đội (tự mở lại `recruiting` nếu đang `full`) |
+| **Teams** | `PATCH /api/v1/teams/{team_id}/members/{membership_id}` | `competition_teams`, `team_memberships` | Bearer JWT (Leader/Admin) | Duyệt (`FOR UPDATE` + tự rút pending khác), từ chối hoặc mời rời đội |
 | **RAG Copilot** | `POST /api/v1/rag/chat` (alias: `POST /api/v1/rag/query`) | Qdrant + LLM + `chat_sessions` + `chat_messages` | Bearer JWT (tùy chọn Guest ở bản demo có giới hạn) | Đặt câu hỏi thể lệ, trả câu trả lời kèm danh sách trích dẫn URL |
 | **RAG Copilot** | `GET /api/v1/rag/sessions` | `chat_sessions` | Bearer JWT | Liệt kê lịch sử các phiên hỏi đáp của người dùng |
 | **RAG Copilot** | `GET /api/v1/rag/sessions/{session_id}/messages` | `chat_messages` | Bearer JWT | Tải toàn bộ tin nhắn và trích dẫn trong một phiên |

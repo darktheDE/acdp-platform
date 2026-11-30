@@ -215,3 +215,110 @@ class UserProfile(SQLModel, table=True):
         default_factory=utc_now,
         sa_column=Column(DateTime(timezone=True), nullable=False, server_default=text("NOW()")),
     )
+
+
+class CompetitionTeam(SQLModel, table=True):
+    """Student competition team stored in PostgreSQL OLTP (loosely coupled to Gold via competition_key)."""
+
+    __tablename__ = "competition_teams"
+    __table_args__ = (
+        UniqueConstraint("competition_key", "name", name="uq_competition_teams_comp_name"),
+        CheckConstraint("max_members >= 2 AND max_members <= 20", name="ck_competition_teams_max_members"),
+        CheckConstraint("status IN ('recruiting', 'full', 'closed')", name="ck_competition_teams_status"),
+        Index("idx_competition_teams_comp_key", "competition_key", "created_at"),
+        Index("idx_competition_teams_leader", "leader_user_id"),
+    )
+
+    id: UUID = Field(
+        default_factory=uuid4,
+        sa_column=Column(PG_UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")),
+    )
+    competition_key: str = Field(sa_column=Column(String(64), nullable=False))
+    competition_name_snapshot: str = Field(sa_column=Column(String(255), nullable=False))
+    name: str = Field(sa_column=Column(String(120), nullable=False))
+    leader_user_id: UUID = Field(
+        sa_column=Column(PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+    )
+    description: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    looking_for_roles_json: list[str] = Field(
+        default_factory=list,
+        sa_column=Column(JSONB, nullable=False, server_default=text("'[]'::jsonb")),
+    )
+    required_skills_json: list[str] = Field(
+        default_factory=list,
+        sa_column=Column(JSONB, nullable=False, server_default=text("'[]'::jsonb")),
+    )
+    contact_note: str | None = Field(default=None, sa_column=Column(String(300), nullable=True))
+    max_members: int = Field(sa_column=Column(Integer, nullable=False))
+    gold_team_size_min: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
+    gold_team_size_max: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
+    status: str = Field(
+        default="recruiting",
+        sa_column=Column(String(16), nullable=False, server_default="recruiting"),
+    )
+    created_at: datetime = Field(
+        default_factory=utc_now,
+        sa_column=Column(DateTime(timezone=True), nullable=False, server_default=text("NOW()")),
+    )
+    updated_at: datetime = Field(
+        default_factory=utc_now,
+        sa_column=Column(DateTime(timezone=True), nullable=False, server_default=text("NOW()")),
+    )
+
+
+class TeamMembership(SQLModel, table=True):
+    """Membership & join-request ledger for competition teams with one-approved-team-per-competition guard."""
+
+    __tablename__ = "team_memberships"
+    __table_args__ = (
+        UniqueConstraint("team_id", "user_id", name="uq_team_membership_team_user"),
+        CheckConstraint("member_role IN ('leader', 'member')", name="ck_team_memberships_role"),
+        CheckConstraint(
+            "status IN ('pending', 'approved', 'rejected', 'withdrawn', 'removed')",
+            name="ck_team_memberships_status",
+        ),
+        Index(
+            "uq_one_approved_team_per_user_competition",
+            "user_id",
+            "competition_key",
+            unique=True,
+            postgresql_where=text("status = 'approved'"),
+        ),
+        Index("idx_team_memberships_team_status", "team_id", "status"),
+        Index("idx_team_memberships_user_comp", "user_id", "competition_key"),
+    )
+
+    id: UUID = Field(
+        default_factory=uuid4,
+        sa_column=Column(PG_UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")),
+    )
+    team_id: UUID = Field(
+        sa_column=Column(PG_UUID(as_uuid=True), ForeignKey("competition_teams.id", ondelete="CASCADE"), nullable=False),
+    )
+    competition_key: str = Field(sa_column=Column(String(64), nullable=False))
+    user_id: UUID = Field(
+        sa_column=Column(PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+    )
+    member_role: str = Field(
+        default="member",
+        sa_column=Column(String(16), nullable=False, server_default="member"),
+    )
+    desired_position: str | None = Field(default=None, sa_column=Column(String(80), nullable=True))
+    join_message: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    status: str = Field(
+        default="pending",
+        sa_column=Column(String(16), nullable=False, server_default="pending"),
+    )
+    reviewed_by_user_id: UUID | None = Field(
+        default=None,
+        sa_column=Column(PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+    )
+    reviewed_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
+    created_at: datetime = Field(
+        default_factory=utc_now,
+        sa_column=Column(DateTime(timezone=True), nullable=False, server_default=text("NOW()")),
+    )
+    updated_at: datetime = Field(
+        default_factory=utc_now,
+        sa_column=Column(DateTime(timezone=True), nullable=False, server_default=text("NOW()")),
+    )

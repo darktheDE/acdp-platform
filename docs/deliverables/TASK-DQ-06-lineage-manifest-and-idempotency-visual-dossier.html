@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TASK-DQ-06: Lineage, Run Manifest & E2E Idempotency Dossier</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'base', themeVariables: { primaryColor: '#eff6ff', primaryBorderColor: '#1d4ed8', primaryTextColor: '#0f172a', lineColor: '#475569' } });
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+  <header class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-6 py-8">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Task ID: TASK-DQ-06 | Cycle 07 | TLCN Phase 1</span>
+          <h1 class="mt-3 text-2xl md:text-3xl font-bold tracking-tight">Lineage, Run Manifest & Kiểm thử Idempotency End-to-End</h1>
+          <p class="mt-2 text-sm text-slate-300">Tác giả: Đỗ Kiến Hưng & Nguyễn Văn Quang Duy | Cố vấn: ThS. Trần Quang Khải | FIT-HCM-UTE</p>
+        </div>
+        <div class="text-right text-xs text-slate-300 space-y-1">
+          <div class="font-semibold text-emerald-300">Trạng thái: PASSED (Bit-Exact Idempotency)</div>
+          <div>E2E Check: 2026-11-29T05:19:13Z (R1 2.61s / R2 1.89s)</div>
+          <div>Live Audit: 34 Bronze HTML | 15 Gold Parquets | 778 Qdrant Points</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-6 py-8 space-y-10">
+    <!-- Tier 1: Executive KPI Cards -->
+    <section aria-labelledby="tier1-title">
+      <h2 id="tier1-title" class="text-lg font-bold text-slate-800 uppercase tracking-wider mb-4">1. Tóm tắt Điều hành (Executive KPIs)</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="text-xs font-semibold text-slate-500 uppercase">Gold Parquet Parity</div>
+          <div class="mt-2 text-3xl font-bold text-emerald-600">15 / 15</div>
+          <div class="mt-1 text-xs text-slate-600">SHA-256: 6facbac1db073d0b... (Run 1 = Run 2)</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="text-xs font-semibold text-slate-500 uppercase">Qdrant Idempotency</div>
+          <div class="mt-2 text-3xl font-bold text-blue-700">12 / 12</div>
+          <div class="mt-1 text-xs text-slate-600">SHA-256: a387d913eff1abc5... (0 trùng lặp)</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="text-xs font-semibold text-slate-500 uppercase">Bronze Skip Rate (Run 2)</div>
+          <div class="mt-2 text-3xl font-bold text-slate-900">100%</div>
+          <div class="mt-1 text-xs text-slate-600">16 / 16 đối tượng bỏ qua qua content_hash</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="text-xs font-semibold text-slate-500 uppercase">Reverse Lineage Trace</div>
+          <div class="mt-2 text-3xl font-bold text-emerald-600">12 / 12</div>
+          <div class="mt-1 text-xs text-slate-600">Từ Gold SK / Qdrant ID -> Bronze + Prompt</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="text-xs font-semibold text-slate-500 uppercase">Pytest & Snapshot Speed</div>
+          <div class="mt-2 text-3xl font-bold text-indigo-700">6 / 6</div>
+          <div class="mt-1 text-xs text-slate-600">112.73 ms snapshot Gold tại 500 cuộc thi</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tier 2: Architecture & Benchmark Charts -->
+    <section aria-labelledby="tier2-title" class="space-y-6">
+      <h2 id="tier2-title" class="text-lg font-bold text-slate-800 uppercase tracking-wider">2. Đồ thị Dòng dõi (Data Lineage) & Hiệu năng Mở rộng</h2>
+
+      <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+        <h3 class="text-base font-bold text-slate-800 mb-3">Luồng Sinh Siêu dữ liệu OpenLineage & Truy vết Ngược (Discovery -> Qdrant)</h3>
+        <div class="mermaid">
+flowchart LR
+    D["1. Discovery<br>canonical_url SHA-256"] --> B["2. Bronze R2<br>IfNoneMatch + content_hash skip"]
+    B -->|"bronze_content_hash"| S["3. Silver Transform<br>prompt_sha256 + schema_sha256 + ER"]
+    S --> G["4. Gold Star Schema<br>15 Parquets (loaded_at masked)"]
+    G --> V["5. DQ-05 Integrity Gate<br>50/50 Core + 19/19 BQ"]
+    S --> Q["6. Qdrant Vector Store<br>Delete by competition_key + UUIDv5"]
+    G --> Q
+    V --> M["PipelineRunManifest JSON<br>Reverse Lineage + Snapshot Hash"]
+    Q --> M
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+          <h3 class="text-base font-bold text-slate-800 mb-2">Chi phí Chạy lại & Băm Snapshot theo Quy mô (10 -> 500 cuộc thi)</h3>
+          <p class="text-xs text-slate-500 mb-4">Đo từ <code>dq06-benchmark-results.json</code>: Băm chuẩn hóa 15 bảng Gold và tuần tự hóa Manifest chỉ mất ~117 ms tại 500 cuộc thi.</p>
+          <div class="h-72"><canvas id="benchChart"></canvas></div>
+        </div>
+        <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+          <h3 class="text-base font-bold text-slate-800 mb-2">Độ phủ Trường Lineage trên Hệ thống Live (Read-Only Audit)</h3>
+          <p class="text-xs text-slate-500 mb-4">Số liệu thực trên R2 (`34` Bronze HTML, `26` Silver JSON) và Qdrant Cloud (`100` mẫu / `778` điểm).</p>
+          <div class="h-72"><canvas id="coverageChart"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tier 3: Collapsible Technical Details -->
+    <section aria-labelledby="tier3-title" class="space-y-4">
+      <h2 id="tier3-title" class="text-lg font-bold text-slate-800 uppercase tracking-wider">3. Chi tiết Truy vết, Lỗi Đa mùa giải Đã Sửa & Kịch bản Demo</h2>
+
+      <details open class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+        <summary class="font-bold text-slate-800 cursor-pointer">A. Đối soát Run 1 vs Run 2 & Lỗi Đa mùa giải Qdrant Đã Phát hiện</summary>
+        <div class="mt-4 space-y-3 text-sm text-slate-700">
+          <p><strong>Phát hiện thực tế:</strong> Ở lần chạy đầu tiên trên fixture đa mùa giải (16 thô -> 12 thực thể), thao tác xóa cũ theo <code>metadata.domain</code> trên Qdrant khiến 4 cặp cuộc thi cùng domain (<code>codetour.org</code>, <code>challenge.zalo.ai</code>, <code>dataforlife.vn</code>, <code>datadna.onyxdata.co.uk</code>) ghi đè mất mùa 2025, chỉ giữ lại 8/12 điểm.</p>
+          <p><strong>Khắc phục trong <code>rag_ingest.py</code>:</strong> Chuyển bộ lọc xóa trước upsert ưu tiên theo <code>metadata.competition_key</code> (có hậu tố <code>#season=YYYY</code>) rồi mới lùi về <code>metadata.source_key</code> và <code>metadata.domain</code>, đồng thời chuẩn hóa làm tròn vector 4 chữ số thập phân ở bước so sánh snapshot. Kết quả đạt <strong>12/12 điểm</strong> và khớp SHA-256 tuyệt đối qua 2 lượt chạy.</p>
+        </div>
+      </details>
+
+      <details class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+        <summary class="font-bold text-slate-800 cursor-pointer">B. Mẫu Truy vết Ngược `Code Tour 2026` (Verbatim JSON)</summary>
+        <pre class="mt-4 bg-slate-900 text-slate-100 p-4 rounded-lg text-xs overflow-x-auto">{
+  "competition_key": "497aaed80fe53b77e024e2c0fbf26b4f931a267159bc5dff66d9e6c8e59a180a",
+  "competition_name": "Code Tour 2026",
+  "git_commit_sha": "d67286b",
+  "bronze_key": "bronze/codetour.org__00/year=2026/month=11/day=29/1796000000.html",
+  "bronze_content_hash": "5ab9063c778015cd0d96071b591edfa3500ede2413ee12e186dfd2f312b114ed",
+  "gold_competition_sk": 1,
+  "qdrant_point_ids": ["8d2c6874-26f4-5df8-82d5-907d781090b1"],
+  "extraction_prompt_sha256": "b3f89f47824dd12a042e6b149a48b0264fb66cb2cbce58bc53cbec0be30b3a3f",
+  "silver_schema_sha256": "d50eb45efc2d1aec5ebba4656bb4257d6d3f9d550beee8052f7e7081777a9036"
+}</pre>
+      </details>
+
+      <details class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+        <summary class="font-bold text-slate-800 cursor-pointer">C. Lệnh Demo nhanh cho GVHD</summary>
+        <pre class="mt-4 bg-slate-900 text-slate-100 p-4 rounded-lg text-xs overflow-x-auto">uv run pytest tests/test_lineage_idempotency_dq06.py -v
+uv run python -m acdp.v2.run_manifest --run-idempotency-e2e --out docs/experiments/data/dq06-idempotency-report.json --manifest-out docs/experiments/data/dq06-sample-run-manifest.json
+uv run python -m acdp.v2.run_manifest --trace docs/experiments/data/dq06-sample-run-manifest.json --key 497aaed80fe53b77e024e2c0fbf26b4f931a267159bc5dff66d9e6c8e59a180a
+uv run python -m acdp.v2.run_manifest --audit-r2-lineage
+uv run python -m acdp.v2.run_manifest --benchmark</pre>
+      </details>
+    </section>
+  </main>
+
+  <script>
+    new Chart(document.getElementById('benchChart'), {
+      type: 'bar',
+      data: {
+        labels: ['10 contests', '24 contests', '100 contests', '500 contests'],
+        datasets: [
+          { label: 'Gold Snapshot Hash (ms)', data: [73.70, 78.86, 64.48, 112.73], backgroundColor: '#10b981', borderRadius: 6 },
+          { label: 'Manifest Serialize (ms)', data: [32.53, 0.42, 0.98, 4.36], backgroundColor: '#6366f1', borderRadius: 6 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, title: { display: true, text: 'ms' } } } }
+    });
+
+    new Chart(document.getElementById('coverageChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Bronze HTML content_hash (n=34)', 'Qdrant source_key (n=100)', 'Qdrant bronze_key (n=100)', 'Silver prompt_sha256 pre-DQ06 (n=26)'],
+        datasets: [{
+          label: 'Coverage (%)',
+          data: [100, 100, 83, 0],
+          backgroundColor: ['#10b981', '#2563eb', '#f59e0b', '#94a3b8'],
+          borderRadius: 6
+        }]
+      },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { beginAtZero: true, max: 100 } } }
+    });
+  </script>
+</body>
+</html>
