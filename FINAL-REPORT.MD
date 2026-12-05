@@ -3,7 +3,7 @@ HƯỚNG DẪN COPY SANG GOOGLE DOCS:
 - Dùng chức năng "Paste from Markdown" (Dán từ Markdown) hoặc mở trực tiếp bằng công cụ hỗ trợ Markdown.
 - Ánh xạ cấp tiêu đề theo chuẩn FIT-HCMUTE:
   #        -> Heading 1 (Tên Phần: Phần 1, Phần 2, Phần 3, TÀI LIỆU THAM KHẢO, PHỤ LỤC)
-  ##       -> Heading 2 (Tên Chương: Chương 1..Chương 4)
+  ##       -> Heading 2 (Tên Chương: Chương 1..Chương 5)
   ###      -> Heading 3 (Tiểu mục mức 1: X.Y. ...)
   ####     -> Heading 4 (Tiểu mục mức 2: X.Y.Z. ...)
   ######   -> Heading 6 (Tên Bảng đặt TRÊN bảng, Tên Hình đặt DƯỚI hình)
@@ -54,6 +54,12 @@ HƯỚNG DẪN COPY SANG GOOGLE DOCS:
     - 4.3. Đánh giá hệ thống hỏi đáp thể lệ
     - 4.4. Kiểm thử hệ thống web, bảo mật và vận hành
     - 4.5. Kết luận Chương 4
+  - **Chương 5: MINH HỌA HỆ THỐNG VÀ KỊCH BẢN SỬ DỤNG ỨNG DỤNG**
+    - 5.1. Kịch bản khám phá, lọc cuộc thi và theo dõi thống kê xu hướng
+    - 5.2. Kịch bản tra cứu thể lệ có trích dẫn nguồn bằng trợ lý ảo
+    - 5.3. Kịch bản quản lý hồ sơ năng lực, ghép đội và xuất bản in cho giảng viên
+    - 5.4. Kịch bản quản trị phân quyền và giám sát vận hành hệ thống
+    - 5.5. Kết luận Chương 5
 - **Phần 3: KẾT LUẬN**
 - **TÀI LIỆU THAM KHẢO**
 - **PHỤ LỤC**
@@ -1349,53 +1355,299 @@ Chương 3 đã chuyển hóa toàn bộ thiết kế kiến trúc tại Chươn
 
 ## Chương 4: THỰC NGHIỆM, KIỂM THỬ VÀ ĐÁNH GIÁ
 
+Chương 4 trình bày phương pháp thiết lập thực nghiệm, kiểm thử và đánh giá định lượng toàn bộ các thành phần của nền tảng trên dữ liệu thực tế lưu trữ tại kho đối tượng đám mây kết hợp các bộ dữ liệu kiểm chuẩn độc lập. Nhằm bảo đảm tính khách quan và khả năng sắp xếp, đối chiếu trực quan giữa các phương án kỹ thuật, toàn bộ kết quả đo đạc về tỷ lệ bao phủ thu thập, độ chính xác trích xuất trường dữ liệu, độ trễ truy vấn phân tích, chất lượng hệ thống hỏi đáp, độ phủ kiểm thử tự động và mức độ an toàn bảo mật được hệ thống hóa thành các bảng so sánh định lượng chuẩn hóa.
+
 ### 4.1. Môi trường thực nghiệm và tập dữ liệu kiểm thử
 
 #### 4.1.1. Cấu hình môi trường triển khai
 
-*(Đang chờ triển khai nội dung)*
+Các kịch bản thực nghiệm được tiến hành đồng thời trên hai lớp hạ tầng: máy trạm phát triển cục bộ chạy trình quản lý gói `uv` để kiểm chứng ngoại tuyến và cụm dịch vụ đám mây miễn phí vận hành thực tế theo kiến trúc chi phí 0 đồng. Đối với mọi phép đo độ trễ truy vấn và tốc độ cổng kiểm định, hệ thống thực thi tối thiểu năm lượt chạy làm nóng kết nối trước khi ghi nhận giá trị phân vị, bảo đảm kết quả phản ánh đúng trạng thái vận hành ổn định thay vì sai số khởi tạo lạnh ban đầu. Thông số phần cứng, phần mềm và hạn mức tài nguyên của từng thành phần trong môi trường thực nghiệm được tổng hợp tại Bảng 4.1.
+
+###### Bảng 4.1: Cấu hình môi trường máy trạm thực nghiệm và hạn mức các dịch vụ đám mây miễn phí
+
+| Thành phần hạ tầng | Phiên bản / Cấu hình kỹ thuật | Hạn mức vận hành miễn phí | Vai trò trong thực nghiệm |
+| :--- | :--- | :--- | :--- |
+| Môi trường Python cục bộ | Python 3.13, trình quản lý `uv`, `pytest 9.1.1` | Tài nguyên máy trạm phát triển | Chạy 163 kịch bản kiểm thử và đo tải tổng hợp |
+| Động cơ phân tích dữ liệu | `DuckDB 1.5.6` kèm tiện ích `httpfs` [6] | Giới hạn bộ nhớ `256 MB`, `2` luồng xử lý | Dựng lược đồ hình sao và đọc Parquet trên R2 |
+| Kho lưu trữ đối tượng | `Cloudflare R2` tương thích API S3 [2] | `10 GB` lưu trữ, `0 VND` phí tải ra | Lưu toàn bộ dữ liệu lớp Đồng, Bạc và Vàng |
+| Cơ sở dữ liệu giao dịch | `PostgreSQL 18` trên `Supabase` [12] | `500 MB` dung lượng, pooler `:6543`/`:5432` | Lưu 8 bảng tài khoản, hồ sơ, đội thi và hội thoại |
+| Cơ sở dữ liệu vector | `Qdrant Cloud` không gian 1.024 chiều [15] | `1 GB` RAM cụm miễn phí (`778` điểm) | Lưu chỉ mục Cosine và lọc siêu dữ liệu thể lệ |
+| Dịch vụ nhúng và sinh văn bản | `@cf/baai/bge-m3` [3]; Gemini 3.5 Flash-Lite, Groq, OpenRouter `:free` | Gemini `500` lượt/ngày; giới hạn `600` token đầu ra | Nhúng song ngữ Việt-Anh và sinh câu trả lời |
+| Giao diện và tự động hóa | `Next.js 16` trên `Vercel Hobby` [17]; `GitHub Actions` | Không giới hạn tĩnh; lịch chạy `cron` hàng ngày | Phục vụ cổng web và chạy tác vụ kiểm tra định kỳ |
 
 #### 4.1.2. Mô tả bộ dữ liệu cuộc thi mẫu
 
-*(Đang chờ triển khai nội dung)*
+Nhằm đánh giá toàn diện cả luồng xử lý trên dữ liệu thực tế lẫn các trường hợp biên phức tạp (đa nguồn, đa mùa giải, vi phạm ràng buộc, nhiễu quảng cáo), nhóm nghiên cứu sử dụng sáu tập dữ liệu kiểm thử tách biệt theo từng nhiệm vụ đo đạc như thống kê trong Bảng 4.2. Trong đó, tập chuẩn `silver-golden-dataset-v1.json` (dấu vân tay SHA-256 `e77704b68711b50571f589249b0ea80b2eeddfa595a964d674bef9b4af457cc9`) được gán nhãn thủ công trực tiếp từ mã HTML gốc của 10 cuộc thi đại diện (`gold-01` đến `gold-10`) trải rộng từ trang chủ chính thức chuẩn mực (`Zalo AI Challenge 2026`), ứng dụng trang đơn (`Code Tour 2026`), cổng cơ quan nhà nước (`AI Challenge TP.HCM 2026`), trang song ngữ (`RMIT Hack-A-Venture 2026`) đến bài tin cổng tổng hợp dung lượng lớn `198 KB` (`ybox.vn`) có lẫn quảng cáo và danh sách tuyển dụng.
+
+###### Bảng 4.2: Tổng hợp các tập dữ liệu thực tế trên đám mây và bộ dữ liệu kiểm chuẩn phục vụ thực nghiệm
+
+| Tên tập dữ liệu / Nguồn | Quy mô dữ liệu | Đặc điểm kiểm thử trọng tâm | Mục tiêu sử dụng trong Chương 4 |
+| :--- | :--- | :--- | :--- |
+| Kho lớp Đồng trực tuyến (`bronze/`) | `34` tệp HTML (`16,53 MB`, `32` tên miền) | HTML sau kết xuất JavaScript kèm phân ranh trang phụ | Đo tính đầy đủ, bất biến SHA-256 và thu thập lặp |
+| Kho lớp Bạc và lớp Vàng (`silver/` & `gold/`) | `24` cuộc thi, `90` giải thưởng, `89` mốc vòng thi | Tổng quỹ giải `6.997.591.840 VND`, `15` tệp Parquet | Đo độ trễ truy vấn, toàn vẹn tham chiếu và đối soát |
+| Tập chuẩn `silver-golden-dataset-v1.json` | `10` cuộc thi chuẩn × `21` trường (`210` điểm) | Gán nhãn tay kèm trích đoạn bằng chứng từ HTML | Đo Precision, Recall, F1 và phân loại lỗi `E1`–`E5` |
+| Cặp tập hợp đồng dữ liệu (`dq03/*.json`) | `5` bản ghi hợp lệ và `10` bản ghi lỗi (+`2` mồ côi) | Cài bẫy sai năm `2025–2027`, URL quảng cáo, lệch ngày | Kiểm chứng chốt chặn ngắt mạch ODCS 19 quy tắc |
+| Tập đa nguồn và đa mùa giải (`dq04/*.json`) | `16` bản ghi thô $\rightarrow$ `12` thực thể chuẩn | Chứa bản sao từ cổng tổng hợp và lặp mùa `2025/2026` | Kiểm thử khử trùng thực thể và tính lũy đẳng 2 lượt |
+| Bộ câu hỏi thể lệ (`0001-golden-queries.jsonl`) | `20` cặp câu hỏi và đáp án đối chiếu | Chia đều 4 nhóm: hạn chót, đội thi, hình thức, giải thưởng | Khung đo kiểm hệ thống hỏi đáp thể lệ (Ragas) [16] |
 
 ### 4.2. Đánh giá đường ống dữ liệu phân tầng
 
 #### 4.2.1. Kết quả thu thập và tỷ lệ bao phủ nguồn
 
-*(Đang chờ triển khai nội dung)*
+Trên nhánh phát hiện nguồn ba tầng, kịch bản chạy trực tiếp trên tập cấu hình kết hợp nguồn tổng hợp (`--include-seeds --check-http --limit 25`) thu thập được `82` liên kết thô và khử trùng xuống còn `25` ứng viên đạt điểm liên quan cao đẩy lên `bronze/_discovery/latest_manifest.json`. Lượng truy vấn gửi tới giao diện lập trình tìm kiếm chỉ tiêu tốn `5` truy vấn Tavily (`2,0%` hạn mức tháng) và `5` truy vấn Exa (`0,8%` hạn mức tháng), giữ hoàn toàn dưới ngưỡng kiểm soát `5%` hạn mức miễn phí hàng tháng.
+
+Tại lớp Đồng, bộ kiểm định bất biến thực thi trực tiếp trên `34` tệp HTML phiên bản 2 lưu trên Cloudflare R2 (tổng dung lượng `17.334.177 byte`) kết hợp thử nghiệm thu thập lặp hai lượt liên tiếp trên tên miền `https://codetour.org/`. Kết quả đối chiếu trước và sau khi đồng bộ siêu dữ liệu nguồn gốc được trình bày tại Bảng 4.3 cho thấy toàn bộ `34/34` đối tượng (`100%`) bảo toàn nguyên vẹn từng byte nội dung UTF-8, đáp ứng đủ 10 trường siêu dữ liệu S3, và cơ chế khóa có điều kiện `If-None-Match: "*"` của Cloudflare R2 đã từ chối thao tác thử ghi đè vật lý với mã phản hồi HTTP `412 PreconditionFailed` [2], [10].
+
+###### Bảng 4.3: Kết quả kiểm định tính đầy đủ, bất biến và thu thập lặp lũy đẳng trên 34 đối tượng lớp Đồng
+
+| Chỉ số kiểm định lớp Đồng | Trạng thái ban đầu | Sau chuẩn hóa siêu dữ liệu | Kết quả kiểm chứng trên `codetour.org` |
+| :--- | :---: | :---: | :--- |
+| Tổng dung lượng HTML phiên bản 2 | `17.334.177 byte` | `17.334.177 byte` (`100%` nguyên vẹn) | Bảo toàn từng byte, không mất mát ký tự tiếng Việt |
+| Tuân thủ cấu trúc khóa (`year=/month=/day=`) | `34 / 34` (`100,0%`) | `34 / 34` (`100,0%`) | Định vị đúng phân vùng thời gian thu thập |
+| Giải mã UTF-8 chuẩn và có `ACDP_PAGE_BOUNDARY` | `34 / 34` (`100,0%`) | `34 / 34` (`100,0%`) | Hợp nhất thành công trang chủ và các trang con [4], [11] |
+| Đủ 10 trường siêu dữ liệu nguồn gốc S3 | `0 / 34` (`0,0%`) | **`34 / 34` (`100,0%`)** | Ghi đầy đủ `content_hash`, `source_url`, `crawled_at` |
+| Khớp mã băm SHA-256 giữa tiêu đề và nội dung | `0 / 34` (`0,0%`) | **`34 / 34` (`100,0%`)** | Phát hiện sai lệch bit hoặc tệp rỗng trước khi trích xuất |
+| Thu thập lặp 2 lượt liên tiếp (`delta_objects`) | Chưa kiểm soát | **`0` đối tượng dư thừa** | Trả `skipped_unchanged` ở cả lượt 1 và lượt 2 |
+| Chặn ghi đè vật lý (`If-None-Match: "*"`) | Chưa khóa | **Từ chối HTTP `412`** | Đảm bảo bất biến lịch sử, truy vết `24/24` từ Silver/Gold |
 
 #### 4.2.2. Độ chính xác trích xuất và chi phí xử lý lớp Bạc
 
-*(Đang chờ triển khai nội dung)*
+Bộ đánh giá từng trường `src/acdp/v2/silver_eval.py` đối chiếu `24` bản ghi lớp Bạc trên R2 với `10` cuộc thi chuẩn của tập `silver-golden-dataset-v1.json` qua `21` đặc tả trường chia thành ba tầng độ nhạy nghiệp vụ. Toàn bộ giá trị rỗng hoặc `"unknown"` được xử lý thận trọng theo quy ước tính điểm kép (`1` lỗi giá trị phạt đồng thời `1 FP + 1 FN`) nhằm phản ánh trung thực độ tin cậy thông tin hiển thị cho sinh viên. Kết quả tổng hợp theo ba tầng độ nhạy trong Bảng 4.4 ghi nhận tầng thông tin trọng yếu (`Tier 1`, 9 trường) đạt Micro-F1 `0,905` và Macro Exact Match `0,889`; hai bảng lồng ghép (`prizes` và `timeline_stages`) đạt điểm ghép cặp hai phía lần lượt `0,99` và `0,98`.
+
+###### Bảng 4.4: Kết quả đánh giá độ chính xác trích xuất lớp Bạc theo ba nhóm độ nhạy nghiệp vụ trên tập chuẩn 10 cuộc thi
+
+| Nhóm độ nhạy nghiệp vụ | Số trường | Precision | Recall | F1 | Exact Match | Trường đạt chuẩn nổi bật và điểm cần cải thiện |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Tầng 1: Thông tin trọng yếu** (`url`, ngày thi, tổng giải, quy mô đội) | `9` | `0,893` | `0,918` | **`0,905`** | `0,889` | `team_size_min`, `team_size_max`, `is_individual_allowed` đạt **`1,00`**; sau vá ngày/liên kết, `url` và `registration_deadline_date` đạt **`1,0000`** |
+| **Tầng 2: Thông tin vận hành** (`name`, `mode`, lệ phí, lĩnh vực, đối tượng) | `7` | `0,932` | `0,797` | **`0,859`** | `0,657` | `name`, `participation_fee`, `organizers`, `category` đạt **`1,00`**; `eligibility_level` khuyết do ảnh chụp R2 dùng lược đồ cũ (`0,00`) |
+| **Tầng 3: Mảng lồng ghép và cố vấn** (`prizes`, `timeline_stages`, quy chế, liên hệ) | `5` | `0,964` | `0,786` | **`0,866`** | `0,520` | `prizes` đạt **`0,99`**, `timeline_stages` đạt **`0,98`**; `official_rules_url` tăng từ `0,00` lên **`0,7273`** sau khi vá bộ trích xuất tất định |
+
+Phân tích sâu `47` sai lệch trên `210` lượt đánh giá cho thấy hai nguyên nhân chiếm tỷ trọng chủ đạo: thứ nhất là độ trễ đồng bộ phiên bản câu lệnh trích xuất trên ảnh chụp R2 cũ (`E3_PROMPT_SCHEMA_DRIFT`: `26` lỗi, tương ứng `55,3%` ở các trường `eligibility_level`, `requires_advisor`, `organizer_contact`); thứ hai là nhiễu ngữ cảnh khi trang tổng hợp `ybox.vn` chèn hơn `40 KB` tin tuyển dụng trước bài viết chính làm ngưỡng cắt `16 KB` đẩy nội dung thể lệ ra ngoài cửa sổ mô hình (`E5`: `17` lỗi, `36,2%`). Để chứng minh tính cấp thiết của kiến trúc lai so với việc chỉ dùng luật hoặc chỉ dùng mô hình ngôn ngữ, kết quả đối chiếu trực tiếp 7 trường giao nhau giữa Bộ phân tích tất định (chi phí 0 token) và Quy trình trích xuất lai (`Instructor` + `Pydantic v2`) được trình bày tại Bảng 4.5 [8], [14].
+
+###### Bảng 4.5: So sánh điểm F1 và tỷ lệ khớp tuyệt đối giữa Bộ phân tích tất định và Quy trình trích xuất lai trên bảy trường giao nhau
+
+| Trường dữ liệu giao nhau | Tất định: Precision | Tất định: Recall | Tất định: F1 | Tất định: EM | Trích xuất lai: F1 | Trích xuất lai: EM | Phân vai thực tế trong hệ thống |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `url` (trang đích chính thức) | `1,00` | `1,00` | **`1,00`** | `1,00` | `0,84` | `0,80` | Bộ phân tích tất định khóa chặt liên kết chính tắc |
+| `official_rules_url` | `0,67` | `0,80` | **`0,73`** | `0,80` | `0,00` | `0,40` | Luật tất định bắt đúng trang `/the-le`, `/regulations` |
+| `registration_deadline_date` | `1,00` | `0,75` | `0,86` | `0,80` | **`0,93`** | `0,90` | Regex chuẩn hóa ngày sau khi LLM định danh đúng mốc |
+| `mode` (hình thức thi) | `0,75` | `0,67` | `0,71` | `0,70` | **`0,89`** | `0,90` | LLM phân biệt chính xác thi kết hợp (`hybrid`) |
+| `participation_fee` | `1,00` | `0,50` | `0,67` | `0,50` | **`1,00`** | `1,00` | LLM nhận diện các trường hợp miễn phí ngầm định |
+| `team_size_min` | `1,00` | `0,13` | `0,22` | `0,30` | **`1,00`** | `1,00` | Ngôn ngữ tự nhiên tiếng Việt quá đa dạng đối với Regex |
+| `team_size_max` | `1,00` | `0,13` | `0,22` | `0,30` | **`1,00`** | `1,00` | LLM suy luận chính xác đạt tuyệt đối trên tập chuẩn |
+
+Tại cửa ra lớp Bạc, cổng hợp đồng dữ liệu ODCS v3.2.0 (`19` quy tắc gồm `14 CRITICAL` và `5 WARNING`) và bộ phân giải thực thể năm giai đoạn được kiểm thử khả năng mở rộng từ quy mô Tiểu luận chuyên ngành (`10`–`24` cuộc thi) đến quy mô Khóa luận tốt nghiệp (`100`–`500` cuộc thi). Số liệu đo đạc trực tiếp trong Bảng 4.6 xác nhận thời gian thực thi cổng hợp đồng luôn duy trì dưới `105 ms` nhờ chi phí truy vấn `DuckDB` gần như hằng số dù quy mô tăng 50 lần; trong khi ở bài toán khử trùng lặp, phân vùng theo mùa giải cắt tỉa được `66,8%` đến `71,1%` tổng số cặp cần so sánh, và động cơ `DuckDB SQL` vượt qua tốc độ vòng lặp Python tới `5,9` lần khi đạt mốc `500` bản ghi.
+
+###### Bảng 4.6: Hiệu năng mở rộng theo quy mô (10 đến 500 cuộc thi) của cổng hợp đồng dữ liệu ODCS và bộ phân giải thực thể năm giai đoạn
+
+| Quy mô lô dữ liệu | Hợp đồng: Pydantic (`ms`) | Hợp đồng: DuckDB SQL (`ms`) | Tổng thời gian cổng ODCS (`ms`) | Khử trùng: Python Blocking (`ms`) | Khử trùng: Python Naive (`ms`) | Khử trùng: DuckDB SQL (`ms`) | Tỷ lệ cặp được cắt tỉa |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `10` bản ghi (TLCN) | `0,43` | `100,00` | **`100,43`** | **`6,95`** | `6,55` | `710,48` *(lạnh)* | `71,1%` (`13/45`) |
+| `24` bản ghi (R2 thực tế) | `0,67` | `73,54` | **`74,21`** | **`18,76`** | `17,91` | `48,46` | `69,6%` (`84/276`) |
+| `100` bản ghi (Ngưỡng mở rộng) | Không đo riêng | Không đo riêng | Không đo riêng | `190,92` | `209,09` | **`140,58`** | `67,3%` (`1.618/4.950`) |
+| `500` bản ghi (Mục tiêu KLTN) | `15,06` | `71,42` | **`86,48`** | `3.301,94` | `3.659,14` | **`559,37`** | **`66,8%`** (`41.418/124.750`) |
+
+Trên dữ liệu thực tế lưu trên R2, cổng hợp đồng chặn thành công `10/10` quy tắc lỗi khi chạy tập kiểm thử vi phạm (`0` byte được phép ghi xuống đĩa, thoát mã `1`), đồng thời tự động cô lập chính xác `5/24` bản ghi vi phạm phạm vi lịch sử (gồm `4` liên kết nhiễu tuyển sinh, tạp chí, tra cứu văn bằng theo quy tắc `C03` và `1` cuộc thi phi công nghệ theo quy tắc `C08`). Tương tự, bộ phân giải thực thể đã hợp nhất chính xác `3/3` cụm trùng lặp đa nguồn thực tế trên R2 (`26` bản ghi JSON xuống còn `23` thực thể chuẩn) trong `141,35 ms`, tách bạch hoàn toàn các mùa `2025` và `2026` trên cùng tên miền và giữ tách riêng các giải trùng tổ chức như `RMIT Hackathon` với `RMIT Hack-A-Venture`.
 
 #### 4.2.3. Hiệu năng truy vấn phân tích lớp Vàng
 
-*(Đang chờ triển khai nội dung)*
+Để kiểm chứng mô hình chiều Kimball 15 thực thể (9 bảng lõi và 6 bảng tổng hợp) cùng ranh giới nghiệp vụ lớp Vàng [1], [5], [9], bộ kiểm định `src/acdp/v2/gold_validate.py` thực thi tuần tự 50 phép kiểm hạt nhân (`G01`–`G15`, `K01`–`K10`, `R01`–`R13`, `X01`–`X12`) và 19 câu truy vấn SQL nghiệp vụ trích từ ma trận yêu cầu. Kết quả trên dữ liệu Cloudflare R2 (`24` cuộc thi, `90` giải thưởng, `89` mốc thời gian, `6` nhóm lĩnh vực, `76` đơn vị tổ chức) đạt **`50/50` phép kiểm lõi** và **`19/19` câu truy vấn nghiệp vụ** trong `1.475,15 ms`. Tổng giá trị giải thưởng trên lớp Bạc, `fact_competitions`, `mart_kpi_overview` và `mart_competition_explorer` khớp tuyệt đối ở mức **`6.997.591.840 VND`** với sai lệch `0,00 VND` trên bảng cầu lĩnh vực và `0,08 VND` do làm tròn chữ số thập phân trên `mart_organizer_ecosystem` (nhỏ hơn nhiều so với ngưỡng dung sai `<= 1,0 VND`).
+
+Ở chiều phục vụ cổng thông tin web qua đường truyền mạng, việc truy vấn trực tiếp các tệp Parquet trên R2 qua tiện ích `httpfs` ở mỗi yêu cầu người dùng sẽ chịu độ trễ từ `1,1` đến `1,5` giây. Nhờ bổ sung hai lớp tối ưu hóa là nạp bảng `:memory:` khi khởi tạo và lớp đệm bộ nhớ `GoldMartsTTLCache` với thời gian sống `TTL = 600` giây, tốc độ đáp ứng giao diện phân tích được cải thiện vượt ngưỡng kiểm chứng như minh chứng qua số liệu đối sánh 173 lượt gọi thực tế tại Bảng 4.7.
+
+###### Bảng 4.7: So sánh độ trễ truy vấn phân tích lớp Vàng qua ba tầng tối ưu hóa trên dữ liệu Cloudflare R2
+
+| Tầng thực thi truy vấn lớp Vàng | Hàm `fetch_analytics_overview()` | Hàm `fetch_competitions(size=50)` | Tỷ lệ giảm gọi kho đối tượng / Hiệu quả |
+| :--- | :---: | :---: | :--- |
+| Truy vấn `VIEW` trực tiếp qua `httpfs` mỗi lượt | `1.500,90 ms` | `1.177,30 ms` | `0%` (phát sinh vòng lặp mạng R2 ở mọi yêu cầu) |
+| Bảng `:memory:` DuckDB nạp lúc khởi tạo | `6,29 ms` | `9,13 ms` | Loại bỏ độ trễ tải lại Parquet khi máy chủ chạy ổn định |
+| **Bộ nhớ đệm `GoldMartsTTLCache` (`TTL = 600 s`)** | **`0,34 ms`** | **`0,43 ms`** | Đạt tỷ lệ trúng **`98,27%`** (`170` hits / `3` misses), giảm > `2.700` lần độ trễ |
 
 ### 4.3. Đánh giá hệ thống hỏi đáp thể lệ
 
 #### 4.3.1. Bộ câu hỏi kiểm thử và tiêu chí đánh giá
 
-*(Đang chờ triển khai nội dung)*
+Nhằm lượng hóa chất lượng câu trả lời của trợ lý hỏi đáp thể lệ và loại trừ đánh giá cảm tính, nhóm nghiên cứu thiết kế bộ câu hỏi kiểm chuẩn `docs/experiments/data/0001-golden-queries.jsonl` gồm 20 câu hỏi gắn nhãn đáp án chuẩn đối chiếu trực tiếp từ 24 bản ghi Gold trên Cloudflare R2 và văn bản quy chế gốc. Toàn bộ bộ kiểm thử được phân bổ đều theo bốn nhóm chủ đề nghiệp vụ chính mà sinh viên thường hỏi nhất, kết hợp năm tiêu chí định lượng theo khung đánh giá `Ragas` [16] như trình bày tại Bảng 4.8.
+
+###### Bảng 4.8: Phân bố bộ 20 câu hỏi kiểm chuẩn thể lệ và ngưỡng mục tiêu năm chỉ số đánh giá Ragas
+
+| Nhóm chủ đề câu hỏi (`5` câu/nhóm) | Nội dung kiểm chứng trọng tâm | Tiêu chí Ragas & Hệ thống | Ngưỡng mục tiêu |
+| :--- | :--- | :--- | :---: |
+| 1. Hạn chót và mốc thời gian | Hạn đăng ký, lịch vòng sơ loại và chung kết | **Độ trung thực (`Faithfulness`)** | $\ge 0,90$ |
+| 2. Quy mô đội và điều kiện dự thi | Sĩ số tối thiểu/tối đa, thi cá nhân, ghép liên trường | **Độ liên quan (`Answer Relevance`)** | $\ge 0,85$ |
+| 3. Lĩnh vực chuyên môn và hình thức | Phân loại AI/Data/Security, thi trực tuyến hay trực tiếp | **Độ chính xác ngữ cảnh (`Context Precision`)** | $\ge 0,85$ |
+| 4. Giải thưởng và học bổng | Giá trị giải Nhất, quy đổi VNĐ, học bổng đào tạo | **Độ bao phủ ngữ cảnh (`Context Recall`)** | $\ge 0,80$ |
+| *Tổng cộng:* `20` câu hỏi đa dạng | Kiểm chứng đồng thời trích dẫn đúng liên kết gốc | **Độ trễ phản hồi đầu-cuối** | $\le 2,5\text{ giây}$ |
 
 #### 4.3.2. Kết quả định lượng và mức độ trung thực trích dẫn
 
-*(Đang chờ triển khai nội dung)*
+Trong kịch bản thực nghiệm `EXP-0001`, khung đánh giá `src/acdp/v2/rag_eval.py` thiết kế ba cấu hình đối sánh trên cùng một kho tài liệu Markdown lớp Bạc đã phân đoạn ngữ nghĩa: **Hệ thống A** (tìm kiếm vector thuần túy không lọc), **Hệ thống B** (tìm kiếm từ khóa `BM25` theo từ vựng), và **Hệ thống C** (kiến trúc Dual-Layer RAG kết hợp tiền lọc siêu dữ liệu lớp Vàng thông qua hàm suy luận quy tắc `infer_gold_filters` không tiêu tốn thêm token LLM). Tổng hợp các kết quả kiểm chứng hạ tầng vector thực tế và hiện trạng chạy lô chấm điểm `Ragas` trên Qdrant Cloud được trình bày tại Bảng 4.9.
+
+###### Bảng 4.9: Đối sánh đặc tính kỹ thuật và kết quả kiểm chứng thực tế ba cấu hình truy hồi trên kho Qdrant Cloud
+
+| Cấu hình truy hồi đối sánh | Cơ chế truy hồi và lọc ngữ cảnh | Chỉ số hạ tầng và kiểm thử đã xác lập trên Qdrant Cloud | Trạng thái chấm điểm lô 20 câu Ragas |
+| :--- | :--- | :--- | :--- |
+| **Hệ thống A (Vector thuần túy)** | Độ tương đồng Cosine trên vector `@cf/baai/bge-m3` (`1.024` chiều), không lọc tải trọng [3] | `778` điểm vector lưu ổn định trên `acdp_competitions_bge_m3`; độ trễ truy vấn kiểm tra cụm `618,5 ms` | Chờ làm mới hạn ngạch API (cùng điểm dừng `rag_eval.py`) |
+| **Hệ thống B (Từ khóa BM25)** | Xếp hạng tần suất từ vựng `rank-bm25` trực tiếp trên các đoạn văn bản Qdrant | Hoạt động ngoại tuyến tốc độ cao, phục vụ dự phòng đối sánh độ phủ từ khóa chính xác | Hoàn tất mã nguồn đánh giá đối sánh ngoại tuyến |
+| **Hệ thống C (Dual-Layer + Tiền lọc lớp Vàng)** | Filterable HNSW trên 7 chỉ mục tải trọng (`domain_slugs`, `mode_canonical`, `is_free`, `registration_status`, `competition_key`, `canonical_url`, `domain`) kèm tự nới lỏng khi kết quả rỗng [15] | Đạt **7/7 chỉ mục tải trọng** (xử lý lỗi `HTTP 400` khi lọc); `100/100` mẫu có `source_key`, `83/100` có `canonical_url`; bộ nhớ đệm `RagResponseTTLCache` (`TTL = 300 s`); `11/11` bài kiểm thử đơn vị và API hỏi đáp đạt **`100%`** | Tạm dừng do chạm trần hạn ngạch tầng miễn phí khi chạy đồng loạt `60` lượt sinh + `240` tác vụ chấm điểm `Gemini`/`Groq`/`OpenRouter` (`429`); đã bổ sung cờ `--from-checkpoint` [16] |
+
+Mặc dù tiến trình chấm tự động toàn bộ `240` tác vụ đánh giá chéo trên cả ba hệ thống gặp giới hạn tần suất đồng thời của gói API miễn phí (`500` lượt/ngày trên Gemini và giới hạn tốc độ phút trên Groq, OpenRouter), các thành phần kỹ thuật cốt lõi của Hệ thống C đã được chứng minh hoàn chỉnh qua bộ kiểm thử hồi quy: chuỗi chuyển đổi dự phòng 3 nhà cung cấp kích hoạt chính xác khi nhận mã lỗi `429 RESOURCE_EXHAUSTED`, toàn bộ 7 chỉ mục tải trọng trên Qdrant Cloud vận hành không lỗi khi lọc đa điều kiện, và quy trình kiểm thử lũy đẳng đa mùa giải đã phát hiện, khắc phục triệt để lỗi ghi đè vector theo tên miền khi chuyển sang xóa theo `competition_key`. Việc lưu kết quả sinh vào tệp điểm dừng (`checkpoint`) cho phép chạy bổ sung phần chấm điểm `Ragas` định lượng ngay khi làm mới hạn mức mà không phải gọi lại 60 lượt sinh câu trả lời.
 
 ### 4.4. Kiểm thử hệ thống web, bảo mật và vận hành
 
 #### 4.4.1. Kết quả kiểm thử tự động các dịch vụ
 
-*(Đang chờ triển khai nội dung)*
+Toàn bộ phần mềm từ tầng thu thập, xử lý dữ liệu đến máy chủ dịch vụ lập trình và vệ sinh giao diện được bảo vệ bởi bộ **`163` kịch bản kiểm thử tự động `pytest`** phân bố trên 24 tệp kiểm thử. Bên cạnh việc vượt qua `100%` (163/163 kịch bản), nhóm nghiên cứu thực thi thêm kiểm thử chịu tải tranh chấp đồng thời ở tác vụ ghép đội (sử dụng `asyncio.gather` gọi đồng thời vào suất cuối cùng của đội với khóa mức hàng `SELECT ... FOR UPDATE`, thu được chính xác phản hồi `[200, 409]` bảo toàn nguyên tắc mỗi sinh viên chỉ thuộc một đội đã duyệt), đo độ trễ phản hồi ấm của đầu cuối tổng hợp đội thi gửi giảng viên và kiểm toán ma trận truy vết hai chiều RTM [7], [12], [17]. Các kết quả chi tiết được tổng hợp tại Bảng 4.10.
+
+###### Bảng 4.10: Tổng hợp kết quả thực thi 163 kịch bản kiểm thử tự động pytest và kiểm toán truy vết toàn hệ thống
+
+| Nhóm kiểm thử / Kiểm toán | Số tệp | Số kịch bản (`pytest`) | Thời gian / Kết quả đo đạc tiêu biểu | Trạng thái |
+| :--- | :---: | :---: | :--- | :---: |
+| 1. Lớp thu thập và lưu trữ Đồng (`discovery`, `bronze`) | `3` | `27` | `13/13` Discovery & Storage passed; `21/21` (`2,68 s`) kết hợp kiểm định bất biến `DQ-01` | Đạt (`100%`) |
+| 2. Lớp Bạc: Lược đồ, Hợp đồng và Khử trùng | `5` | `43` | `52/52` tích hợp `ER -> ODCS -> Gold`; kiểm chứng `12/12` quy tắc hợp đồng | Đạt (`100%`) |
+| 3. Lớp Vàng: Mô hình sao và Toàn vẹn kiểm toán | `2` | `16` | `8/8` (`13,61 s`) kiểm thử đột biến bắt lỗi `G/K/R/X` chèn vào Parquet | Đạt (`100%`) |
+| 4. Cổng dịch vụ Web, Hồ sơ, Ghép đội và Bảo mật API | `6` | `27` | Tranh chấp `asyncio.gather` trả đúng `[200, 409]`; `/teams/{id}/summary` `p50 = 661,7 ms` | Đạt (`100%`) |
+| 5. Giao diện Next.js 16, OpenAPI và Hạ tầng CloudOps | `5` | `25` | Sinh kiểu tĩnh `272,4 ms`; biên dịch `Next.js 16` trong `3,7 s`; `0` rò rỉ thuật ngữ nội bộ | Đạt (`100%`) |
+| 6. Hệ thống RAG, Run Manifest và Kiểm toán RTM | `3` | `25` | `6/6` E2E Lineage đạt SHA-256 `100%`; RTM bao phủ `293/293` cột (`0` mồ côi), `40/40` API, `11/11` trang trong `675,52 ms` | Đạt (`100%`) |
+| **Tổng cộng toàn kho mã nguồn** | **`24`** | **`163`** | **Trình kiểm tra tĩnh `ruff check`: `0` lỗi; `tsc --noEmit`: `0` lỗi** | **Đạt (`163/163`)** |
 
 #### 4.4.2. Đánh giá bảo mật, phân quyền và vận hành định kỳ
 
-*(Đang chờ triển khai nội dung)*
+Mặt bằng an toàn hệ thống được kiểm toán định kỳ bằng công cụ tự động `src/acdp/v2/security_audit.py` rà soát trực tiếp `105` tệp mã nguồn và thực hiện thăm dò giả lập ASGI không cần kết nối mạng ngoài. Ở chế độ tiền kiểm (`preflight`), toàn bộ 8 cổng `G1`–`G8` hoàn thành trong **`1.309,86 ms`** với trạng thái đạt tuyệt đối (`8/8 PASS`), trong khi ở chế độ siết chặt phát hành (`--strict-prod`) hệ thống chủ động phát hiện và chặn đứng cấu hình chưa đổi `ENVIRONMENT=production` hoặc còn thiếu danh sách `ADMIN_EMAILS`. Chi tiết số liệu đo thời gian và số phép kiểm của từng cổng bảo mật được trình bày tại Bảng 4.11.
+
+###### Bảng 4.11: Kết quả đo đạc thời gian và trạng thái tám cổng kiểm toán bảo mật tự động trên 105 tệp mã nguồn
+
+| Mã cổng | Hạng mục kiểm toán bảo mật | Số phép kiểm | Thời gian (`ms`) | Kết quả (`Preflight`) | Hành vi kiểm soát thực tế |
+| :---: | :--- | :---: | :---: | :---: | :--- |
+| `G1` | Cô lập khóa bí mật (`NEXT_PUBLIC_*` & `.env`) | `4 / 4` | `1.174,50` | `PASS` | Quét `105` tệp, chặn hoàn toàn chuỗi `AIza`/`gsk_` lộ ra client |
+| `G2` | Củng cố khóa ký `JWT` và cookie phiên | `3 / 3` | `14,73` | `PASS` | Từ chối chuỗi mặc định dev hoặc ngắn dưới `32` byte ở sản xuất |
+| `G3` | Xác thực người dùng bắt buộc cho RAG | `3 / 3` | `80,47` | `PASS` | Trả `401 Unauthorized` với mọi yêu cầu ẩn danh gọi `/rag/*` |
+| `G4` | Giới hạn tần suất đa tầng và trần token LLM | `3 / 3` | `3,87` | `PASS` | Khóa ngưỡng `5/phút`, `30/ngày`, `10 RPM`, trần `600` token; trả `429` |
+| `G5` | Ẩn `/docs`, `/redoc`, `/openapi.json` công khai | `2 / 2` | `16,62` | `PASS` | Trả `404` ngoài công khai; bảo vệ `/api/v1/admin/docs` bằng token Admin |
+| `G6` | Phân quyền quản trị viên (`RBAC` & Kill-Switch) | `4 / 4` | `12,14` | `PASS` | Phủ kiểm soát `6/6` tuyến `/api/v1/admin/*` và bảo vệ giao diện `/admin` |
+| `G7` | Kiểm soát `CORS`, `7` tiêu đề HTTP và che lỗi `500` | `3 / 3` | `6,58` | `PASS` | Chặn nguồn gốc `CORS_ORIGINS=*` và ẩn toàn bộ dấu vết ngăn xếp lỗi |
+| `G8` | Hàng rào chi phí `0` đồng và giới hạn container | `3 / 3` | `0,42` | `PASS` | Khóa R2 TLS, non-root `UID 1000`, trần bộ nhớ `256 MB` DuckDB |
+| **Tổng** | **Toàn bộ chuỗi 8 cổng OWASP 2025 (`10/10` pytest)** | **`25 / 25`** | **`1.309,86`** | **`EXIT 0 (8/8 PASS)`** | Kiểm thử đơn vị `test_security_audit_sec03.py` (`10 passed` in `10,29 s`) |
+
+Song song với khía cạnh bảo mật, độ tin cậy vận hành lâu dài được đánh giá qua hai bài đo thực nghiệm: kiểm chứng tính lũy đẳng khi chạy lại đường ống hai lượt liên tiếp (`run_manifest.py`) và kiểm tra sức khỏe tự động các dịch vụ đám mây miễn phí (`cloud_ops.py`). Số liệu thực đo tại Bảng 4.12 khẳng định đường ống xử lý đạt tính lũy đẳng tuyệt đối ở cả kho lớp Đồng, 15 tệp lớp Vàng lẫn bộ sưu tập vector Qdrant (mã băm SHA-256 trùng khớp `100%` giữa Lượt 1 và Lượt 2 sau khi che trường dấu thời gian chạy), chi phí băm chứng từ truy vết ở quy mô `500` cuộc thi chỉ mất `112,73 ms`, và luồng duy trì tự động trên GitHub Actions giữ kết nối ổn định với Supabase OLTP (`1.344,4 ms`), Qdrant Cloud (`618,5 ms`) cùng sao lưu `pg_dump` định kỳ lên R2 [13].
+
+###### Bảng 4.12: Kết quả đối soát tính lũy đẳng hai lượt chạy đầu-cuối liên tiếp và kiểm tra vận hành đám mây định kỳ
+
+| Hạng mục đối soát vận hành | Thông số đo Lượt 1 / Phiên bản kiểm tra | Thông số đo Lượt 2 / Kết quả đối chiếu | Kết luận tin cậy vận hành |
+| :--- | :---: | :---: | :--- |
+| Chạy E2E 6 bước trên tập `16 -> 12` | `2.611,77 ms` (`16` tệp lớp Đồng mới) | **`1.888,05 ms`** (`16/16 skipped_unchanged`) | Lượt 2 nhanh hơn `27,7%`, không ghi trùng đối tượng |
+| Ảnh chụp `15` tệp Parquet lớp Vàng | `SHA-256: 6facbac1db073d0b...` (`50/50 + 19/19`) | **`SHA-256: 6facbac1db073d0b...` (`Khớp 100%`)** | Đảm bảo không trôi dữ liệu phân tích khi tái lập |
+| Ảnh chụp `12` điểm vector trên Qdrant | `SHA-256: a387d913eff1abc5...` (`12` unique IDs) | **`SHA-256: a387d913eff1abc5...` (`0` orphan)** | Khắc phục hoàn toàn lỗi xóa nhầm đa mùa giải |
+| Mở rộng băm chứng từ `Run Manifest` (`500` bản ghi) | Run 1: `20.499,98 ms` | Run 2: `22.262,80 ms`; băm Gold: **`112,73 ms`** | Tạo tệp chứng từ `802,4 KB` chỉ tốn **`4,36 ms`** |
+| Giám sát sống và kiểm định đám mây (`cloud_ops`) | Supabase: `1.344,4 ms` (`5/5` bảng OK) | Qdrant: `618,5 ms`; R2 Gold DQ: `9.692,0 ms` | Workflow `02:15 UTC` hằng ngày + `pg_dump` Chủ nhật |
 
 ### 4.5. Kết luận Chương 4
 
-*(Đang chờ triển khai nội dung)*
+Chương 4 đã kiểm chứng toàn diện năng lực kỹ thuật và hiệu năng vận hành của nền tảng ACDP thông qua hệ thống 12 bảng đối sánh thực nghiệm dựa trên dữ liệu đám mây thật và các bộ chuẩn độc lập. Tại đường ống dữ liệu, tầng phát hiện ba lớp giữ ngân sách API dưới `2,0%/tháng`, lớp Đồng bảo toàn `100%` tính bất biến trên `34` đối tượng HTML (`17,33 MB`), lớp Bạc đạt Micro-F1 `0,905` ở nhóm trường trọng yếu cùng cổng hợp đồng ODCS dưới `105 ms`, và lớp Vàng giảm hơn `2.700` lần độ trễ nhờ bộ nhớ đệm `GoldMartsTTLCache` (`0,34 ms`, tỷ lệ trúng `98,27%`). Dù phần chấm điểm tự động Ragas cho lô 20 câu hỏi đang tạm dừng tại điểm checkpoint do giới hạn tần suất đồng thời của các mô hình miễn phí, toàn bộ hạ tầng lọc siêu dữ liệu Qdrant (`778` điểm vector, `7/7` chỉ mục tải trọng), 163 kịch bản kiểm thử `pytest`, 8 cổng kiểm toán bảo mật OWASP (`1.309,86 ms`) và tính lũy đẳng hai lượt chạy liên tiếp (`100%` khớp SHA-256) đã được xác minh hoàn tất. Chương 5 tiếp theo sẽ minh họa trực quan hệ thống thông qua các kịch bản sử dụng thực tế trên cổng thông tin web hoàn chỉnh.
+
+---
+
+## Chương 5: MINH HỌA HỆ THỐNG VÀ KỊCH BẢN SỬ DỤNG ỨNG DỤNG
+
+Chương 5 trình bày minh họa trực quan quy trình vận hành thực tế của cổng thông tin web thông qua bốn kịch bản thao tác tiêu biểu gắn liền với các nhóm người dùng mục tiêu tại Trường Đại học Công nghệ Kỹ thuật TP.HCM. Thay vì chỉ liệt kê chức năng rời rạc, các màn hình minh họa được sắp xếp theo đúng luồng nghiệp vụ khép kín trên dữ liệu cuộc thi thực tế đang phục vụ từ kho lưu trữ đám mây, đồng thời định vị rõ các tuyến đường dẫn cần chụp ảnh màn hình trong Bảng 5.1 để đối chiếu trực tiếp khi trình bày trước Hội đồng bảo vệ.
+
+###### Bảng 5.1: Danh mục các tuyến giao diện cần chụp ảnh màn hình và ánh xạ vào từng mục của Chương 5
+
+| Hình minh họa | Tuyến giao diện (`apps/web/app/`) | Mục đích và thao tác cần thực hiện trước khi chụp | Vị trí mục |
+| :---: | :--- | :--- | :---: |
+| `Hình 5.1` | `/` (Trang chủ) | Chụp phần đầu trang có thanh tìm kiếm nhanh, 5 nhãn gợi ý lọc và 4 thẻ KPI tổng quan | `5.1` |
+| `Hình 5.2` | `/competitions` | Bật bộ lọc `Đang mở đăng ký` + `Miễn phí` + lĩnh vực `AI & Data Science`, sắp xếp theo giải thưởng | `5.1` |
+| `Hình 5.3` | `/competitions/[key]` | Mở chi tiết cuộc thi mẫu (`Zalo AI Challenge 2026`) hiển thị đề bài, giải thưởng 1-nhiều và khung lập đội | `5.1` |
+| `Hình 5.4` | `/dashboard` | Chụp 4 thẻ KPI tổng hợp kèm 4 biểu đồ Recharts (ngành, học kỳ HK1/HK2/Hè, hình thức, ban tổ chức) | `5.1` |
+| `Hình 5.5` | `/login` và `/bookmarks` | Chụp trạng thái đăng nhập tài khoản sinh viên và danh sách các cuộc thi đã đánh dấu theo dõi hạn nộp | `5.2` |
+| `Hình 5.6` | `/copilot` | Chọn phạm vi `Zalo AI Challenge 2026`, nhập câu hỏi quy chế thi cá nhân để hiện câu trả lời có thẻ nguồn URL | `5.2` |
+| `Hình 5.7` | `/profile` | Chụp biểu mẫu lý lịch trích ngang (Khoa, Ngành, kỹ năng, vai trò) và khu vực tải tệp CV PDF | `5.3` |
+| `Hình 5.8` | `/teams` và `/teams/[teamId]` | Chụp màn hình tóm tắt đội thi một trang ở chế độ xem web hoặc xem trước bản in khổ giấy A4 | `5.3` |
+| `Hình 5.9` | `/admin` | Đăng nhập tài khoản quản trị viên, chụp khối giám sát sức khỏe kết nối, danh sách người dùng và làm mới cache | `5.4` |
+
+### 5.1. Kịch bản khám phá, lọc cuộc thi và theo dõi thống kê xu hướng
+
+Ở kịch bản tìm kiếm thông tin định hướng, sinh viên truy cập trang chủ tại đường dẫn `/` để quan sát tổng quan quy mô phong trào học thuật và nhập từ khóa tìm kiếm trực tiếp ngay từ khung đầu trang như vị trí minh họa tại Hình 5.1. Thanh tìm kiếm và năm nhãn gợi ý lọc nhanh (`Đang mở đăng ký`, `Miễn phí tham gia`, `AI & Data Science`, `Software, Web & Mobile`, `Security, IoT & Embedded`) cho phép chuyển tiếp ngay lập tức sang không gian tra cứu chuyên sâu kèm tham số lọc sẵn trên URL.
+
+```markdown
+[Chèn ảnh chụp màn hình Trang chủ (`/`) với thanh tìm kiếm nhanh, 5 gợi ý lọc và 4 thẻ KPI tổng hợp]
+```
+
+###### Hình 5.1: Giao diện trang chủ cổng thông tin khám phá cuộc thi học thuật
+
+Khi chuyển sang tuyến `/competitions`, sinh viên sử dụng thanh bộ lọc đa chiều kết hợp các tiêu chí trạng thái mở đăng ký, lệ phí miễn phí, nhóm lĩnh vực chuyên môn và thứ tự sắp xếp theo giá trị giải thưởng hoặc hạn chót đăng ký gần nhất như bố trí trong Hình 5.2. Mỗi thẻ kết quả hiển thị tên cuộc thi, đơn vị tổ chức, tổng quỹ giải quy đổi sang đồng Việt Nam, huy hiệu miễn phí, hình thức thi đấu và mốc thời gian còn lại.
+
+```markdown
+[Chèn ảnh chụp màn hình Cổng tra cứu (`/competitions`) đang bật bộ lọc lĩnh vực AI, miễn phí và sắp xếp giải thưởng]
+```
+
+###### Hình 5.2: Giao diện tra cứu và lọc đa tiêu chí danh sách cuộc thi
+
+Nhấp chọn vào một thẻ cuộc thi tiêu biểu (như `Zalo AI Challenge 2026`), hệ thống điều hướng tới tuyến chi tiết `/competitions/[key]` tải đồng thời dữ liệu mô tả đề bài, cơ cấu từng hạng giải thưởng, lịch trình các vòng thi, quy định sĩ số đội và liên kết trang quy chế gốc như minh họa trong Hình 5.3. Ngay trên trang này, sinh viên có thể bấm nút chuyển nhanh sang trợ lý hỏi đáp với ngữ cảnh cuộc thi được điền sẵn hoặc tương tác với khối tạo và gia nhập đội thi ở phía dưới trang.
+
+```markdown
+[Chèn ảnh chụp màn hình Chi tiết cuộc thi (`/competitions/[key]`) hiển thị giải thưởng, lịch trình và khung đội thi]
+```
+
+###### Hình 5.3: Giao diện chi tiết cuộc thi, cơ cấu giải thưởng và lịch trình các vòng thi
+
+Để nắm bắt xu hướng chung qua từng giai đoạn hoặc hỗ trợ giảng viên cố vấn lập kế hoạch định hướng đầu học kỳ, tuyến `/dashboard` tổng hợp trực tiếp các chỉ số lớp Vàng thành bốn thẻ số liệu cốt lõi và bốn biểu đồ tương tác Recharts như vị trí trình bày tại Hình 5.4. Biểu đồ phân bổ theo học kỳ `HK1`, `HK2` và `Hè` của Trường Đại học Công nghệ Kỹ thuật TP.HCM giúp người dùng nhận diện các tháng cao điểm tổ chức để sắp xếp thời gian ôn thi học kỳ hợp lý.
+
+```markdown
+[Chèn ảnh chụp màn hình Bảng thống kê (`/dashboard`) gồm 4 thẻ KPI và 4 biểu đồ Recharts]
+```
+
+###### Hình 5.4: Bảng điều khiển thống kê xu hướng giải thưởng, mùa vụ học kỳ và đơn vị tổ chức
+
+### 5.2. Kịch bản tra cứu thể lệ có trích dẫn nguồn bằng trợ lý ảo
+
+Để sử dụng các chức năng cá nhân hóa và bảo vệ hạn mức tài nguyên trí tuệ nhân tạo trước lưu lượng truy cập ẩn danh, sinh viên thực hiện đăng nhập tại tuyến `/login` sử dụng cookie xác thực bảo mật, sau đó có thể lưu danh sách cuộc thi đang quan tâm vào không gian cá nhân `/bookmarks` như minh họa trong Hình 5.5. Toàn bộ danh sách đánh dấu được liên kết chặt theo khóa thực thể `competition_key` nhằm bảo toàn trạng thái theo dõi xuyên suốt các đợt cập nhật dữ liệu mới.
+
+```markdown
+[Chèn ảnh chụp màn hình Đăng nhập (`/login`) hoặc Danh sách đánh dấu quan tâm (`/bookmarks`)]
+```
+
+###### Hình 5.5: Giao diện xác thực tài khoản và danh sách cuộc thi đã lưu theo dõi hạn nộp
+
+Sau khi xác thực, sinh viên truy cập tuyến `/copilot` (hoặc đi qua liên kết sâu `/copilot?domain=...&q=...` từ trang chi tiết cuộc thi) để đặt câu hỏi tự nhiên về điều kiện dự thi, quy tắc ghép nhóm liên trường hay cơ cấu giải thưởng như trình bày tại Hình 5.6. Hệ thống trả về câu trả lời ngắn gọn kèm thẻ liên kết dẫn trực tiếp tới trang gốc của Ban tổ chức và lưu toàn bộ lịch sử phiên hội thoại vào cơ sở dữ liệu giao dịch.
+
+```markdown
+[Chèn ảnh chụp màn hình Trợ lý hỏi đáp (`/copilot`) hiển thị phạm vi cuộc thi, câu trả lời và thẻ trích dẫn URL gốc]
+```
+
+###### Hình 5.6: Giao diện trợ lý hỏi đáp thể lệ kèm thẻ trích dẫn liên kết nguồn chính thức
+
+### 5.3. Kịch bản quản lý hồ sơ năng lực, ghép đội và xuất bản in cho giảng viên
+
+Đối với sinh viên có nhu cầu tìm đồng đội dự thi, bước khởi đầu diễn ra tại tuyến `/profile` dưới dạng lý lịch trích ngang trực tuyến như minh họa tại Hình 5.7. Người dùng khai báo Khoa, Ngành học, Khóa đào tạo, các kỹ năng kỹ thuật, vai trò thi đấu mong muốn, bật trạng thái sẵn sàng ghép đội và đính kèm tệp hồ sơ cá nhân định dạng PDF (được kiểm tra chữ ký tệp và lưu trữ tách biệt trên kho đối tượng đám mây).
+
+```markdown
+[Chèn ảnh chụp màn hình Hồ sơ năng lực (`/profile`) hiển thị thông tin học vụ, nhãn kỹ năng và khu vực tải CV PDF]
+```
+
+###### Hình 5.7: Giao diện quản lý hồ sơ năng lực cá nhân và đính kèm tệp lý lịch PDF
+
+Sau khi hoàn thiện hồ sơ, trưởng nhóm tạo đội thi mới ngay trong trang chi tiết cuộc thi (được backend kiểm tra trần sĩ số tối đa lấy từ lớp Vàng và khóa đồng thời cấp hàng PostgreSQL khi duyệt đơn gia nhập), đồng thời theo dõi danh sách đội đang tham gia hoặc chờ duyệt tại tuyến `/teams`. Khi cần báo cáo hoặc xin ý kiến cố vấn học thuật, sinh viên mở tuyến `/teams/[teamId]` để kích hoạt chức năng xem trước hoặc xuất bản in khổ giấy A4 gom gọn thông tin đội thi, hồ sơ thành viên và thể lệ gốc trên một trang duy nhất như vị trí minh họa trong Hình 5.8.
+
+```markdown
+[Chèn ảnh chụp màn hình Quản lý đội (`/teams`) và Trang tóm tắt gửi giảng viên (`/teams/[teamId]` chế độ in A4)]
+```
+
+###### Hình 5.8: Giao diện quản lý đội thi và bản tóm tắt một trang chuẩn in gửi giảng viên hướng dẫn
+
+### 5.4. Kịch bản quản trị phân quyền và giám sát vận hành hệ thống
+
+Nhằm phục vụ công tác vận hành định kỳ và kiểm soát an toàn dịch vụ khi công khai, tài khoản có vai trò quản trị viên được phân quyền truy cập tuyến `/admin` để thực hiện tác vụ điều hành tập trung như trình bày tại Hình 5.9. Trên bảng điều khiển quản trị, người vận hành theo dõi trạng thái hoạt động trực tiếp của ba cụm cơ sở dữ liệu (`PostgreSQL 18`, `DuckDB`, `Qdrant`), quan sát nhật ký chặn giới hạn tần suất, tìm kiếm và khóa/mở tài khoản người dùng, làm mới bộ nhớ đệm dữ liệu lớp Vàng sau mỗi lần chạy đường ống mới, đồng thời mở giao diện đặc tả API nội bộ vốn đã bị ẩn khỏi người dùng công khai.
+
+```markdown
+[Chèn ảnh chụp màn hình Bảng quản trị (`/admin`) hiển thị chỉ số vận hành, quản lý người dùng và làm mới bộ nhớ đệm]
+```
+
+###### Hình 5.9: Giao diện bảng điều khiển quản trị phân quyền và giám sát vận hành hệ thống
+
+### 5.5. Kết luận Chương 5
+
+Chương 5 đã trình bày đầy đủ bốn kịch bản vận hành trên cổng thông tin web của nền tảng ACDP thông qua 11 tuyến giao diện `Next.js 16` kết nối đồng bộ với máy chủ `FastAPI` và kho dữ liệu phân tầng trên đám mây, kèm danh mục 9 khung minh họa tại Bảng 5.1. Các kịch bản từ tìm kiếm nhanh, lọc đa tiêu chí, theo dõi biểu đồ học kỳ HCM-UTE, hỏi đáp thể lệ có trích dẫn nguồn cho tới hoàn thiện hồ sơ năng lực, lập đội thi và xuất bản tóm tắt gửi giảng viên hướng dẫn đã chứng minh khả năng ứng dụng thực tế và tính nhất quán giữa dữ liệu xử lý ở tầng nền với nhu cầu sử dụng của từng nhóm đối tượng. Phần 3 tiếp theo sẽ tổng kết toàn bộ kết quả đạt được, đánh giá các hạn chế còn tồn tại và đề xuất hướng phát triển cho giai đoạn Khóa luận tốt nghiệp.
 
 ---
 
@@ -1403,15 +1655,29 @@ Chương 3 đã chuyển hóa toàn bộ thiết kế kiến trúc tại Chươn
 
 ### Tổng kết kết quả đạt được
 
-*(Đang chờ triển khai nội dung)*
+Trong khuôn khổ học phần Tiểu luận chuyên ngành Kỹ thuật Dữ liệu, nhóm nghiên cứu đã hoàn thành trọn vẹn việc thiết kế, triển khai mã nguồn, kiểm thử tự động và đóng gói vận hành nền tảng khám phá cuộc thi học thuật ACDP theo đúng năm mục tiêu đề ra ở Phần Mở đầu. Kết quả cụ thể đạt được trên bốn phương diện chính bao gồm:
+
+1. **Kiến trúc kho dữ liệu phân tầng hoàn toàn trên đám mây miễn phí (`$0/tháng`)**: Hệ thống hiện thực hóa thành công luồng dữ liệu từ phát hiện nguồn ba tầng, lưu trữ bất biến HTML lớp Đồng trên Cloudflare R2 (`34` tệp HTML nguyên vẹn SHA-256), trích xuất lai chuẩn hóa 65 cột lớp Bạc qua Pydantic v2 và hợp đồng ODCS v3.2.0 (`19` quy tắc chặn ngắt mạch), đến mô hình chiều Kimball 15 thực thể ở lớp Vàng (`50/50` kiểm định toàn vẹn, sai số bảo toàn tài chính `0,00 VND` trên bảng sự kiện). Lớp bộ nhớ đệm `GoldMartsTTLCache` giúp giảm độ trễ đọc từ `1,5` giây qua đường truyền đối tượng xuống còn `0,34 ms` với tỷ lệ trúng `98,27%`.
+2. **Hệ thống hỏi đáp thể lệ có kiểm chứng nguồn gốc**: Đường ống ngữ nghĩa kết hợp phân đoạn ngữ nghĩa `PercentileSemanticChunker`, vector đa ngữ `@cf/baai/bge-m3` (`1.024` chiều) trên cụm `Qdrant Cloud` (`778` điểm vector, `7/7` chỉ mục tải trọng) cùng bộ tiền lọc siêu dữ liệu lớp Vàng và chuỗi chuyển đổi dự phòng 3 mô hình ngôn ngữ miễn phí, bảo đảm câu trả lời bám sát văn bản quy chế và trích dẫn tường minh liên kết chính thức.
+3. **Cổng thông tin web tách tải giao dịch và phân tích**: Cổng web `Next.js 16` kết nối với 9 bộ định tuyến `FastAPI` qua hợp đồng kiểu tĩnh OpenAPI, tách biệt hoàn toàn tải giao dịch 8 bảng `PostgreSQL 18` (đăng nhập `Argon2id`/`JWT`, lưu đánh dấu cuộc thi, lý lịch trích ngang kèm CV PDF trên R2, ghép đội chống tranh chấp mức hàng `SELECT ... FOR UPDATE` và xuất bản tóm tắt gửi giảng viên khổ A4) khỏi kho phân tích `DuckDB`.
+4. **Kỷ luật chất lượng phần mềm và an toàn vận hành**: Toàn bộ nền tảng được bao phủ bởi `163` kịch bản kiểm thử tự động `pytest` đạt `100%` trên 24 tệp, kiểm toán truy vết hai chiều RTM không bỏ sót cột dữ liệu nào (`293/293` cột, `0` cột mồ côi), chứng từ truy vết ngược `Run Manifest` đạt tính lũy đẳng tuyệt đối qua hai lượt chạy liên tiếp, `8/8` cổng bảo mật chuẩn OWASP 2025 và quy trình tự động giữ sống kết hợp sao lưu cơ sở dữ liệu hằng tuần trên GitHub Actions.
 
 ### Hạn chế của hệ thống
 
-*(Đang chờ triển khai nội dung)*
+Bên cạnh các kết quả đã kiểm chứng, quá trình thực nghiệm trong giới hạn thời gian và nguồn lực của Tiểu luận chuyên ngành vẫn còn bốn hạn chế kỹ thuật cần nhìn nhận thẳng thắn:
+
+1. **Quy mô thu thập và tính tự động hóa lịch biểu**: Dữ liệu thực tế hiện tại mới tập trung ở bộ hạt giống chọn lọc (`24` cuộc thi chuẩn hóa sau phân giải thực thể từ `34` trang lớp Đồng) chạy theo yêu cầu thủ công qua luồng Prefect, chưa mở rộng cào tự động hàng trăm cuộc thi đa dạng nguồn mở theo chu kỳ hàng ngày.
+2. **Rào cản hạn ngạch khi chấm điểm Ragas lô lớn và ngưỡng cắt văn bản dài**: Tiến trình chạy đồng thời 240 lượt chấm điểm đánh giá Ragas trên bộ 20 câu hỏi bị tạm dừng giữa chừng do chạm giới hạn yêu cầu ngày của gói API miễn phí (`Gemini`/`Groq`/`OpenRouter`). Đồng thời, tại một số trang tổng hợp tin dài (`ybox.vn` chứa hơn `40 KB` danh sách việc làm trước bài chính), ngưỡng cắt `16 KB` trước đây khiến mô hình ngôn ngữ bỏ sót trường chi tiết ở cuối trang.
+3. **Thiếu theo dõi biến động lịch sử ở lớp Vàng và cảnh báo chủ động**: Lớp Vàng hiện dùng cơ chế ghi đè trạng thái mới nhất (SCD Type 1), chưa lưu vết lịch sử thay đổi hạn chót hay gia hạn đăng ký (SCD Type 2) để phát thông báo thư điện tử tự động cho sinh viên đã lưu cuộc thi.
+4. **Chưa thực hiện khảo sát định lượng trên cộng đồng người dùng rộng**: Do giai đoạn này tập trung hoàn thiện lõi dữ liệu, tính đúng đắn nghiệp vụ mới được thẩm định qua chân dung người dùng, đối chuẩn nền tảng và tham vấn Giảng viên hướng dẫn mà chưa triển khai lấy mẫu điểm khả dụng hệ thống trên tập đông đảo sinh viên câu lạc bộ.
 
 ### Hướng phát triển trong Khóa luận tốt nghiệp
 
-*(Đang chờ triển khai nội dung)*
+Từ nền tảng mã nguồn và những giới hạn đã xác định ở trên, định hướng nâng cấp cho giai đoạn Khóa luận tốt nghiệp được hoạch định theo ba trụ cột trọng tâm:
+
+1. **Mở rộng quy mô dữ liệu (`100`–`500` cuộc thi) và kiến trúc Kho hồ mở**: Nâng cấp đường ống thu thập tự động định kỳ qua GitHub Actions kết hợp làm sạch phần khung phụ trước khi trích xuất để xử lý dứt điểm bài đăng dài từ cổng tổng hợp; chuyển dịch lớp Bạc và lớp Vàng sang định dạng bảng mở hỗ trợ lịch sử biến đổi chậm kiểu 2 (`SCD Type 2`), chuyển hẳn khâu khử trùng quy mô lớn sang `DuckDB SQL` (vốn đã chứng minh nhanh hơn `5,9` lần ở mốc `500` bản ghi) và tích hợp dịch vụ gửi thư điện tử nhắc hạn nộp hồ sơ tự động.
+2. **Hoàn thiện định tuyến trí tuệ nhân tạo nhận biết hạn mức và tư vấn cá nhân hóa**: Triển khai cổng điều phối đa nhà cung cấp mô hình miễn phí kèm bộ nhớ đệm ngữ nghĩa nhằm hoàn tất bảng điểm Ragas trên tập mở rộng; đồng thời kết nối trực tiếp hồ sơ kỹ năng `skills_json` trong bảng người dùng với trợ lý hỏi đáp để gợi ý cuộc thi và đề xuất ghép đội phù hợp năng lực từng sinh viên.
+3. **Chuẩn hóa giao diện sản xuất và triển khai thực tế tại Khoa Công nghệ Thông tin**: Hoàn thiện hệ thống thiết kế giao diện đáp ứng chuẩn tiếp cận WCAG 2.2 mức AA tối ưu cho thiết bị di động, bổ sung xác thực chống lạm dụng cổng hỏi đáp công khai bằng Cloudflare Turnstile, và triển khai thí điểm cho các câu lạc bộ học thuật thuộc Trường Đại học Công nghệ Kỹ thuật TP.HCM nhằm thu thập phản hồi thực tế qua bộ tiêu chuẩn đánh giá khả dụng hệ thống (`SUS`).
 
 ---
 
