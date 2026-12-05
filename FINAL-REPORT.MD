@@ -308,15 +308,58 @@ Chương 1 đã hệ thống hóa cơ sở lý thuyết và kiến trúc vận h
 
 #### 2.1.1. Chân dung người dùng và kịch bản sử dụng
 
-*(Đang chờ triển khai nội dung)*
+Để bảo đảm kiến trúc hệ thống xuất phát từ bài toán thực tiễn tại Trường Đại học Công nghệ Kỹ thuật TP.HCM thay vì giả định chủ quan, nhóm nghiên cứu chuẩn hóa bốn nhóm tác nhân sử dụng chính dựa trên tài liệu đặc tả chân dung người dùng và tham vấn chuyên môn của Giảng viên hướng dẫn. Trong bối cảnh giai đoạn TLCN tập trung hoàn thiện lõi dữ liệu và giao diện trình diễn, quá trình khảo sát diện rộng tại các câu lạc bộ sinh viên được phân tách sang giai đoạn KLTN, còn giai đoạn hiện tại đối chiếu trực tiếp quy trình nghiệp vụ của từng nhóm tác nhân với cấu trúc dữ liệu mục tiêu.
+
+Nhóm tác nhân thứ nhất là sinh viên tìm kiếm cơ hội thi đấu (`P1`), đại diện là sinh viên năm hai và năm ba các ngành KTDL và CNTT. Mục tiêu trọng tâm của nhóm này là lọc nhanh các cuộc thi công nghệ miễn phí đang mở đăng ký, nắm rõ cơ cấu giải thưởng phân cấp cùng mốc thời gian từng vòng thi, đặt câu hỏi về quy chế dự thi kèm đường dẫn xác thực và lưu trữ các giải đấu quan tâm. Khó khăn lớn nhất đối với nhóm `P1` nằm ở việc tin tuyển sinh trôi nhanh trên mạng xã hội, lẫn bài đăng đã hết hạn hoặc đường dẫn trung gian thiếu thể lệ gốc.
+
+Nhóm tác nhân thứ hai là trưởng nhóm sinh viên thành lập đội dự thi (`P2`), thường là sinh viên năm ba và năm tư tham gia các giải Hackathon, Datathon hoặc NCKH. Tác nhân này cần đối chiếu quy mô đội tối thiểu và tối đa, điều kiện bậc học và kỹ năng yêu cầu của cuộc thi, xây dựng hồ sơ năng lực Mini-CV kèm tệp PDF đính kèm, tạo đội thi và xét duyệt thành viên có kỹ năng bổ trợ, sau đó tổng hợp bản thông tin một trang phục vụ báo cáo chuyên môn.
+
+Nhóm tác nhân thứ ba là giảng viên hướng dẫn và lãnh đạo Khoa CNTT (`P3`). Khi sinh viên xin xác nhận hoặc bảo trợ chuyên môn, giảng viên cần một phiếu tóm tắt cô đọng hiển thị đầy đủ tên cuộc thi, liên kết thể lệ chính thức, hạn đăng ký theo đội và thành phần nhân sự trong khoảng 30 giây mà không bị thu thập hay công khai thông tin liên hệ cá nhân trái quy chế. Ở góc độ quản lý Khoa, nhóm tác nhân này còn theo dõi phân bố cuộc thi theo ba học kỳ `HK1`, `HK2`, `Hè` nhằm tránh trùng lặp lịch thi học kỳ và nắm bắt mức độ tham gia của doanh nghiệp tài trợ. Nhóm tác nhân thứ tư là quản trị viên hệ thống (`P4`) phụ trách quản lý tài khoản theo cơ chế RBAC, kiểm tra trạng thái sức khỏe dịch vụ và kích hoạt làm mới bộ nhớ đệm khi đường ống cập nhật dữ liệu mới. Chi tiết nhu cầu và luồng thao tác của bốn nhóm tác nhân được tổng hợp tại Bảng 2.1.
+
+###### Bảng 2.1: Tổng hợp chân dung người dùng, nút thắt nghiệp vụ và phân hệ phục vụ trong ACDP
+
+| Mã | Vai trò người dùng | Mục tiêu cốt lõi | Nút thắt thực tế cần giải quyết | Phân hệ và trường dữ liệu đáp ứng |
+| :---: | :--- | :--- | :--- | :--- |
+| `P1` | Sinh viên tìm thi | Lọc cuộc thi CNTT/AI miễn phí đang mở, xem giải thưởng và hỏi thể lệ có trích dẫn nguồn. | Tin phân tán trên nhiều cổng, lẫn bài hết hạn, văn bản thể lệ dài khó tra cứu. | Explorer (`/competitions`), chi tiết cuộc thi, Copilot RAG, danh mục lưu (`/bookmarks`). |
+| `P2` | Trưởng nhóm ghép đội | Kiểm tra sĩ số đội, tạo hồ sơ Mini-CV, lập nhóm và tổng hợp hồ sơ gửi giảng viên. | Tuyển đồng đội thủ công rời rạc, thiếu cảnh báo hạn nộp theo đội và cờ cần cố vấn. | Hồ sơ năng lực (`/profile` + R2 PDF), quản lý đội (`/teams`), trang tóm tắt (`/teams/[teamId]`). |
+| `P3` | Giảng viên và Khoa | Thẩm định tính hợp lệ cuộc thi trong 30 giây, theo dõi mùa vụ học kỳ và đơn vị tổ chức. | Thiếu thời gian rà soát tài liệu dài, cần bảo vệ riêng tư liên hệ cá nhân, thiếu số liệu `HK1`/`HK2`/`Hè`. | Phiếu tóm tắt 1 trang (`One-Pager`), bảng điều khiển (`/dashboard`), kho SQL MotherDuck. |
+| `P4` | Quản trị viên hệ thống | Quản trị phân quyền người dùng, giám sát độ tươi dữ liệu và kiểm soát bộ nhớ đệm API. | Khó phát hiện suy giảm chất lượng dữ liệu hoặc dịch vụ miễn phí bị tạm ngủ ngoài ý muốn. | Cổng quản trị (`/admin`), nhật ký kiểm toán chất lượng và quy trình giám sát định kỳ. |
 
 #### 2.1.2. Đối sánh các nền tảng hiện có
 
-*(Đang chờ triển khai nội dung)*
+Nhằm bảo đảm tập thuộc tính dữ liệu thu thập của ACDP không thiếu hụt các bộ lọc thiết yếu đồng thời khẳng định giá trị khác biệt, nhóm nghiên cứu đối chiếu 26 trường dữ liệu thuộc 8 nhóm chức năng giữa ba nền tảng thực tế gồm Devpost (chuyên Hackathon quốc tế), Unstop (cuộc thi sinh viên khu vực) và YBox.vn (cổng tin cơ hội học thuật tại Việt Nam). Việc đối sánh giúp kiểm chứng mức độ bao phủ của mô hình dữ liệu trước khi đóng băng lược đồ các tầng.
+
+Kết quả đối chiếu chi tiết tại Bảng 2.2 cho thấy ACDP bao phủ 22 trên 23 trường hỗ trợ của Devpost (đạt tỷ lệ 95,7%), 22 trên 23 trường của Unstop (95,7%) và 15 trên 16 trường của YBox.vn (93,8%). Hạng mục duy nhất tạm hoãn là tín hiệu lượt quan tâm cộng đồng thực tế do phụ thuộc giai đoạn triển khai diện rộng tới các câu lạc bộ sinh viên trong KLTN. Đổi lại, ACDP bổ sung bốn năng lực chuyên biệt mà ba nền tảng tham chiếu chưa đáp ứng đầy đủ, gồm truy vết nguồn gốc dữ liệu đầu cuối, chuẩn hóa liên kết trang chủ chính thức kèm cờ yêu cầu cố vấn phục vụ thẩm định nhanh, phân tích mùa vụ theo lịch học kỳ của HCM-UTE và hỏi đáp ngữ nghĩa thể lệ có trích dẫn URL nguồn.
+
+###### Bảng 2.2: Đối sánh năng lực và độ phủ trường dữ liệu giữa Devpost, Unstop, YBox.vn và ACDP
+
+| Nhóm chức năng | Số trường đối chuẩn | Devpost | Unstop | YBox.vn | Điểm khác biệt hóa của ACDP |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| Định danh và mô tả cuộc thi | 4 | Hỗ trợ 4/4 | Hỗ trợ 3/4 | Hỗ trợ 3/4 | Phân giải thực thể đa nguồn kèm chuỗi URL gộp và tách vai đơn vị tổ chức, tài trợ. |
+| Truy vết nguồn gốc dữ liệu | 1 | Chưa hỗ trợ | Chưa hỗ trợ | Chưa hỗ trợ | Lưu vết đầy đủ `source_url`, `bronze_key`, `extracted_at` và mã băm đối chiếu. |
+| Lĩnh vực và kỹ năng công nghệ | 2 | Hỗ trợ 2/2 | Hỗ trợ 2/2 | Hỗ trợ 1/2 | Ánh xạ về 5 nhóm lĩnh vực CNTT chuẩn hóa với trọng số phân bổ `1/n` chống lặp số liệu. |
+| Tiến độ vòng thi và mùa vụ | 5 | Hỗ trợ 5/5 | Hỗ trợ 4/5 | Hỗ trợ 2/5 | Bổ sung lịch học kỳ `HK1`, `HK2`, `Hè` của HCM-UTE và bảng sự kiện chi tiết từng vòng thi. |
+| Đội hình thi và hồ sơ cá nhân | 3 | Hỗ trợ 3/3 | Hỗ trợ 3/3 | Hỗ trợ 1/3 | Kết nối trực tiếp Mini-CV PDF trên R2 với ràng buộc sĩ số đội và cảnh báo `requires_advisor`. |
+| Giải thưởng, học bổng và lệ phí | 5 | Hỗ trợ 5/5 | Hỗ trợ 5/5 | Hỗ trợ 4/5 | Chuẩn hóa đa ngoại tệ sang VNĐ và tách riêng từng hạng giải để đối soát tổng quỹ giải. |
+| Thể lệ gốc và trợ lý hỏi đáp | 3 | Hỗ trợ 1/3 | Hỗ trợ 1/3 | Không hỗ trợ | Dual-Layer RAG kết hợp BGE-M3 và Qdrant bắt buộc trích dẫn URL chính thức. |
+| Tín hiệu cộng đồng và khác | 3 | Hỗ trợ 3/3 | Hỗ trợ 3/3 | Hỗ trợ 2/3 | Giữ quyền truy cập mở, hoãn chỉ số đánh giá cộng đồng sang giai đoạn thử nghiệm CLB ở KLTN. |
 
 #### 2.1.3. Yêu cầu chức năng và phi chức năng
 
-*(Đang chờ triển khai nội dung)*
+Từ bốn chân dung người dùng và ma trận đối chuẩn nền tảng, bài toán được cụ thể hóa thành 24 câu hỏi nghiệp vụ ưu tiên (`BQ-01` đến `BQ-24`) ánh xạ hai chiều qua 26 kịch bản người dùng (`US-01` đến `US-26`), 30 điểm cuối API của FastAPI và toàn bộ 266 cột dữ liệu nền qua ma trận truy vết yêu cầu hai chiều (RTM). Nhờ cơ chế kiểm toán mã nguồn tự động, mọi câu hỏi nghiệp vụ của sinh viên, trưởng nhóm và giảng viên đều truy xuất được đích danh tới bảng dữ liệu phục vụ ở tầng Vàng hoặc cơ sở dữ liệu giao dịch mà không tồn tại cột dư thừa thiếu căn cứ.
+
+Bên cạnh yêu cầu chức năng hiển thị danh mục, quản lý hồ sơ, lập đội và hỏi đáp thể lệ, hệ thống đặt ra năm nhóm yêu cầu phi chức năng khắt khe nhằm bảo đảm tính khả thi khi vận hành trên hạ tầng miễn phí như trình bày ở Bảng 2.3. Các ràng buộc này chi phối trực tiếp thiết kế bộ nhớ đệm, cơ chế lũy đẳng, chuẩn hợp đồng dữ liệu và quy trình kiểm soát an toàn thông tin trong toàn bộ các lớp kiến trúc phía sau.
+
+###### Bảng 2.3: Tổng hợp yêu cầu chức năng trọng tâm và chỉ tiêu phi chức năng của hệ thống
+
+| Nhóm yêu cầu | Mã đại diện / Phạm vi | Mô tả đặc tả kỹ thuật và ngưỡng nghiệm thu | Tầng kiến trúc chịu trách nhiệm |
+| :--- | :--- | :--- | :--- |
+| Khám phá và tra cứu cuộc thi | `US-01` đến `US-10` | Lọc theo 5 lĩnh vực, hình thức thi, lệ phí, hạn nộp; xem giải thưởng 1:N, lịch vòng thi và lưu cuộc thi cá nhân. | Gold Marts (`mart_competition_explorer`), PostgreSQL (`saved_competitions`), Next.js. |
+| Hồ sơ năng lực và ghép đội | `US-11` đến `US-17` | Tạo Mini-CV, tải CV PDF lên R2, mở nhóm tuyển thành viên, giới hạn mỗi sinh viên chỉ duyệt tối đa 1 đội mỗi cuộc thi và in phiếu 1 trang gửi giảng viên. | PostgreSQL (`user_profiles`, `competition_teams`, `team_memberships`), R2, FastAPI. |
+| Thống kê quản trị Khoa | `US-18` đến `US-24` | Tổng hợp KPI hệ thống, phân bổ quỹ giải không trùng lặp qua bảng cầu nối `1/n` và phân tích mùa vụ `HK1`/`HK2`/`Hè`. | Gold Star Schema (`dim_*`, `fact_*`, `bridge_*`), Dashboard Web, MotherDuck. |
+| Trợ lý hỏi đáp có trích dẫn | `US-08`, `US-14` | Truy hồi đoạn thể lệ đúng cuộc thi qua bộ lọc siêu dữ liệu, trả lời kèm `(Nguồn: <URL>)` và lưu lịch sử phiên hỏi đáp. | Dual-Layer RAG (`BGE-M3`, `Qdrant`), chuỗi LLM dự phòng, PostgreSQL. |
+| Vận hành miễn phí và hiệu năng | Chi phí và độ trễ | Chi phí đám mây đạt `0 USD/tháng`, giữ thẻ ngân hàng ở mức không rủi ro trả sau; độ trễ truy vấn bộ nhớ đệm `< 20 ms`, RAM DuckDB giới hạn `256 MB`. | Hạ tầng Cloud Free-Tier, In-Memory TTL Cache, cấu hình Low-Footprint Docker. |
+| Toàn vẹn dữ liệu và bảo mật | Chất lượng và an toàn | Hợp đồng dữ liệu ODCS chặn dữ liệu lỗi ở tầng Bạc, tái chạy lũy đẳng không sinh bản ghi trùng, xác thực JWT/RBAC và đạt chuẩn kiểm toán OWASP. | ODCS Quality Gate, Entity Resolution, Run Manifest Lineage, OWASP Middleware. |
 
 ### 2.2. Kiến trúc tổng thể hệ thống
 
@@ -344,167 +387,963 @@ Phía dưới khung kiến trúc chính trong Hình 2.1, dải bảo chứng ch�
 
 #### 2.2.2. Kiến trúc triển khai trên hạ tầng đám mây
 
-*(Đang chờ triển khai nội dung)*
+Trong giai đoạn đầu xây dựng nguyên mẫu, hệ thống từng thử nghiệm mô hình lai kết hợp lưu trữ đám mây với các dịch vụ cơ sở dữ liệu chạy cục bộ qua Docker trên máy trạm cá nhân. Mô hình lai bộc lộ ba hạn chế rõ rệt gồm lệch trạng thái dữ liệu giao dịch giữa hai thành viên phát triển, phụ thuộc vào phần cứng máy cá nhân khi trình diễn trước Hội đồng và thiếu địa chỉ truy cập công khai thường trực để Giảng viên kiểm tra. Từ yêu cầu thực tế đó, kiến trúc triển khai chính thức chuyển đồng bộ toàn bộ tầng tính toán và dữ liệu lên hạ tầng đám mây hoàn toàn miễn phí (`0 USD/tháng`) theo mô hình phân tầng như thể hiện tại Hình 2.2.
+
+![Kiến trúc triển khai đồng bộ 100 phần trăm trên hạ tầng đám mây miễn phí](report-diagrams/ch2_cloud_deployment.png)
+
+###### Hình 2.2: Kiến trúc triển khai đồng bộ toàn bộ dịch vụ ACDP trên hạ tầng đám mây miễn phí
+
+Quan sát dòng chảy từ trái sang phải trên Hình 2.2, toàn bộ yêu cầu từ bốn nhóm người dùng (`End Users`) đi qua lớp biên phân phối giao diện `Vercel Hobby` vận hành ứng dụng `Next.js 16` ở bước 1 và gọi giao diện lập trình hướng tài nguyên bảo mật bằng JWT/RBAC sang cụm máy chủ `FastAPI` đóng gói theo cấu hình tiết kiệm tài nguyên trên `Hugging Face Spaces Docker` (hoặc đích dự phòng `Koyeb` / `Render`) ở bước 2. Bên trong cụm máy chủ FastAPI, hai cơ chế tối ưu tài nguyên gồm lớp bộ nhớ đệm `In-Memory TTL Cache` lưu giữ kết quả từ 5 đến 15 phút giúp giảm hơn 95% số lượt đọc mạng và giới hạn bộ nhớ `DuckDB httpfs` ở mức tối đa `256 MB` RAM cùng 2 luồng xử lý. Từ cổng trung tâm này, lưu lượng được định tuyến đến bốn nhóm dịch vụ đám mây miễn phí theo các bước 3 đến 6 gồm `Cloudflare R2` lưu trữ trọn bộ Lakehouse cùng tệp CV PDF và bản sao lưu, `Supabase Free` vận hành PostgreSQL 18 lưu 8 bảng giao dịch OLTP, `Qdrant Cloud Free` lưu chỉ mục vector `BGE-M3`, cùng cụm `Workers AI` và chuỗi LLM dự phòng (`Gemini 3.5 Flash-Lite`, `Groq`, `OpenRouter`). Ở phía bên phải, bước 7 minh họa khả năng kết nối SQL trực tiếp từ kho R2 lên `MotherDuck Lite Free` trên đám mây hoặc bật `Metabase` cục bộ khi cần trực quan hóa ngoại tuyến.
+
+Để bảo vệ tài khoản sinh viên trước rủi ro phát sinh chi phí ngoài ý muốn, thiết kế hạ tầng tuân thủ nguyên tắc an toàn thẻ quốc tế 0 đồng (`0-Balance Card Guardrail`): hệ thống chỉ chọn các dịch vụ không yêu cầu thẻ tín dụng hoặc áp dụng ngắt cứng miễn phí, chủ động loại bỏ hoàn toàn Google Cloud Run (bắt buộc gắn tài khoản thanh toán không tự ngắt) và Oracle Cloud trả theo mức sử dụng (thực hiện giữ cọc tạm thời định kỳ). Song song đó, hệ thống `GitHub Actions` ở dải trên thực hiện kiểm tra trạng thái định kỳ hằng ngày để ngăn cơ chế ngủ đông của các gói miễn phí (HF Spaces ngủ sau 48 giờ, Supabase tạm dừng sau 7 ngày, Qdrant tạm ngưng sau 7 ngày) và chạy sao lưu tuần tự về R2. Bảng 2.4 tổng hợp đầy đủ hạn mức và phương án dự phòng của từng dịch vụ đám mây.
+
+###### Bảng 2.4: Danh mục dịch vụ hạ tầng đám mây miễn phí, hạn mức sử dụng và phương án dự phòng
+
+| Thành phần hệ thống | Dịch vụ đám mây lựa chọn | Hạn mức miễn phí (Mốc 2026) | Cơ chế chống gián đoạn và dự phòng |
+| :--- | :--- | :--- | :--- |
+| Cổng web giao diện | Vercel Hobby (`Next.js 16`) | 100 GB băng thông/tháng, 1 triệu lượt thực thi | Triển khai biên CDN toàn cầu; dự phòng trên Cloudflare Workers. |
+| Máy chủ dịch vụ API | Hugging Face Spaces Docker / Koyeb | 16 GB RAM CPU Basic (HF) hoặc 512 MB RAM (Koyeb/Render) | Cấu hình `256 MB` DuckDB cap + TTL Cache; giữ Docker cục bộ dự phòng khi bảo vệ. |
+| Kho dữ liệu Lakehouse | Cloudflare R2 (`S3 Compatible`) | 10 GB lưu trữ, 1 triệu ghi, 10 triệu đọc, miễn phí egress [2] | Nguồn chân lý bất biến cho Bronze HTML, Silver Parquet, Gold 15 Parquets và CV PDF. |
+| Cơ sở dữ liệu giao dịch | Supabase Free (`PostgreSQL 18`) | 500 MB cơ sở dữ liệu, 5 GB egress, 50.000 người dùng/tháng | Kết nối Transaction Pooler, sao lưu tuần tự lên R2 và sẵn sàng chuyển sang Neon Free. |
+| Cơ sở dữ liệu vector | Qdrant Cloud Free | 1 GB RAM, 4 GB đĩa cứng (khoảng 750.000 vector 1024 chiều) | Đánh thức hằng ngày; tái dựng toàn bộ chỉ mục từ `silver/markdown/` dưới 60 giây. |
+| Mô hình nhúng và sinh văn bản | Workers AI (`BGE-M3`) & Gemini/Groq | 10.000 Neurons/ngày [3]; Gemini 500–1.500 yêu cầu/ngày | Chuỗi chuyển mạch tự động `Gemini -> Groq -> OpenRouter :free` khi chạm ngưỡng hạn mức. |
+| Bàn làm việc phân tích Cloud BI | MotherDuck Lite Free | 10 GB lưu trữ, 10 giờ tính toán/tháng, 3 tài khoản | Tạo 19 SQL View đọc thẳng từ R2 mà không tiêu tốn hạn mức lưu trữ nội bộ; dự phòng Metabase cục bộ. |
+| Tự động hóa và giám sát | GitHub Actions (`ubuntu-latest`) | Miễn phí không giới hạn cho kho công khai | Kích hoạt kiểm tra `/health`, đối chiếu chất lượng dữ liệu hằng ngày và sao lưu mỗi Chủ nhật. |
 
 ### 2.3. Kiến trúc lớp thu thập và lưu trữ thô
 
 #### 2.3.1. Cơ chế phát hiện nguồn dữ liệu ba tầng
 
-*(Đang chờ triển khai nội dung)*
+Trong bức tranh tổng thể ở Hình 2.1, bước thu thập khởi đầu từ danh sách liên kết cuộc thi bên ngoài. Nếu chỉ dựa vào tập địa chỉ tĩnh được cấu hình thủ công, đường ống sẽ bỏ sót các giải đấu mới phát động, ngược lại nếu phụ thuộc hoàn toàn vào API tìm kiếm trả phí sẽ nhanh chóng cạn hạn mức miễn phí. Để giải quyết bài toán cân bằng chi phí và độ phủ, hệ thống áp dụng mô hình phát hiện nguồn ba tầng (`3-Tier URL Discovery`).
+
+Tầng thứ nhất ưu tiên khai thác các kênh không tiêu tốn hạn mức chi phí gồm Sitemap XML, luồng tin RSS/Atom, giao diện tin tức mở GDELT Doc 2.0 và các cổng thông tin cuộc thi phổ biến với sinh viên Việt Nam như YBox.vn, TopDev, KhoaHocTre, VNOI, Lu.ma bên cạnh danh sách hạt giống chuẩn. Tầng thứ hai chỉ đóng vai trò bổ sung qua các dịch vụ tìm kiếm có API miễn phí gồm Tavily (chính) cùng Exa.ai và Serper (dự phòng), đồng thời áp đặt trần ngân sách nghiêm ngặt dưới 5% hạn mức tháng, tương ứng tối đa 12 truy vấn cho mỗi phiên vận hành.
+
+Tầng thứ ba đóng vai trò bộ gác cổng tiền thu thập (`Pre-Crawl Gatekeeper`), tiếp nhận ứng viên từ hai tầng trước để thực hiện bốn bước sàng lọc trước khi khởi chạy trình duyệt nặng nề: chuẩn hóa URL theo chuẩn RFC 3986 nhằm loại bỏ các tham số theo dõi như `utm_*`, loại bỏ các trang tin nhiễu không thuộc phạm vi học thuật, chấm điểm mức độ liên quan theo nhóm từ khóa CNTT/AI dành cho sinh viên, và gửi truy vấn HTTP `HEAD` có điều kiện mang thẻ `ETag` hoặc `Last-Modified` [10] đối chiếu với bộ nhớ đệm trên R2 để bỏ qua các trang chưa thay đổi nội dung (mã HTTP 304).
 
 #### 2.3.2. Luồng thu thập trang động và lưu trữ lớp Đồng
 
-*(Đang chờ triển khai nội dung)*
+Sau khi bộ gác cổng lọc ra danh sách các liên kết mới hoặc có thay đổi nội dung, luồng thu thập trang động và đẩy dữ liệu vào lớp Đồng diễn ra qua năm bước tuần tự từ trái sang phải như minh họa chi tiết trong Hình 2.3.
+
+![Sơ đồ luồng phát hiện nguồn ba tầng và thu thập lớp Đồng của ACDP](report-diagrams/ch2_bronze_discovery_pipeline.png)
+
+###### Hình 2.3: Kiến trúc chi tiết luồng phát hiện nguồn ba tầng và thu thập nguyên trạng lớp Đồng
+
+Dựa trên Hình 2.3, quy trình thực thi của lớp đầu vào vận hành qua các bước sau:
+
+1. Ở bước `1. Collect candidates`, bộ thu nhận đồng thời gom ứng viên URL từ nguồn miễn phí Tầng 1 và nguồn API giới hạn hạn mức Tầng 2 đưa về hàng đợi kiểm định của Tầng 3.
+2. Ở bước `2. Dispatch new / modified URLs`, bộ gác cổng Tầng 3 truy xuất hai tệp trạng thái `http_cache.json` và `latest_manifest.json` trên R2, loại bỏ URL trùng lặp hoặc không đổi nội dung rồi chuyển tiếp danh sách ứng viên cần tải tới cụm trình duyệt `Crawl4AI & Playwright` [4], [11].
+3. Ở bước `3. Merge subpages`, trình duyệt Chromium không giao diện của Playwright kết xuất đầy đủ mã JavaScript trên các SPA hiện đại, sau đó thuật toán thu thập thích ứng của Crawl4AI duyệt tiếp các trang con liên quan (thể lệ, giải thưởng, mốc thời gian) và ghép nối nguyên khối bằng thẻ đánh dấu ranh giới `ACDP_PAGE_BOUNDARY`, bảo toàn nguyên vẹn thẻ dữ liệu có cấu trúc JSON-LD và siêu dữ liệu `<meta og:*>`.
+4. Ở bước `4. Stream lossless Raw HTML`, toàn bộ khối HTML nguyên trạng được truyền thẳng từ bộ nhớ RAM lên phân vùng lớp Đồng trên `Cloudflare R2` [2] theo cấu trúc phân mảnh Hive (`bronze/<domain>/year=Y/month=M/day=D/<ts>.html`) mà không lưu tệp trung gian xuống ổ đĩa cục bộ.
+5. Ở bước `5. Bronze DQ Gate & Lineage`, cổng kiểm định lớp Đồng xác minh tính toàn vẹn mã hóa UTF-8, dung lượng không rỗng và siêu dữ liệu nguồn gốc nhằm bảo đảm dữ liệu thô đủ chuẩn làm đầu vào cho tầng Bạc.
 
 ### 2.4. Kiến trúc lớp xử lý và chuẩn hóa dữ liệu
 
 #### 2.4.1. Luồng biến đổi dữ liệu lớp Bạc
 
-*(Đang chờ triển khai nội dung — bao gồm Hybrid Sandwich ETL, Hợp đồng dữ liệu ODCS và Phân giải thực thể đa nguồn)*
+Dữ liệu HTML thô trong lớp Đồng chứa lượng lớn mã định dạng giao diện và thông tin ngoại biên từ đối tác truyền thông. Lớp Bạc thực hiện quy trình biến đổi theo kiến trúc bánh kẹp lai (`Hybrid Sandwich ETL`), kết hợp tốc độ và tính xác định của luật lập trình ở hai đầu với khả năng đọc hiểu ngữ cảnh của LLM ở phần lõi, đi kèm phân giải thực thể đa nguồn và cổng hợp đồng dữ liệu ODCS như thể hiện tại Hình 2.4.
+
+![Sơ đồ kiến trúc đường ống biến đổi dữ liệu lớp Bạc](report-diagrams/ch2_silver_hybrid_pipeline.png)
+
+###### Hình 2.4: Kiến trúc chi tiết luồng biến đổi lớp Bạc gồm lọc phạm vi, Instructor/Pydantic, phân giải thực thể và cổng ODCS
+
+Luồng xử lý từ trái sang phải trên Hình 2.4 gồm bảy bước liên tiếp:
+
+1. Ở bước `1. Read & strip HTML in RAM`, hệ thống đọc HTML nguyên trạng từ `Cloudflare R2` vào bộ nhớ RAM và chuyển đổi tức thì sang văn bản Markdown sạch mà không cần mở lại trình duyệt; phần văn bản sạch này đồng thời được ghi ra phân vùng `silver/markdown/` phục vụ nhánh RAG.
+2. Ở bước `2. Deterministic Extraction`, bộ tiền xử lý tất định bóc tách trực tiếp JSON-LD, thẻ OpenGraph và liên kết gốc (`canonical`), đồng thời kích hoạt cổng kiểm soát phạm vi: giữ lại đúng các cuộc thi CNTT, AI, Dữ liệu, An toàn thông tin và Lập trình dành cho sinh viên trong khung năm `2025–2027`, truy vết từ bài đăng tổng hợp hoặc đối tác truyền thông về trang chủ chính thức của ban tổ chức và loại bỏ các bài đăng không xác định được trang chính thức.
+3. Ở bước `3. Bounded LLM Extract`, văn bản sạch cùng bằng chứng tất định được truyền vào `Instructor` [8] kết hợp mô hình `Gemini 3.5 Flash-Lite` để trích xuất có giới hạn sang cấu trúc JSON mong muốn, tận dụng cơ chế tự động phản hồi lỗi định dạng khi mô hình xuất sai kiểu.
+4. Ở bước `4. Enforce Typed Constraints`, tầng kiểm định `Pydantic v2` [14] chuẩn hóa định dạng ngày tháng theo chuẩn ISO, quy đổi đa loại tiền tệ giải thưởng về đơn vị VNĐ, xóa chuỗi giữ chỗ vô nghĩa và gắn đầy đủ thông tin truy vết `bronze_key`, `source_url`.
+5. Ở bước `5. Resolve & deduplicate`, bộ phân giải thực thể năm giai đoạn tiến hành chuẩn hóa URL và gập dấu tiếng Việt, phân khối theo năm mùa giải `#season=YYYY` nhằm chống gộp nhầm các mùa giải khác năm, đối sánh xác suất theo hai ngưỡng `0,65` và `0,82`, gom cụm đồ thị liên thông và hợp nhất ưu tiên nguồn chính thức để gộp các URL trùng vào danh sách `merged_source_urls`.
+6. Ở bước `6. Verify WAP ODCS Gate`, cơ chế ngắt mạch hợp đồng dữ liệu `ODCS v3.2.0` kiểm tra song song từng dòng qua Pydantic và kiểm tra cấp bảng qua truy vấn vector hóa trên DuckDB trước khi cho phép phát hành.
+7. Ở bước `7. Publish Zstd`, chỉ những lô dữ liệu vượt qua mọi điều kiện kiểm định mới được ghi ra tệp JSON ảnh chụp và ba bảng định dạng cột Apache Parquet [1] nén Zstd đặt trên R2 (tổng cộng 65 cột), còn các bản ghi vi phạm bị chuyển sang nhánh cách ly (`Quarantine / Fail-Fast`) để ngăn chặn ô nhiễm dữ liệu sang lớp Vàng.
 
 #### 2.4.2. Thiết kế cấu trúc trường dữ liệu lớp Bạc
 
-*(Đang chờ triển khai nội dung)*
+Thay vì giữ nguyên các mảng lồng nhau bên trong một bảng phẳng duy nhất gây khó khăn cho truy vấn SQL phân tích, lược đồ lớp Bạc v2 thực hiện chuẩn hóa tách cấu trúc thành ba tệp Parquet có quan hệ `1:N` qua khóa định danh bất biến `competition_key` (chuỗi băm SHA-256 64 ký tự sinh từ URL chính thức và năm mùa giải): bảng trung tâm `competitions.parquet` (46 cột), bảng chi tiết giải thưởng `prizes.parquet` (10 cột) và bảng lộ trình vòng thi `timeline_stages.parquet` (9 cột).
+
+Tổng cộng 65 cột của lớp Bạc được quy hoạch thành tám nhóm ngữ nghĩa rạch ròi theo Bảng 2.5 nhằm đáp ứng đầy đủ các trường đối chuẩn nền tảng, hồ sơ ghép đội, thẩm định nhanh của giảng viên và yêu cầu truy vết dữ liệu. Đặc tả chi tiết từng tên cột, kiểu dữ liệu PyArrow và quy tắc ràng buộc của toàn bộ 65 trường được trình bày đối xứng ở Chương 3 (tiểu mục `3.4.2`).
+
+###### Bảng 2.5: Phân nhóm 65 trường dữ liệu chuẩn hóa trên ba bảng Parquet của lớp Bạc
+
+| STT | Nhóm ngữ nghĩa trường dữ liệu | Số cột | Bảng lưu trữ | Nội dung thông tin đại diện và vai trò nghiệp vụ |
+| :-: | :--- | :-: | :--- | :--- |
+| 1 | Định danh và thông tin cốt lõi | 5 | `competitions` | `competition_key`, `name`, `tagline`, `url`, `summary` phục vụ nhận diện duy nhất và hiển thị danh mục. |
+| 2 | Đơn vị tổ chức và phân loại ngành | 4 | `competitions` | `organizers`, `partners_and_sponsors`, `category`, `target_audience` làm nền cho bảng chiều BTC và lĩnh vực. |
+| 3 | Quy mô đội hình và điều kiện dự thi | 8 | `competitions` | `team_size_min/max`, `is_team_required`, `is_individual_allowed`, `eligibility_level`, `allowed_majors`, `required_skills` cho ghép đội `P2`. |
+| 4 | Hình thức, lệ phí và quỹ giải tổng | 4 | `competitions` | `mode`, `location`, `participation_fee`, `total_prize_pool` và `total_prize_vnd` đã quy đổi số học. |
+| 5 | Các mốc thời gian gốc và chuẩn ISO | 10 | `competitions` | 5 chuỗi ngày thô và 5 cột `date32` chuẩn ISO (`registration_*`, `event_*`, `team_registration_deadline*`). |
+| 6 | Thể lệ, liên hệ BTC và truy vết nguồn | 15 | `competitions` | `challenge_overview`, `submission_platform`, `official_rules_url`, `organizer_contact`, `requires_advisor` (phục vụ `P3`), nhóm cột lineage và `season_year`. |
+| 7 | Chi tiết hạng giải thưởng (quan hệ 1:N) | 10 | `prizes` | `tier_rank`, `tier`, `reward`, `quantity`, `currency`, `prize_type`, `estimated_value_vnd`, `is_scholarship`. |
+| 8 | Chi tiết các vòng thi (quan hệ 1:N) | 9 | `timeline_stages` | `stage_order`, `stage_name`, chuỗi ngày gốc và cặp ngày `start_date_iso` / `end_date_iso`, `description`. |
 
 ### 2.5. Kiến trúc lớp mô hình hóa và phân tích
 
 #### 2.5.1. Kiến trúc lược đồ hình sao và bảng tổng hợp
 
-*(Đang chờ triển khai nội dung)*
+Lớp Vàng áp dụng kiến trúc hai lớp (`Two-Tier Gold Layer`) kết hợp chặt chẽ mô hình hóa đa chiều Kimball [9] để thống kê quản trị chuẩn xác và lớp bảng tổng hợp tính trước (OBT và Analytical Marts) để tối ưu tốc độ phản hồi cổng web. Quá trình biến đổi từ lớp Bạc sang lớp Vàng cùng phân tầng các dịch vụ tiêu thụ dữ liệu được mô tả trên Hình 2.5.
+
+![Sơ đồ đường ống xây dựng lớp Vàng hai tầng và ranh giới BI](report-diagrams/ch2_gold_pipeline.png)
+
+###### Hình 2.5: Đường ống dựng mô hình đa chiều lớp Vàng trên DuckDB và ranh giới ba tầng phân tích BI
+
+Theo luồng từ trái sang phải trên Hình 2.5, ở bước `1. Read via DuckDB httpfs`, bộ máy `DuckDB` [6] đọc trực tiếp ba tệp Parquet lớp Bạc trên `Cloudflare R2` vào phiên làm việc trong bộ nhớ giới hạn `256 MB` RAM để cấp phát khóa thay thế xác định, ánh xạ các cột ngày về chiều thời gian theo học kỳ HCM-UTE (`HK1`, `HK2`, `Hè`) và tính trọng số phân bổ `1/n` cho quan hệ đa trị. Ở bước `2. Materialize 15 Parquets`, hệ thống kết xuất đồng bộ đúng 15 tệp Parquet nén Zstd đặt trên `R2 Gold Lakehouse` (tổng 146 cột), gồm 9 bảng thuộc Tầng A (`Core Star Schema`, 79 cột) và 6 bảng thuộc Tầng B (`Analytical & OBT Marts`, 67 cột). Bước `3. Gold DQ Gate Reconciliation` kiểm chứng toàn vẹn khóa ngoại, kiểm tra tổng trọng số mỗi cuộc thi trong bảng cầu nối luôn bằng `1,0` và đối soát tổng giá trị giải thưởng giữa lớp Bạc với lớp Vàng trước khi mở cho ba tầng tiêu thụ BI (`4a`, `4b`, `4c`).
+
+Để thể hiện tường minh thiết kế mô hình hóa dữ liệu của Tầng A theo chuẩn quan hệ Crow's Foot, Hình 2.6 trình bày chi tiết toàn bộ 9 bảng cốt lõi gồm 4 bảng chiều (`dim_*`, nền xanh lam), 3 bảng sự kiện (`fact_*`, nền đỏ nhạt) và 2 bảng cầu nối (`bridge_*`, nền vàng nhạt) cùng đầy đủ khóa chính (`PK`), khóa ngoại (`FK`) và ràng buộc duy nhất (`UQ`).
+
+![Sơ đồ thực thể liên kết lược đồ hình sao lớp Vàng theo ký hiệu Crow Foot](report-diagrams/ch2_gold_star_schema_erd.png)
+
+###### Hình 2.6: Lược đồ hình sao Kimball lớp Vàng gồm 4 bảng chiều, 3 bảng sự kiện và 2 bảng cầu nối theo ký hiệu Crow's Foot
+
+Quan sát cấu trúc liên kết trên Hình 2.6, mô hình hóa dữ liệu lớp Vàng giải quyết bốn bài toán kỹ thuật cốt lõi trong phân tích dữ liệu cuộc thi:
+
+1. **Tối ưu 1NF cho chiều trung tâm `dim_competition`**: Khắc phục tình trạng lồng mảng lặp lại dữ liệu, bảng `dim_competition` (25 cột) chỉ giữ thuộc tính nguyên tử phục vụ lọc như `team_profile`, `mode_canonical`, `is_free`, `registration_status`. Phần mô tả đề bài rất dài (`challenge_overview`) được tách qua bảng đệm nội bộ `_stg_competition_text` để cấp thẳng vào `mart_competition_explorer`, giữ cho bảng chiều gọn nhẹ khi thực hiện phép nối.
+2. **Chiều thời gian đóng nhiều vai trò (`dim_date`)**: Bảng `dim_date` (10 cột, gồm bản ghi `-1` đại diện ngày chưa công bố nhằm bảo toàn phép nối trong `fact_competitions`) tích hợp sẵn quy tắc phân kỳ năm học `academic_year` và `academic_term` (`HK1` từ tháng 9 đến tháng 12, `HK2` từ tháng 1 đến tháng 5, `Hè` từ tháng 6 đến tháng 8). Trong Hình 2.6, `dim_date` đóng vai trò khóa ngoại bốn lần trên `fact_competitions` (`reg_start`, `reg_deadline`, `event_start`, `event_end`) và hai lần trên `fact_timeline_stages` (`stage_start`, `stage_end`).
+3. **Ba bảng sự kiện phân tách rõ độ hạt dữ liệu**: Bảng `fact_competitions` (13 cột, 1 dòng mỗi cuộc thi) lưu chỉ số tổng quỹ giải VNĐ, số lượng hạng giải, số vòng thi, số ban tổ chức, số nhà tài trợ, số lĩnh vực, số ngày diễn ra và cờ học bổng; bảng `fact_prize_tiers` (7 cột, 1 dòng mỗi hạng giải) phân rã giá trị từng giải thưởng để đối chiếu tổng quỹ giải; bảng sự kiện không độ đo `fact_timeline_stages` (9 cột, 1 dòng mỗi vòng thi) theo dõi trình tự lộ trình cuộc thi.
+4. **Xử lý quan hệ nhiều–nhiều không cộng trùng qua bảng cầu nối**: Một cuộc thi thường thuộc nhiều lĩnh vực công nghệ (`dim_domain`: 5 nhóm ngành chuẩn hóa và `-1` chưa phân loại) hoặc có nhiều đơn vị đồng tổ chức, tài trợ (`dim_organizer` phân tầng `University`, `Government/Agency`, `Enterprise`, `Community`). Nếu nối trực tiếp, tổng quỹ giải thưởng `total_prize_vnd` sẽ bị nhân bản sai lệch. Hai bảng `bridge_competition_domain` và `bridge_competition_organizer` bổ sung cột `allocation_weight = 1/n` (và cột `role_type` phân tách `organizer` với `partner_sponsor`), bảo đảm phép tính tổng quỹ giải theo ngành hay theo nhà tài trợ luôn khớp chính xác với tổng toàn hệ thống.
+
+Dựa trên nền tảng 9 bảng lược đồ hình sao trên, hệ thống dựng sẵn 6 bảng tổng hợp dữ liệu (`mart_*`) cho nhu cầu đọc nhanh của ứng dụng web và báo cáo tổng quan. Bảng 2.6 liệt kê đầy đủ cấu trúc 15 thực thể lớp Vàng cùng độ hạt và liên kết tương ứng.
+
+###### Bảng 2.6: Đặc tả toàn bộ 15 bảng dữ liệu và bảng tổng hợp của lớp Vàng trên Cloudflare R2 (146 cột)
+
+| Nhóm | Tên thực thể (`gold/*.parquet`) | Số cột | Độ hạt dữ liệu (Grain) | Khóa chính / Khóa ngoại | Vai trò phân tích và phục vụ |
+| :--- | :--- | :-: | :--- | :--- | :--- |
+| Chiều | `dim_competition` | 25 | 1 dòng / cuộc thi | `PK: competition_sk`, `UQ: competition_key` | Thuộc tính mô tả, sĩ số đội, hình thức, trạng thái, ngày gốc và `loaded_at`. |
+| Chiều | `dim_date` | 10 | 1 dòng / ngày (`-1` khuyết) | `PK: date_sk` (`YYYYMMDD`) | Ngữ cảnh lịch dương và năm học/học kỳ `HK1`, `HK2`, `Hè` của HCM-UTE. |
+| Chiều | `dim_domain` | 4 | 1 dòng / nhóm ngành | `PK: domain_sk` (`1..5`, `-1`) | Chuẩn hóa 5 nhóm ngành CNTT, AI, Web3, Phần mềm, An ninh, Khởi nghiệp. |
+| Chiều | `dim_organizer` | 4 | 1 dòng / đơn vị | `PK: organizer_sk` | Danh mục ban tổ chức và nhà tài trợ kèm phân tầng hệ sinh thái. |
+| Sự kiện | `fact_competitions` | 13 | 1 dòng / cuộc thi | `PK/FK: competition_sk`, 4 `FK -> dim_date` | Đo tổng quỹ giải VNĐ, số lượng giải/vòng/ngành/BTC và thời lượng ngày. |
+| Sự kiện | `fact_prize_tiers` | 7 | 1 dòng / hạng giải | `PK: prize_tier_sk`, `FK: competition_sk` | Chi tiết hạng giải 1:N, quy đổi giá trị VNĐ và đánh dấu học bổng. |
+| Sự kiện | `fact_timeline_stages` | 9 | 1 dòng / vòng thi | `PK: stage_sk`, `FK: competition_sk`, 2 `FK -> dim_date` | Bảng sự kiện không độ đo theo dõi trình tự và khoảng thời gian từng vòng. |
+| Cầu nối | `bridge_competition_domain` | 3 | 1 dòng / (cuộc thi, ngành) | `PK/FK: (competition_sk, domain_sk)` | Giải quyết quan hệ M:N với `allocation_weight = 1/n` chống cộng trùng quỹ giải. |
+| Cầu nối | `bridge_competition_organizer` | 4 | 1 dòng / (cuộc thi, đơn vị, vai trò) | `PK: (competition_sk, organizer_sk, role_type)` | Tách bạch vai trò tổ chức (`organizer`) và tài trợ (`partner_sponsor`). |
+| Mart | `mart_kpi_overview` | 8 | 1 dòng tổng toàn cục | Không khóa | Tổng cuộc thi, số giải đang mở, tổng quỹ giải, tỷ lệ miễn phí, trung bình sĩ số. |
+| Mart | `mart_domain_analytics` | 8 | 1 dòng / nhóm ngành | `domain_sk` | Đếm cuộc thi và tổng quỹ giải phân bổ theo `allocation_weight` từng ngành. |
+| Mart | `mart_seasonality_academic` | 8 | 1 dòng / (năm, tháng, học kỳ) | Không khóa | Phân bố mật độ cuộc thi theo mùa vụ học kỳ `HK1`, `HK2`, `Hè` phục vụ Khoa. |
+| Mart | `mart_organizer_ecosystem` | 7 | 1 dòng / (đơn vị, vai trò) | `organizer_sk` | Xếp hạng mức độ đóng góp và tài trợ theo phân tầng trường, nhà nước, doanh nghiệp. |
+| Mart | `mart_team_and_mode_matrix` | 4 | 1 dòng / (`mode`, `team_profile`) | Không khóa | Ma trận chéo hình thức thi (`Online/Offline/Hybrid`) theo quy mô đội hình. |
+| Mart OBT | `mart_competition_explorer` | 32 | 1 dòng / cuộc thi | `competition_sk`, `competition_key` | Bảng phẳng rộng phục vụ API tìm kiếm không cần JOIN và nạp siêu dữ liệu cho RAG. |
 
 #### 2.5.2. Phân định ranh giới bảng điều khiển web và công cụ phân tích
 
-*(Đang chờ triển khai nội dung)*
+Việc tách bạch vai trò giữa cổng thông tin người dùng cuối và bàn làm việc phân tích chuyên sâu giúp tránh tình trạng nhồi nhét công cụ BI nặng nề lên hạ tầng web miễn phí. Hệ thống phân định ranh giới phân tích theo ba tầng rõ rệt như thể hiện tại nửa phải của Hình 2.5.
+
+Tầng một là bảng điều khiển web tích hợp sẵn (`Next.js 16 + Recharts` tại `/dashboard`), đóng vai trò kênh quan sát duy nhất cho sinh viên (`P1`, `P2`) và giảng viên xem tổng quan (`P3`) với dữ liệu lấy từ 6 bảng `mart_*` qua bộ nhớ đệm của FastAPI ở độ trễ dưới 20 ms. Tầng hai là bàn làm việc SQL đám mây (`MotherDuck Lite Free`) thay thế hoàn toàn Metabase Cloud tốn phí cao bằng cách lưu thông tin kết nối S3 bí mật tới `Cloudflare R2` và dựng sẵn 19 khung nhìn SQL (`15` thực thể lớp Vàng cùng `4` khung nhìn ảo tương thích ngược), phục vụ kỹ sư dữ liệu và giảng viên chạy truy vấn kiểm toán chất lượng mà không tốn hạn mức lưu trữ 10 GB của MotherDuck. Tầng ba là công cụ phân tích tự phục vụ cục bộ (`Metabase` chạy qua profile Docker `--profile bi`), mặc định tắt để không tiêu tốn bộ nhớ máy chủ đám mây và chỉ bật theo nhu cầu khi kiểm thử biểu đồ hoặc làm phương án trình diễn ngoại tuyến dự phòng.
 
 ### 2.6. Kiến trúc lớp tìm kiếm ngữ nghĩa và hỏi đáp
 
 #### 2.6.1. Dữ liệu đầu vào, phương pháp phân đoạn và nạp kho vector
 
-*(Đang chờ triển khai nội dung)*
+Kiến trúc RAG của ACDP được thiết kế theo mô hình hai lớp (`Dual-Layer Semantic RAG`) nhằm khắc phục nhược điểm của RAG truyền thống khi văn bản thể lệ thiếu siêu dữ liệu lọc chuẩn hóa. Thay vì sử dụng trực tiếp dữ liệu JSON khô cứng vốn mất ngữ cảnh diễn giải quy chế chi tiết, luồng nạp ngoại tuyến hợp nhất hai nguồn từ `Cloudflare R2`: nguồn thứ nhất là toàn bộ nội dung quy chế đầy đủ dạng văn bản Markdown sạch (`silver/markdown/*.md`) và nguồn thứ hai là 12 trường siêu dữ liệu có cấu trúc từ bảng tổng hợp `gold/mart_competition_explorer.parquet` gồm `competition_key`, `domain_groups`, `domain_slugs`, `mode_canonical`, `is_free`, `total_prize_vnd`, `has_scholarship`, `registration_status`, `registration_deadline_raw`, `team_size_min`, `team_size_max` và `team_profile`.
+
+Văn bản Markdown được phân đoạn theo ranh giới tiêu đề và ngữ nghĩa đoạn (`Semantic Chunking`) để mỗi đoạn giữ trọn vẹn một ý quy định độc lập như tiêu chí chấm điểm hoặc quyền lợi học bổng. Tiếp đó, các đoạn văn bản đi qua dịch vụ `Cloudflare Workers AI` sử dụng mô hình nhúng đa ngôn ngữ `@cf/baai/bge-m3` [3] tạo vector dày đặc 1024 chiều (có cơ chế lùi thời gian theo hàm mũ khi gặp giới hạn tốc độ API). Mỗi vector được gán định danh tất định `UUIDv5` sinh từ `(competition_key, chunk_index)` và nạp vào bộ sưu tập `acdp_competitions_bge_m3` trên `Qdrant Cloud` cùng các chỉ mục siêu dữ liệu (`payload index`) bảo đảm nạp lại nhiều lần không sinh điểm dữ liệu trùng lặp.
 
 #### 2.6.2. Luồng xử lý tương tác hỏi đáp của trợ lý ảo
 
-*(Đang chờ triển khai nội dung)*
+Quy trình vận hành khép kín của cả nhánh nạp tri thức ngoại tuyến lẫn luồng hỏi đáp trực tuyến khi người dùng gửi câu hỏi qua trợ lý ảo được minh họa theo hai làn từ trái sang phải trên Hình 2.7.
+
+![Sơ đồ luồng nạp dữ liệu và hỏi đáp Dual-Layer RAG của ACDP](report-diagrams/ch2_rag_dual_layer_pipeline.png)
+
+###### Hình 2.7: Kiến trúc hai làn của hệ thống Dual-Layer Semantic RAG và kiểm định Ragas
+
+Dựa trên Hình 2.7, nhánh nạp tri thức ở làn trên (`Lane 1`) vận hành qua các bước 1 đến 3 để kết hợp văn bản Markdown sạch với 12 trường siêu dữ liệu từ lớp Vàng, phân đoạn ngữ nghĩa, nhúng vector 1024 chiều bằng `BGE-M3` và nạp idempotent lên `Qdrant Cloud`. Khi người dùng tương tác trực tuyến trên làn dưới (`Lane 2`), hệ thống xử lý qua năm bước liên tiếp từ bước 4 đến bước 8:
+
+1. Ở bước `4. Check TTL cache`, hệ thống tiếp nhận câu hỏi kèm phạm vi cuộc thi đang xem (nếu có) cùng 4 lượt hội thoại gần nhất để kiểm tra bộ nhớ đệm phản hồi `RagResponseTTLCache`; nếu chưa có trong bộ nhớ đệm, câu hỏi được nhúng thành vector truy vấn bằng chính mô hình `BGE-M3`.
+2. Ở bước `5. Filterable HNSW Pre-Filter & Top-K Retrieval`, vector truy vấn cùng bộ lọc điều kiện chính xác (`MatchValue` theo `competition_key`, `domain_slugs`, `mode_canonical` hoặc `is_free`) được gửi sang `Qdrant Cloud` [15] để tìm kiếm các đoạn văn bản tương đồng ngữ nghĩa nhất ngay trong quá trình duyệt đồ thị HNSW, ngăn triệt để nhầm lẫn quy chế giữa các cuộc thi khác nhau.
+3. Ở bước `6. Top-K Grounded Chunks + Source URLs`, kho vector trả về tập đoạn văn bản ứng viên kèm URL trang chính thức của từng nguồn tài liệu.
+4. Ở bước `7. Augment & Fallback`, bộ điều phối ghép ngữ cảnh truy hồi với chỉ dẫn hệ thống nghiêm ngặt (`Strict Citation Prompt`) cấm mô hình tự suy diễn ngoài ngữ cảnh và bắt buộc gắn trích dẫn `(Nguồn: <URL>)`, rồi gửi tới chuỗi mô hình ngôn ngữ dự phòng đa nhà cung cấp (`Gemini 3.5 Flash-Lite` ưu tiên hàng đầu, tự động chuyển sang `Groq` hoặc `OpenRouter :free` khi chạm giới hạn).
+5. Ở bước `8. Return Grounded Answer + Citations`, câu trả lời có gắn URL kiểm chứng và chỉ số `latency_ms` được trả về cho giao diện người dùng đồng thời lưu vết vào `PostgreSQL 18` (`chat_sessions`, `chat_messages`), làm cơ sở đối chiếu với bộ đánh giá định lượng `Ragas` [16] ở pha kiểm thử ngoại tuyến.
 
 ### 2.7. Kiến trúc lớp phục vụ và cơ sở dữ liệu giao dịch
 
 #### 2.7.1. Phân tách tải giao dịch và mô hình dữ liệu người dùng
 
-*(Đang chờ triển khai nội dung — gồm 8 bảng OLTP: users, user_sessions, saved_competitions, chat_sessions, chat_messages, user_profiles, competition_teams, team_memberships và lưu trữ CV trên R2)*
+Nhằm giữ cho kho Lakehouse `Parquet` trên `Cloudflare R2` hoàn toàn bất biến và chỉ phục vụ truy vấn đọc phân tích tốc độ cao bằng `DuckDB`, mọi trạng thái ghi nhận biến động tức thời của người dùng đều được tách riêng sang cơ sở dữ liệu quan hệ `PostgreSQL 18` [12] trên dịch vụ `Supabase Free`. Giữa nhánh OLTP và nhánh OLAP chỉ duy trì liên kết lỏng qua khóa logic `competition_key` kết hợp chụp nhanh tên cuộc thi tại thời điểm thao tác (`competition_name_snapshot`), bảo đảm khi đường ống tái dựng lớp Vàng thì lịch sử lưu cuộc thi, nhóm thi đấu hay hội thoại của sinh viên không bị đứt gãy khóa ngoại. Hình 2.8 trình bày tổng thể kiến trúc cổng phục vụ ở dải trên cùng sơ đồ thực thể liên kết (Crow's Foot ERD) của 8 bảng giao dịch OLTP ở bên dưới.
+
+![Sơ đồ kiến trúc cổng phục vụ và mô hình thực thể liên kết 8 bảng OLTP](report-diagrams/ch2_serving_oltp_erd.png)
+
+###### Hình 2.8: Kiến trúc cổng dịch vụ FastAPI và sơ đồ thực thể liên kết Crow's Foot cho 8 bảng giao dịch PostgreSQL 18
+
+Quan sát sơ đồ ERD trên Hình 2.8, bảng trung tâm `users` kết nối tới bảy bảng nghiệp vụ còn lại nhằm đáp ứng trọn vẹn xác thực đa phiên, hồ sơ năng lực, ghép đội thi đấu và lưu vết hỏi đáp trợ lý ảo:
+
+1. **Xác thực và phiên làm việc (`users`, `user_sessions`)**: Bảng `users` quản lý tài khoản và phân quyền chặt theo ràng buộc `role IN ('student', 'lecturer', 'admin')`; bảng `user_sessions` lưu chuỗi băm mã làm mới (`refresh_token_hash`) phục vụ xoay vòng phiên đăng nhập và thu hồi phiên an toàn.
+2. **Hồ sơ năng lực Mini-CV và lưu trữ tệp PDF (`user_profiles`)**: Liên kết chặt `1:1` với `users` thông qua ràng buộc duy nhất `user_id`, lưu thông tin khoa, ngành, năm học, danh sách kỹ năng (`skills_json`) và vai trò mong muốn (`preferred_roles_json`) dạng `JSONB`, trong khi tệp CV PDF thực tế được truyền thẳng lên `Cloudflare R2` và chỉ lưu con trỏ `cv_storage_key` cùng siêu dữ liệu tệp trong PostgreSQL nhằm không phình dung lượng cơ sở dữ liệu giao dịch.
+3. **Danh mục quan tâm và lịch sử hỏi đáp (`saved_competitions`, `chat_sessions`, `chat_messages`)**: Bảng `saved_competitions` gắn cặp duy nhất `(user_id, competition_key)` kèm ghi chú cá nhân; cặp `chat_sessions` và `chat_messages` lưu toàn bộ diễn biến câu hỏi, mảng trích dẫn nguồn `citations_json` dạng `JSONB` và độ trễ phản hồi `latency_ms`.
+4. **Ghép đội thi đấu và kiểm soát toàn vẹn thành viên (`competition_teams`, `team_memberships`)**: Trưởng nhóm mở đội trong `competition_teams` với tên đội duy nhất trong mỗi cuộc thi (`uq_competition_teams_comp_name`) và giới hạn sĩ số kiểm tra theo quy định cuộc thi (`2..20`). Bảng `team_memberships` theo dõi vòng đời yêu cầu gia nhập (`pending`, `approved`, `rejected`, `withdrawn`, `removed`) và áp dụng chỉ mục duy nhất từng phần `WHERE status = 'approved'` trên cặp `(user_id, competition_key)` để bảo đảm ở cấp cơ sở dữ liệu rằng mỗi sinh viên chỉ được duyệt vào tối đa một đội trong cùng một cuộc thi.
+
+Chi tiết tên bảng, số cột, cấu trúc khóa và ràng buộc toàn vẹn của toàn bộ 8 bảng OLTP (tổng cộng 82 cột) được hệ thống hóa tại Bảng 2.7.
+
+###### Bảng 2.7: Danh mục 8 bảng cơ sở dữ liệu giao dịch PostgreSQL 18 và ràng buộc toàn vẹn dữ liệu
+
+| STT | Tên bảng OLTP | Số cột | Khóa chính / Khóa ngoại | Ràng buộc nghiệp vụ và chỉ mục trọng tâm |
+| :-: | :--- | :-: | :--- | :--- |
+| 1 | `users` | 9 | `PK: id (uuid)` | Duy nhất `email`, kiểm tra `role IN ('student', 'lecturer', 'admin')`. |
+| 2 | `user_sessions` | 7 | `PK: id`, `FK: user_id -> users.id` | Duy nhất `refresh_token_hash`, hỗ trợ xoay vòng token và `revoked_at`. |
+| 3 | `user_profiles` | 20 | `PK: id`, `UQ FK: user_id -> users.id` | Quan hệ `1:1` lưu kỹ năng JSONB, ẩn SĐT với người ngoài và giữ khóa `cv_storage_key` trên R2. |
+| 4 | `saved_competitions` | 7 | `PK: id`, `FK: user_id -> users.id` | Duy nhất `(user_id, competition_key)`, liên kết lỏng sang bảng Vàng không khóa cứng. |
+| 5 | `competition_teams` | 15 | `PK: id`, `FK: leader_user_id -> users.id` | Duy nhất `(competition_key, name)`, kiểm tra `max_members` từ `2..20` và `status`. |
+| 6 | `team_memberships` | 12 | `PK: id`, `FK: team_id`, `FK: user_id`, `FK: reviewed_by_user_id` | Chỉ mục duy nhất từng phần chặn tham gia `> 1` đội `approved` trên cùng cuộc thi. |
+| 7 | `chat_sessions` | 5 | `PK: id`, `FK: user_id -> users.id` | Chỉ mục ghép `(user_id, updated_at)` giúp truy xuất nhanh danh sách phiên hội thoại. |
+| 8 | `chat_messages` | 7 | `PK: id`, `FK: session_id -> chat_sessions.id` | Lưu vai trò (`user`/`assistant`), cấu trúc `citations_json` (JSONB) và `latency_ms`. |
 
 #### 2.7.2. Kiến trúc cổng dịch vụ, xác thực và giao diện web
 
-*(Đang chờ triển khai nội dung — gồm Explorer, Dashboard, Mini-CV Profile, Teams & Printable Summary, Copilot và Admin RBAC)*
+Trên dải trên của Hình 2.8, cổng dịch vụ `FastAPI` [7] đóng vai trò mặt tiền API duy nhất giữa giao diện người dùng và ba hệ lưu trữ khác biệt (PostgreSQL 18, DuckDB/R2, Qdrant). Toàn bộ 30 điểm cuối REST được mô hình hóa theo nguyên tắc ưu tiên lược đồ (`Schema-First`) thông qua `Pydantic v2` và xuất tự động đặc tả OpenAPI 3.1 để sinh kiểu TypeScript đồng bộ sang ứng dụng `Next.js 16` [17], loại bỏ sai lệch hợp đồng dữ liệu giữa máy chủ và trình khách.
+
+Về bảo mật lớp ứng dụng, tầng phục vụ áp dụng xác thực không trạng thái JWT kết hợp kiểm soát truy cập theo vai trò RBAC cho ba nhóm quyền (`student`, `lecturer`, `admin`), tích hợp lớp phần mềm trung gian bảo vệ theo khuyến nghị OWASP gồm giới hạn tần suất gọi tại các tuyến nhạy cảm như đăng nhập, hỏi đáp RAG và tải tệp CV, thiết lập tiêu đề HTTP bảo mật (`CSP`, chống nhúng khung `X-Frame-Options`), kiểm soát chặt danh sách nguồn `CORS` hợp lệ và xác thực kích thước, chữ ký định dạng PDF trước khi đẩy lên R2.
+
+Ở phía giao diện người dùng, cổng thông tin `Next.js 16` tổ chức thành các phân hệ tách biệt rõ theo quy trình thao tác của bốn nhóm tác nhân: danh mục khám phá và trang chi tiết cuộc thi (`/competitions`, `/competitions/[key]`), bảng điều khiển thống kê (`/dashboard`), hồ sơ năng lực Mini-CV (`/profile`), khu vực lập đội kèm mẫu in một trang dành cho giảng viên thẩm định trong 30 giây (`/teams`, `/teams/[teamId]`), trợ lý ảo hỏi đáp thể lệ có trích dẫn (`/copilot`), danh mục theo dõi cá nhân (`/bookmarks`) và phân hệ quản trị hệ thống (`/admin`).
 
 ### 2.8. Kiến trúc điều phối và vận hành tự động
 
 #### 2.8.1. Luồng điều phối đường ống dữ liệu
 
-*(Đang chờ triển khai nội dung)*
+Để thay thế cách thực thi rời rạc từng kịch bản thủ công dễ mất đồng bộ giữa tầng phân tích và kho vector, hệ thống sử dụng `Prefect 3` [13] làm bộ điều phối tuần tự toàn bộ đường ống theo đồ thị có hướng không chu trình (DAG). Một chu trình chuẩn của luồng điều phối kết nối nối tiếp bốn tác vụ phụ thuộc: `1. Discovery & Bronze` $\rightarrow$ `2. Silver Hybrid & ODCS` $\rightarrow$ `3. Gold Star & OBT` $\rightarrow$ `4. Qdrant RAG Ingest`. Mỗi tác vụ được cấu hình chính sách thử lại tự động khi gặp lỗi mạng hoặc giới hạn API tạm thời, đồng thời truyền qua biên điều kiện thất bại nhanh từ cổng chất lượng ODCS ở bước 2 nhằm chặn kịp thời việc ghi đè dữ liệu lỗi sang lớp Vàng và kho vector khi bước tiền nhiệm chưa đạt chuẩn.
 
 #### 2.8.2. Cơ chế giám sát chất lượng dữ liệu và sao lưu định kỳ
 
-*(Đang chờ triển khai nội dung — bao gồm Data Lineage / Run Manifest, Idempotency, Kiểm toán bảo mật OWASP và sao lưu R2)*
+Bên cạnh khả năng điều phối thứ tự thực thi, kiến trúc vận hành tự động tích hợp đồng bộ ba lớp kiểm soát gồm truy vết nguồn gốc và tính lũy đẳng (`OpenLineage Run Manifest`), tự động hóa vận hành đám mây qua `GitHub Actions` và cổng kiểm toán bảo mật tiền triển khai như thể hiện tại Hình 2.9.
+
+![Sơ đồ kiến trúc điều phối Prefect 3, truy vết nguồn gốc và vận hành tự động](report-diagrams/ch2_orchestration_ops_pipeline.png)
+
+###### Hình 2.9: Kiến trúc điều phối Prefect 3 kết hợp Run Manifest truy vết nguồn gốc, GitHub Actions và cổng bảo mật
+
+Quan sát quy trình vận hành khép kín trên Hình 2.9, các bước 5 đến 7 hoàn thiện vòng đời quản trị hệ thống trên môi trường đám mây:
+
+1. Ở bước `5. Emit Run Manifest & Lineage Audit`, mỗi lần đường ống chạy qua bốn tác vụ của Prefect 3 sẽ phát hành một hồ sơ chạy (`PipelineRunManifest`) lưu trữ trên R2. Hồ sơ này ghi nhận mã phiên bản mã nguồn Git SHA, mã băm khuôn mẫu lời nhắc LLM, phiên bản lược đồ dữ liệu và dấu vân tay SHA-256 của toàn bộ tệp dữ liệu đầu ra (có che dấu thời gian biến động `loaded_at`). Nhờ đó hệ thống bảo đảm truy vết ngược đầu cuối từ một đoạn trả lời trên chatbot (`point_id` $\rightarrow$ `competition_key` $\rightarrow$ `bronze_key`) và chứng minh tính lũy đẳng tuyệt đối khi chạy lại nhiều lần không làm sai lệch bất kỳ bản ghi nào.
+2. Ở bước `6. Daily Keep-Alive & DQ`, quy trình tự động của `GitHub Actions` kích hoạt định kỳ lúc `02:15 UTC` hằng ngày để kiểm tra điểm cuối `/health` và chạy đối chiếu tính toàn vẹn liên tầng của dữ liệu lớp Vàng trên R2, ngăn chặn các dịch vụ miễn phí như HF Spaces, Supabase hoặc Qdrant Cloud rơi vào trạng thái tạm ngưng hoặc thu hồi tài nguyên do thiếu lưu lượng.
+3. Ở bước `7. Weekly OLTP Backup`, quy trình định kỳ mỗi Chủ nhật lúc `02:30 UTC` thực hiện kết xuất toàn bộ cơ sở dữ liệu giao dịch PostgreSQL 18 bằng `pg_dump` định dạng nén tùy chỉnh rồi đẩy thẳng lên phân vùng bảo mật `backups/oltp/` trên `Cloudflare R2` (kèm bản sao riêng tư 30 ngày). Song song đó, cổng kiểm toán an toàn thông tin ở góc phải kiểm tra định kỳ các khóa bí mật, cấu hình JWT, chính sách CORS/CSP và tính bao phủ 100% của ma trận truy vết yêu cầu RTM trước mọi đợt phát hành mới.
 
 ### 2.9. Kết luận Chương 2
 
-*(Đang chờ triển khai nội dung)*
+Chương 2 đã hoàn thiện bức tranh phân tích yêu cầu và thiết kế kiến trúc hệ thống toàn diện cho nền tảng ACDP. Bắt đầu từ bốn chân dung người dùng tại Trường Đại học Công nghệ Kỹ thuật TP.HCM, đối sánh 26 trường dữ liệu với Devpost, Unstop và YBox.vn cùng 24 câu hỏi nghiệp vụ trong ma trận truy vết RTM, kiến trúc hệ thống được cụ thể hóa từ sơ đồ tổng thể chín bước chuyển sang hạ tầng 100% đám mây miễn phí tuân thủ nguyên tắc an toàn thẻ 0 đồng. Tiếp nối luồng tổng thể, từng lớp thành phần đã được thiết kế chuyên sâu kèm sơ đồ kiến trúc chi tiết từ cơ chế phát hiện nguồn ba tầng và thu thập nguyên trạng lớp Đồng, quy trình trích xuất lai kết hợp phân giải thực thể năm giai đoạn và cổng hợp đồng dữ liệu ODCS ở lớp Bạc, mô hình lược đồ hình sao Kimball 9 bảng lõi cùng 6 bảng tổng hợp ở lớp Vàng trên ranh giới ba tầng BI, kiến trúc Dual-Layer RAG lọc siêu dữ liệu trên Qdrant, mô hình 8 bảng giao dịch PostgreSQL 18 tách tải khỏi kho phân tích, cho đến luồng điều phối Prefect 3 kết hợp truy vết Run Manifest và tự động hóa sao lưu trên R2. Toàn bộ các bản thiết kế kiến trúc, lược đồ và ranh giới dịch vụ trong Chương 2 là khuôn mẫu trực tiếp cho phần triển khai mã nguồn và thiết lập dữ liệu thực tế ở Chương 3.
 
 ---
 
 ## Chương 3: CHUẨN BỊ DỮ LIỆU VÀ TRIỂN KHAI HỆ THỐNG
 
+Chương 3 trình bày chi tiết quá trình khởi tạo môi trường mã nguồn, chuẩn bị và tiền xử lý dữ liệu, đồng thời hiện thực hóa từng lớp kiến trúc đã thiết kế tại Chương 2 theo cấu trúc đối xứng từ `3.1` đến `3.9`. Để người đọc theo dõi trực quan sự biến đổi hình thái dữ liệu qua từng công đoạn, một mẫu dữ liệu thực tế duy nhất là cuộc thi **`Zalo AI Challenge 2026`** được dẫn dắt xuyên suốt từ liên kết thô ban đầu, tệp HTML lớp Đồng, bản ghi JSON 65 trường lớp Bạc, lược đồ hình sao lớp Vàng, vector 1.024 chiều trên Qdrant cho tới giao diện cổng thông tin web và chứng từ truy vết nguồn gốc.
+
 ### 3.1. Chuẩn bị môi trường và nguồn dữ liệu
 
 #### 3.1.1. Thiết lập môi trường phát triển và hạ tầng đám mây
 
-*(Đang chờ triển khai nội dung)*
+Môi trường phát triển Python của hệ thống được quản lý bằng công cụ `uv` kết hợp trình đóng gói `uv_build` khai báo trong tệp `pyproject.toml`, sử dụng tệp khóa tất định `uv.lock` để bảo đảm cùng một cây thư viện khi chạy trên máy trạm phát triển, luồng tích hợp liên tục GitHub Actions và dịch vụ đám mây. Nhóm nghiên cứu lựa chọn phân tách các thư viện phụ thuộc thành nhóm lõi (`dependencies`), bốn nhóm tính năng tùy chọn (`[project.optional-dependencies]`) và nhóm phát triển (`[dependency-groups]`) theo quy ước PEP 735 như phân bố trong Bảng 3.1.
+
+###### Bảng 3.1: Phân chia các nhóm gói thư viện trong tệp pyproject.toml theo vai trò vận hành
+
+| Nhóm gói | Cờ lệnh cài đặt | Thư viện tiêu biểu | Mục tiêu triển khai |
+| :--- | :--- | :--- | :--- |
+| Nhóm lõi (`dependencies`) | `uv sync --frozen --no-dev` | `fastapi[standard]`, `duckdb==1.5.6`, `pyarrow>=26.0.0`, `pydantic>=2.14.0`, `sqlmodel`, `asyncpg`, `boto3`, `qdrant-client`, `google-genai`, `pwdlib[argon2]`, `pyjwt`, `defusedxml` | Đóng gói ảnh dịch vụ web và API gọn nhẹ, tối ưu bộ nhớ dưới ngưỡng 512 MB RAM miễn phí |
+| Nhóm thu thập (`ingest`) | `uv sync --extra ingest` | `crawl4ai>=0.9.4`, `instructor>=1.17.0`, `litellm>=1.104.2`, `ddgs`, `pypdf` | Tác vụ chạy trình duyệt Playwright thu thập lớp Đồng và gọi LLM trích xuất lớp Bạc |
+| Nhóm trích xuất ngữ nghĩa (`rag-ui`) | `uv sync --extra rag-ui` | `langchain>=1.4.9`, `langchain-qdrant`, `langchain-text-splitters` | Phân đoạn ngữ nghĩa và lập chỉ mục văn bản vào Qdrant trong luồng ngoại tuyến |
+| Nhóm điều phối (`pipeline`) | `uv sync --extra pipeline` | `prefect>=3.0.0` | Điều phối luồng bốn tác vụ Medallion qua giao diện và trình chạy Prefect 3 [13] |
+| Nhóm đánh giá (`eval`) | `uv sync --extra eval` | `ragas>=0.3`, `datasets>=5.2.0`, `rank-bm25` | Đo kiểm tự động chất lượng RAG và đối sánh từ vựng thực nghiệm ở Chương 4 [16] |
+| Nhóm phát triển (`dev`) | Mặc định khi `uv sync` | `pytest>=9.1.1`, `ruff>=0.17.0`, `openapi-spec-validator` | Kiểm thử đơn vị, kiểm tra chuẩn mã nguồn (`line-length = 120`) và hợp lệ hóa đặc tả OpenAPI |
+
+Cách phân rã phụ thuộc tại Bảng 3.1 giải quyết trực tiếp bài toán tràn bộ nhớ khi triển khai dịch vụ web trên hạ tầng miễn phí: máy chủ API FastAPI không phải nạp các trình duyệt Chromium hay bộ khung đánh giá Ragas vốn chỉ chạy ở tác vụ nền. Đoạn cấu hình dưới đây trích xuất từ tệp `pyproject.toml` minh họa cách khai báo trình dựng `uv_build`, điểm vào dòng lệnh `acdp` và luật kiểm tra tĩnh `ruff`:
+
+```toml
+[project]
+name = "acdp"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "asyncpg>=0.30.0", "boto3>=1.43.111", "duckdb==1.5.6",
+    "fastapi[standard]>=0.115.0", "pyarrow>=26.0.0", "pydantic>=2.14.0",
+    "qdrant-client>=1.20.0", "sqlmodel>=0.0.22",
+]
+
+[project.scripts]
+acdp = "acdp:main"
+
+[build-system]
+requires = ["uv_build>=0.12.7,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+```
+
+Trên máy trạm phát triển sử dụng Python `3.13`, toàn bộ môi trường Python, trình duyệt ẩn đầu Chromium cho `Playwright` [11], kho mã giao diện `Next.js 16` tại thư mục `apps/web/` và quá trình sinh hợp đồng kiểu TypeScript được khởi tạo tuần tự qua các lệnh sau:
+
+```bash
+# 1. Cài đặt toàn bộ môi trường ảo .venv và các nhóm thư viện mở rộng bằng uv
+uv sync --all-extras
+uv run playwright install chromium
+
+# 2. Nạp cấu hình biến môi trường từ tệp mẫu và kiểm tra chất lượng mã nguồn
+cp .env.example .env
+uv run ruff check src/ tests/
+
+# 3. Khởi tạo phân hệ giao diện Next.js 16 và sinh kiểu API tĩnh từ FastAPI
+cd apps/web
+npm install
+npm run gen:api
+```
+
+Các thông số kết nối hạ tầng đám mây miễn phí (gồm `AWS_ENDPOINT_URL` trỏ về Cloudflare R2, `SUPABASE_DATABASE_URL` trỏ về Supavisor cổng `6543`, `QDRANT_URL` và các khóa API mô hình) được quản lý tập trung qua tệp `.env` không đưa vào Git và ánh xạ tự động qua lớp `AppConfig(BaseSettings)` của Pydantic [14].
 
 #### 3.1.2. Tiêu chí lựa chọn và danh mục nguồn dữ liệu
 
-*(Đang chờ triển khai nội dung)*
+Để dữ liệu thu thập phục vụ đúng đối tượng sinh viên khối ngành công nghệ tại Trường Đại học Công nghệ Kỹ thuật TP.HCM mà không bị pha tạp bởi các cuộc thi phong trào ngoài ngành hoặc tin tức đã lỗi thời, mô-đun `src/acdp/v2/discovery_sources.py` cài đặt bộ tiêu chí lọc hai tầng ngay tại cửa ngõ nạp dữ liệu. Thứ nhất, về phạm vi chuyên môn và đối tượng, cuộc thi hợp lệ phải thuộc một trong các nhóm lĩnh vực Trí tuệ nhân tạo, Khoa học dữ liệu, An toàn thông tin, Công nghệ Thông tin hoặc Lập trình thuật toán dành cho sinh viên đại học, sử dụng tập từ khóa khẳng định (`ai`, `data science`, `ctf`, `icpc`, `hackathon`, `lap trinh`) kết hợp danh sách loại trừ các sự kiện học thuật không đúng chuyên ngành (hội thảo tuyển dụng, thi ngoại ngữ, cuộc thi nghệ thuật). Thứ hai, về khung thời gian và tính xác thực nguồn, mốc thời gian tổ chức phải nằm trong cửa sổ năm hiện tại $\pm 1$ (`2025–2027`) và bài viết bắt buộc sở hữu liên kết trang chủ chính thức của ban tổ chức; mọi bài tổng hợp từ cổng tin tức không dẫn về trang gốc đều bị loại bỏ tại tầng lọc trước khi đưa vào lớp Bạc.
+
+Danh mục nguồn hạt giống được đăng ký tường minh trong mã nguồn theo ba nhóm phân cấp. Nhóm nguồn chính thức (`CURATED_SEED_URLS`) bao gồm 18 trang chủ các sân chơi công nghệ uy tín thường niên dành cho sinh viên Việt Nam và khu vực như `challenge.zalo.ai`, `codetour.org`, `thucchien.ai`, `dataforlife.vn`, `vietnamdatathon.com`, `qvic.vn` và `event.navercorp.vn`. Nhóm nguồn cổng tổng hợp và sơ đồ trang (`DEFAULT_RSS_FEEDS`, `DEFAULT_SITEMAP_URLS`, `DEFAULT_VIETNAM_HUBS`) theo dõi các đầu mối như `ybox.vn`, `vnoi.info`, `topdev.vn` và `khoahoctre.com.vn` nhằm phát hiện sớm các cuộc thi mới công bố trước khi trích xuất liên kết trang đích. Nhóm truy vấn mở rộng (`DEFAULT_GDELT_QUERIES` và `DEFAULT_TIER2_QUERIES`) thực thi có giới hạn ngân sách dưới 5% hạn mức miễn phí hàng tháng để bổ khuyết các cuộc thi cấp câu lạc bộ hoặc cấp khoa mới phát sinh.
 
 #### 3.1.3. Quy trình chuẩn bị và tiền xử lý dữ liệu
 
-*(Đang chờ triển khai nội dung)*
+Dữ liệu cuộc thi trên Internet không tồn tại sẵn dưới dạng bảng có cấu trúc mà phân tán dưới dạng mã HTML phức tạp. Lấy mẫu **`Zalo AI Challenge 2026`** làm ví dụ xuyên suốt: khi mới phát hiện từ kênh truyền thông cộng đồng, liên kết thô ban đầu có dạng `https://www.challenge.zalo.ai/trang-chu/?utm_source=facebook&fbclid=IwZXh0bgNhZW0#overview`. Nếu chỉ gửi yêu cầu HTTP tĩnh bằng thư viện `httpx`, máy chủ chỉ trả về một bộ khung ứng dụng trang đơn (SPA) rỗng thiếu toàn bộ thông tin thể lệ như đoạn HTML dưới đây:
+
+```html
+<!DOCTYPE html>
+<html lang="vi">
+<head><title>Zalo AI Challenge</title></head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/assets/index-B9f1k2.js"></script>
+</body>
+</html>
+```
+
+Ngay cả khi trình duyệt ảo Chromium hoàn tất chạy JavaScript để dựng toàn bộ DOM, dữ liệu thô thu được vẫn chưa thể đưa thẳng vào máy chủ phân tích DuckDB hay nạp vào cơ sở dữ liệu vector Qdrant vì vướng năm vấn đề kỹ thuật được hệ thống hóa trong Bảng 3.2.
+
+###### Bảng 3.2: Năm vấn đề kỹ thuật của dữ liệu thô thu thập từ web và phương pháp tiền xử lý tương ứng
+
+| Vấn đề dữ liệu thô | Biểu hiện quan sát trên mẫu thô | Hệ quả nếu phân tích trực tiếp | Phương pháp tiền xử lý áp dụng |
+| :--- | :--- | :--- | :--- |
+| Phụ thuộc kết xuất JavaScript | Thẻ `<div id="root"></div>` rỗng khi chỉ gọi HTTP GET thông thường | Mất 100% nội dung mô tả đề bài, thể lệ và giải thưởng | Dùng `Playwright` và `Crawl4AI` thực thi mã JavaScript để chụp DOM hoàn chỉnh [4], [11] |
+| Nhiễu giao diện và thẻ điều khiển | Lẫn mã `<nav>`, `<footer>`, `<script>`, `<style>` và nút chuyển ngôn ngữ | Làm loãng ngữ cảnh nhúng vector và tăng tiêu thụ token LLM | Áp dụng `DefaultMarkdownGenerator` lọc DOM rác về Markdown có cấu trúc |
+| Phân mảnh thông tin đa trang | Tổng quan nằm ở `/`, quy chế thi cá nhân nằm ở `/regulations` | Bản ghi thiếu ngày hạn chót nộp bài hoặc thiếu cơ cấu giải | Mở rộng `AdaptiveCrawler` gộp nhiều trang con bằng thẻ phân ranh `ACDP_PAGE_BOUNDARY` |
+| Trùng lặp biến thể URL | Cùng trang đích nhưng đính kèm `www.`, `/trang-chu`, `?utm_source=...` | Sinh bản sao trùng lặp làm sai lệch tổng tiền thưởng thống kê | Chuẩn hóa chính tắc RFC 3986 bỏ `www.`, tham số theo dõi và neo `#` |
+| Chuỗi ngày tháng và tiền tệ tự do | Ngày ghi `"01/10/2026 - 26/10/2026"`, tiền ghi `"USD 12,000"` | Không thể sắp xếp theo thời gian hay tính tổng `SUM(VND)` | Phân giải định dạng ISO-8601 (`YYYY-MM-DD`) và quy đổi `VND` tất định |
+
+Một trích đoạn DOM sau khi kết xuất từ trang gốc cho thấy sự pha trộn giữa thẻ điều hướng, mã theo dõi và nội dung nghiệp vụ khiến công cụ truy vấn SQL không thể xử lý trực tiếp:
+
+```html
+<header><nav><a href="/vi">Trang chủ</a><a href="/regulations">Thể lệ</a></nav></header>
+<script>window.__INITIAL_STATE__={"lang":"vi"};</script>
+<main>
+  <h1>Zalo AI Challenge 2026</h1>
+  <p>Giải thưởng: USD 12,000. Thời gian: 01/10/2026 - 16/11/2026.</p>
+</main>
+<footer>© 2026 Zalo AI. Chính sách bảo mật.</footer>
+```
+
+Để chuyển đổi khối dữ liệu thô kể trên thành dữ liệu sạch sẵn sàng cho bước trích xuất lược đồ, hệ thống thực thi tuần tự bốn bước tiền xử lý sau đây, đồng thời biến đổi hình thái của mẫu `Zalo AI Challenge 2026` qua từng chặng:
+
+1. **Bước 1 (Chuẩn hóa liên kết chính tắc theo RFC 3986, hàm `normalize_canonical_url`)**: Loại bỏ tiền tố `www.`, đưa giao thức về `https`, bỏ đoạn đường dẫn trang chủ dư thừa `/trang-chu`, xóa toàn bộ tham số theo dõi quảng cáo (`utm_source`, `fbclid`) và phần neo `#overview`. Hình dáng liên kết thu được chuẩn nhất quán:
+   ```text
+   https://challenge.zalo.ai
+   ```
+2. **Bước 2 (Kết xuất trang động và hợp nhất đa trang, hàm `package_bronze_html`)**: Trình duyệt Chromium tải đồng thời trang gốc và trang phụ `/regulations`, đóng gói chung vào một tài liệu HTML duy nhất ngăn cách bằng thẻ chú thích ranh giới trước khi lưu lên lớp Đồng:
+   ```html
+   <!-- Trang chính: https://challenge.zalo.ai -->
+   <main><h1>Zalo AI Challenge 2026</h1>...</main>
+   <!-- ACDP_PAGE_BOUNDARY url="https://challenge.zalo.ai/regulations" -->
+   <section><h2>Thể lệ tham dự</h2><p>Đội thi từ 1 đến 5 thành viên...</p></section>
+   ```
+3. **Bước 3 (Lọc nhiễu DOM và chuyển đổi sang Markdown sạch, hàm `html_to_clean_markdown`)**: Gọi bộ chuyển đổi `DefaultMarkdownGenerator` trong RAM để loại bỏ hoàn toàn `<header>`, `<nav>`, `<footer>`, `<script>` và chuẩn hóa khoảng trắng, giữ lại nguyên vẹn phân cấp tiêu đề `#`, `##` làm đầu vào chung cho cả LLM lớp Bạc lẫn bộ phân đoạn RAG:
+   ```markdown
+   # Zalo AI Challenge 2026
+   Cuộc thi Trí tuệ Nhân tạo toàn quốc dành cho sinh viên và kỹ sư trẻ...
+   ## Thể lệ tham dự
+   - Đối tượng: Sinh viên đại học và lập trình viên AI (1 đến 5 thành viên).
+   - Tổng giá trị giải thưởng: USD 12,000. Hạn đăng ký: 26/10/2026.
+   ```
+4. **Bước 4 (Trích xuất siêu dữ liệu tất định và chuẩn hóa đơn vị sơ bộ)**: Trước khi gọi LLM, bộ phân tích tất định quét thẻ OpenGraph, địa chỉ liên hệ và dùng biểu thức chính quy chuẩn hóa ngày hạn chót về chuẩn ISO-8601 (`2026-10-26`) kèm quy đổi tổng giải thưởng ngoại tệ theo tỷ giá cấu hình (`25.400 VND/USD`) thành giá trị số nguyên:
+   ```json
+   {
+     "canonical_url": "https://challenge.zalo.ai",
+     "season_year": 2026,
+     "official_rules_url": "https://challenge.zalo.ai/regulations",
+     "organizer_contact": "aichallenge@zalo.me",
+     "parsed_deadline_iso": "2026-10-26",
+     "estimated_prize_vnd_hint": 304800000
+   }
+   ```
+
+---
 
 ### 3.2. Cấu trúc dự án và thiết kế lược đồ tổng thể
 
 #### 3.2.1. Tổ chức mã nguồn và cấu hình hệ thống
 
-*(Đang chờ triển khai nội dung)*
+Mã nguồn dự án được phân tách thành các gói chuyên biệt nhằm bảo đảm sự độc lập giữa đường ống xử lý dữ liệu nền (`src/acdp/v2/`), máy chủ dịch vụ web (`src/acdp/api/`), luồng điều phối (`src/acdp/flows/`) và giao diện người dùng (`apps/web/`). Cách tổ chức cây thư mục theo từng miền chức năng được tổng hợp tại Bảng 3.3.
+
+###### Bảng 3.3: Tổ chức cấu trúc thư mục mã nguồn và các mô-đun cốt lõi của nền tảng ACDP
+
+| Đường dẫn | Thành phần chính | Trách nhiệm kỹ thuật |
+| :--- | :--- | :--- |
+| `src/acdp/config.py` | `AppConfig`, `create_r2_client()` | Nạp biến môi trường `.env`, khóa lưu trữ R2, giới hạn tài nguyên DuckDB và tự nhận diện Pooler Postgres |
+| `src/acdp/v2/` | `discovery.py`, `bronze_crawl.py`, `silver_transform.py`, `schemas.py`, `entity_resolution.py`, `data_contracts.py`, `gold_star_schema.py`, `rag_ingest.py`, `run_manifest.py`, `security_audit.py` | Cài đặt toàn bộ đường ống Medallion v2, mô hình hóa Kimball, nạp vector Qdrant, truy vết gốc dữ liệu và kiểm toán bảo mật |
+| `src/acdp/api/` | `main.py`, `dependencies.py`, `db/models.py`, `routers/`, `services/rag_service.py`, `middleware/security.py` | Máy chủ FastAPI bất đồng bộ gồm 9 nhóm API, mô hình giao dịch OLTP và dịch vụ tìm kiếm ngữ nghĩa trực tuyến |
+| `src/acdp/flows/` | `medallion_pipeline.py` | Luồng điều phối tự động bốn tác vụ Prefect 3 chạy trực tiếp trên kho đối tượng Cloudflare R2 |
+| `apps/web/` | `app/(portal)/`, `types/api.d.ts`, `lib/` | Giao diện web Next.js 16 (App Router) tích hợp Tailwind CSS v4, Recharts và hợp đồng kiểu TypeScript tĩnh |
+| `docs/contracts/` | `odcs_silver_competitions_v3.yaml`, `rtm-registry.yaml` | Đặc tả hợp đồng dữ liệu ODCS v3.2.0 và ma trận truy vết nghiệp vụ phục vụ cổng kiểm định tự động |
+| `tests/` | `fixtures/`, `v2/`, `api/` | Tập dữ liệu giả lập chuẩn hóa và các kịch bản kiểm thử đơn vị, kiểm thử tích hợp đường ống |
+
+Mọi mô-đun trong hệ thống đều tham chiếu duy nhất thực thể `settings` khởi tạo từ `AppConfig` nhằm tránh phân mảnh biến môi trường rải rác. Đoạn mã minh họa bên dưới trích từ `src/acdp/config.py` cho thấy cơ chế khóa cứng lưu trữ R2 (ngăn pipeline ghi nhầm xuống đĩa cục bộ) và giới hạn bộ nhớ cho máy chủ truy vấn DuckDB:
+
+```python
+class AppConfig(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    bronze_storage_backend: Literal["cloudflare_r2"] = "cloudflare_r2"
+    bucket_name: str = Field(default="acdp-lakehouse")
+    duckdb_memory_limit: str = Field(default="256MB")
+    duckdb_threads: int = Field(default=2)
+    gold_mart_cache_ttl_seconds: int = Field(default=600, ge=0, le=3600)
+    usd_to_vnd_rate: int = Field(default=25400)
+```
 
 #### 3.2.2. Tổng quan lược đồ dữ liệu xuyên suốt các tầng
 
-*(Đang chờ triển khai nội dung)*
+Thách thức cốt lõi khi vận hành kiến trúc hai nhánh song song (Lakehouse phân tích và VectorDB ngữ nghĩa) là duy trì sự liên kết nhất quán cho cùng một cuộc thi từ lúc còn là HTML thô cho tới khi xuất hiện trên giao diện lọc hay trong câu trả lời của chatbot. Hệ thống sử dụng chuỗi định danh khóa tất định phát sinh theo quy tắc một chiều: mọi tầng hạ lưu đều bắt nguồn từ cặp `(canonical_url, season_year)`. Tiến hóa định danh khóa và hình thái vật lý của mẫu `Zalo AI Challenge 2026` qua từng lớp lưu trữ được tổng hợp tại Bảng 3.4.
+
+###### Bảng 3.4: Tiến hóa định danh khóa và hình thái lưu trữ của mẫu dữ liệu Zalo AI Challenge 2026 xuyên suốt các tầng
+
+| Tầng dữ liệu | Định danh khóa tại tầng | Giá trị cụ thể của mẫu | Định dạng & Vị trí lưu trữ |
+| :--- | :--- | :--- | :--- |
+| Phát hiện nguồn | `raw_url` $\rightarrow$ `canonical_url` | `https://challenge.zalo.ai` | JSON manifest trong `bronze/_discovery/` |
+| Lớp Đồng (Bronze) | `bronze_key` | `bronze/challenge.zalo.ai/year=2026/month=09/day=15/1757923200.html` | HTML nguyên trạng nén UTF-8 trên R2 |
+| Lớp Bạc (Silver) | `competition_key` (SHA-256 64 ký tự) | `62469dc6dfb6dd1588d48c11099cb5b76dcc40f770c97753250295be2205085b` | JSON và 3 tệp Parquet cột (`Zstd`) trên R2 |
+| Lớp Vàng (Gold) | `competition_sk` (khóa thay thế `BIGINT`) | `1` (ánh xạ 1-1 với `competition_key`) | 15 tệp Parquet hình sao Kimball trên R2 [9] |
+| Kho vector (Qdrant) | `point_id` (`UUIDv5`) | `e39fe62f-eba3-5a66-96d1-5fcddeb8f914` (cho `Chunk #1`) | Vector 1.024 chiều + 12 trường tải trọng |
+| Giao dịch (OLTP) | `competition_key` (khóa ngoại logic) | `62469dc6dfb6dd1588d48c11099cb5b76dcc40f770c97753250295be2205085b` | Bảng `bookmarks`, `team_workspaces` trên PostgreSQL 18 |
+
+Mã băm `competition_key` được sinh tất định bằng hàm `compute_competition_key` trong `src/acdp/v2/schemas.py` bằng cách nối URL chính tắc với năm mùa giải (`season_year`), bảo đảm cùng một cuộc thi qua nhiều mùa (như mùa 2025 và mùa 2026 cùng dùng tên miền gốc `challenge.zalo.ai`) không ghi đè lẫn nhau nhưng vẫn hợp nhất được khi cùng một mùa bị nhiều trang tin đăng lại:
+
+```python
+def compute_competition_key(canonical_url: str, season_year: int | None) -> str:
+    seed = f"{canonical_url}#season={season_year}" if season_year else canonical_url
+    return hashlib.sha256(seed.encode("utf-8")).hexdigest()
+```
+
+---
 
 ### 3.3. Triển khai lớp thu thập và lưu trữ thô
 
 #### 3.3.1. Cài đặt phát hiện nguồn và bộ nhớ đệm trạng thái
 
-*(Đang chờ triển khai nội dung)*
+Quá trình phát hiện nguồn trong `src/acdp/v2/discovery.py` thu thập ứng viên từ danh sách hạt giống, tệp `sitemap.xml`, luồng `RSS/Atom` (đọc bằng thư viện an toàn `defusedxml` chống tấn công thực thể XML) và API tin tức GDELT 2.0. Đối với các trang tin tổng hợp như `ybox.vn` hay `topdev.vn`, hệ thống giải quyết liên kết chuyển tiếp để ưu tiên thu nhận URL trang chủ gốc. Nhằm tránh tải lại những trang web không thay đổi giữa hai chu kỳ chạy, mô-đun đối chiếu tiêu đề phản hồi `ETag` và `Last-Modified` với tệp bộ nhớ đệm trạng thái `bronze/_discovery/http_cache.json` lưu trên R2 bằng cơ chế yêu cầu có điều kiện HTTP [10]:
+
+```python
+headers = dict(DEFAULT_HTTP_HEADERS)
+if cached_entry := http_cache.get(candidate.canonical_url):
+    if cached_entry.get("etag"):
+        headers["If-None-Match"] = cached_entry["etag"]
+    elif cached_entry.get("last_modified"):
+        headers["If-Modified-Since"] = cached_entry["last_modified"]
+resp = await client.head(candidate.canonical_url, headers=headers, follow_redirects=True)
+candidate.needs_crawl = resp.status_code != 304
+```
+
+Khi máy chủ nguồn trả về mã trạng thái HTTP `304 Not Modified`, cờ `needs_crawl` được gắn giá trị `false` giúp trình thu thập Playwright bỏ qua hoàn toàn bước dựng trình duyệt tốn tài nguyên. Ngược lại, khi phát hiện thay đổi mới đối với mẫu `Zalo AI Challenge 2026`, hàng đợi thu thập nhận được đối tượng ứng viên `DiscoveredCandidate` chuẩn hóa như sau:
+
+```json
+{
+  "canonical_url": "https://challenge.zalo.ai",
+  "raw_url": "https://www.challenge.zalo.ai/trang-chu/?utm_source=facebook",
+  "domain": "challenge.zalo.ai",
+  "discovery_tier": "seed_baseline",
+  "http_status": 200,
+  "needs_crawl": true,
+  "relevance_score": 0.96
+}
+```
 
 #### 3.3.2. Thực thi thu thập trang động và lưu trữ lớp Đồng
 
-*(Đang chờ triển khai nội dung)*
+Mô-đun `src/acdp/v2/bronze_crawl.py` nhận danh sách các URL có `needs_crawl = true` và khởi chạy trình duyệt Chromium ẩn đầu thông qua `AsyncWebCrawler` và `AdaptiveCrawler` của `Crawl4AI` [4]. Bên cạnh trang chủ gốc, trình thu thập bám theo tối đa năm đường dẫn con chứa từ khóa ngữ cảnh quan trọng (`/regulations`, `/the-le`, `/prizes`, `/faq`, `/timeline`) để bảo đảm thu nạp đầy đủ các điều khoản quy định vốn thường không đặt ở trang bìa. Toàn bộ nội dung HTML của các trang con được ghép nối với trang chủ bằng chú thích ranh giới `<!-- ACDP_PAGE_BOUNDARY url="..." -->` bởi hàm `package_bronze_html`.
+
+Thay vì ghi tệp ra ổ đĩa cục bộ dễ gây rò rỉ hoặc tràn dung lượng container, nội dung HTML đã ghép được tính mã băm nội dung SHA-256 (`content_hash`) nhằm kiểm tra chống trùng lặp bất biến: nếu khóa `content_hash` trùng với ảnh chụp gần nhất của cùng tên miền, lần tải lên được bỏ qua với trạng thái `skipped_unchanged`. Khi có nội dung mới, luồng byte UTF-8 được đẩy thẳng lên dịch vụ lưu trữ đối tượng Cloudflare R2 [2] theo phân vùng thời gian bằng `boto3`:
+
+```python
+s3_client.put_object(
+    Bucket=settings.bucket_name,
+    Key="bronze/challenge.zalo.ai/year=2026/month=09/day=15/1757923200.html",
+    Body=packaged_html.encode("utf-8"),
+    ContentType="text/html; charset=utf-8",
+    Metadata={
+        "content_hash": content_hash,
+        "source_url": "https://challenge.zalo.ai",
+        "crawled_at": "2026-09-15T08:00:00Z",
+        "page_count": "2",
+    },
+)
+```
+
+Ngay sau thao tác ghi, tập lệnh kiểm định `bronze_validate.py` rà soát 10 khóa siêu dữ liệu bắt buộc (`content_hash`, `source_url`, `crawled_at`, `http_status`, `source`, `layer`, `format`, `page_count`, `content_bytes`, `crawl_mode`), xác nhận tệp không bị trang lỗi `403/502` che khuất và đạt ngưỡng kích thước tối thiểu trước khi bàn giao sang lớp Bạc.
+
+---
 
 ### 3.4. Triển khai lớp xử lý và chuẩn hóa dữ liệu
 
 #### 3.4.1. Cài đặt quy trình trích xuất kết hợp luật và mô hình ngôn ngữ
 
-*(Đang chờ triển khai nội dung)*
+Lớp Bạc trong `src/acdp/v2/silver_transform.py` vận hành theo mô hình "bánh kẹp tất định" (Deterministic Sandwich): trước khi gọi mô hình ngôn ngữ lớn, hệ thống chạy các bộ luật tất định để chuyển đổi HTML thành Markdown sạch, trích xuất các cặp ngày tháng, liên hệ thư điện tử, URL thể lệ và lọc phạm vi cuộc thi. Khi vượt qua cửa ngõ phạm vi, văn bản Markdown sạch được truyền qua thư viện `Instructor` [8] kết nối với mô hình `Gemini 3.5 Flash-Lite` để ánh xạ cấu trúc vào mô hình `Competition` của `Pydantic v2`:
+
+```python
+client = instructor.from_litellm(litellm.completion)
+extracted: Competition = client.chat.completions.create(
+    model=LLM_PROVIDER,
+    response_model=Competition,
+    max_retries=2,
+    messages=[
+        {"role": "system", "content": SYSTEM_EXTRACTION_PROMPT},
+        {"role": "user", "content": f"Metadata gợi ý:\n{hints_json}\n\nVăn bản cuộc thi:\n{clean_md}"},
+    ],
+)
+```
+
+Để minh họa trực tiếp cách dữ liệu văn bản phi cấu trúc (plain text / Markdown) được biến đổi thành dữ liệu bán cấu trúc (JSON) tại lớp Bạc, hai khung dữ liệu dưới đây trình bày hình dáng của mẫu **`Zalo AI Challenge 2026`** ngay trước và ngay sau khi thực thi mô-đun trích xuất.
+
+**Hình dáng dữ liệu phi cấu trúc TRƯỚC khi xử lý (Clean Markdown đầu vào):**
+
+```markdown
+# Zalo AI Challenge 2026
+Cuộc thi Trí tuệ Nhân tạo toàn quốc dành cho sinh viên đại học và kỹ sư trẻ tại Việt Nam, tập trung vào các bài toán Agentic AI và Computer Vision.
+
+## Đối tượng và Quy định đội thi
+Thí sinh là sinh viên các trường đại học hoặc lập trình viên AI trẻ. Đăng ký thi trực tuyến trên cổng challenge.zalo.ai. Mỗi đội gồm từ 1 đến 5 thành viên (chấp nhận thí sinh đăng ký cá nhân 1 người). Tham dự hoàn toàn miễn phí.
+
+## Giải thưởng và Lịch trình
+- Tổng giá trị giải thưởng: USD 12,000 (Giải Nhất trị giá 5,000 USD tiền mặt).
+- Mở cổng đăng ký: 01/10/2026 | Vòng loại (Qualification Round): 26/10/2026 - 16/11/2026 | Chung kết (Final Pitch): 01/12/2026 - 12/12/2026.
+- Chi tiết quy chế xem tại: https://challenge.zalo.ai/regulations | Liên hệ BTC: aichallenge@zalo.me
+```
+
+**Hình dáng dữ liệu bán cấu trúc NGAY SAU khi xử lý (Bản ghi JSON chuẩn `Competition`):**
+
+```json
+{
+  "competition_key": "62469dc6dfb6dd1588d48c11099cb5b76dcc40f770c97753250295be2205085b",
+  "name": "Zalo AI Challenge 2026",
+  "url": "https://challenge.zalo.ai",
+  "organizers": ["Zalo AI"],
+  "category": ["Artificial Intelligence", "Computer Vision"],
+  "target_audience": "Sinh viên đại học và lập trình viên AI tại Việt Nam",
+  "team_size_min": 1,
+  "team_size_max": 5,
+  "is_team_required": false,
+  "is_individual_allowed": true,
+  "eligibility_level": "all_students",
+  "mode": "online",
+  "participation_fee": "Miễn phí",
+  "total_prize_pool": "USD 12,000",
+  "total_prize_vnd": 304800000,
+  "registration_status": "open",
+  "registration_start_date": "2026-10-01",
+  "registration_deadline_date": "2026-11-16",
+  "event_start_date": "2026-10-26",
+  "event_end_date": "2026-12-12",
+  "official_rules_url": "https://challenge.zalo.ai/regulations",
+  "organizer_contact": "aichallenge@zalo.me",
+  "season_year": 2026,
+  "prizes": [
+    {
+      "tier_rank": 1, "tier": "First Place", "reward": "5,000 USD",
+      "quantity": 1, "currency": "USD", "prize_type": "cash",
+      "estimated_value_vnd": 127000000, "is_scholarship": false
+    }
+  ],
+  "timeline_stages": [
+    {
+      "stage_order": 1, "stage_name": "Qualification Round",
+      "start_date_iso": "2026-10-26", "end_date_iso": "2026-11-16"
+    },
+    {
+      "stage_order": 2, "stage_name": "Final Pitch",
+      "start_date_iso": "2026-12-01", "end_date_iso": "2026-12-12"
+    }
+  ]
+}
+```
+
+Cơ chế nhận diện từ ngữ trong văn bản thể lệ để gán vào từng trường JSON được phân giải theo hai nhóm cơ chế. Nhóm thứ nhất là suy luận ngữ nghĩa kết hợp ràng buộc kiểu `Pydantic`: khi đọc cụm *"từ 1 đến 5 thành viên (chấp nhận thí sinh đăng ký cá nhân 1 người)"*, bộ trích xuất tách cận dưới `team_size_min = 1`, cận trên `team_size_max = 5`, đồng thời bộ kiểm định `@model_validator` tự suy ra `is_individual_allowed = true` và `is_team_required = false` vì cận dưới bằng 1. Tương tự, cụm *"sinh viên các trường đại học hoặc lập trình viên AI trẻ"* được phân loại về nhãn liệt kê chuẩn `eligibility_level = "all_students"`, còn cụm *"thi trực tuyến trên cổng challenge.zalo.ai"* ánh xạ về `mode = "online"`. Nhóm thứ hai là chuẩn hóa tất định hậu xử lý: các chuỗi ngày viết theo thói quen Việt Nam (`DD/MM/YYYY`) được chuyển sang định dạng `YYYY-MM-DD`, còn các mức tiền ngoại tệ (`USD 12,000` và `5,000 USD`) được bộ phân tích `_parse_number_token` tách giá trị số và nhân với tỷ giá `25.400 VND/USD` thành `304800000` và `127000000`. Chi tiết đối chiếu từng cụm từ nhận diện được hệ thống hóa tại Bảng 3.5.
+
+###### Bảng 3.5: Đối chiếu cụm từ nhận diện từ văn bản thể lệ sang trường JSON chuẩn hóa của mẫu Zalo AI Challenge 2026
+
+| Cụm từ trong văn bản phi cấu trúc | Kỹ thuật nhận diện | Trường JSON đích | Giá trị chuẩn hóa sau xử lý |
+| :--- | :--- | :--- | :--- |
+| `# Zalo AI Challenge 2026` | Tiêu đề H1 + trích năm `2026` | `name`, `season_year` | `"Zalo AI Challenge 2026"`, `2026` |
+| `Agentic AI và Computer Vision` | Phân loại chủ đề có kiểm soát | `category` | `["Artificial Intelligence", "Computer Vision"]` |
+| `từ 1 đến 5 thành viên (chấp nhận... 1 người)` | Trích cận + `@model_validator` | `team_size_min`, `team_size_max`, `is_individual_allowed`, `is_team_required` | `1`, `5`, `true`, `false` |
+| `thi trực tuyến` | Ánh xạ từ khóa hình thức | `mode` | `"online"` |
+| `Tham dự hoàn toàn miễn phí` | Chuẩn hóa chi phí tham dự | `participation_fee` | `"Miễn phí"` |
+| `Tổng giá trị giải thưởng: USD 12,000` | Bóc chuỗi + nhân tỷ giá 25.400 | `total_prize_pool`, `total_prize_vnd` | `"USD 12,000"`, `304800000` |
+| `Giải Nhất trị giá 5,000 USD tiền mặt` | Tách bảng lồng ghép `PrizeTier` | `prizes[0].{tier_rank, currency, prize_type, estimated_value_vnd}` | `1`, `"USD"`, `"cash"`, `127000000` |
+| `Mở cổng đăng ký: 01/10/2026` | Regex + `datetime.date` ISO | `registration_start_date` | `"2026-10-01"` |
+| `Vòng loại (Qualification Round): 26/10/2026 - 16/11/2026` | Tách mốc vòng thi lồng ghép | `timeline_stages[0]`, `event_start_date`, `registration_deadline_date` | `"2026-10-26"`, `"2026-11-16"` |
+| `https://challenge.zalo.ai/regulations` và `aichallenge@zalo.me` | Bộ lọc tất định tên miền & email | `official_rules_url`, `organizer_contact` | URL quy chế gốc & email BTC |
 
 #### 3.4.2. Đặc tả chi tiết từng trường dữ liệu lớp Bạc
 
-*(Đang chờ triển khai nội dung)*
+Toàn bộ dữ liệu bán cấu trúc sau trích xuất được làm phẳng theo quan hệ 1-nhiều thành ba tệp Parquet chuẩn hóa có tổng cộng **65 cột** (gồm 46 cột tại bảng chính `competitions.parquet`, 10 cột tại bảng giải thưởng `prizes.parquet` và 9 cột tại bảng tiến độ `timeline_stages.parquet`). Từ điển dữ liệu đầy đủ 46 trường của bảng `competitions.parquet` được đặc tả trong Bảng 3.6, còn 19 trường của hai bảng phụ thuộc được đặc tả trong Bảng 3.7.
+
+###### Bảng 3.6: Đặc tả từ điển dữ liệu bảng thực thể trung tâm competitions.parquet tại lớp Bạc (46 trường)
+
+| STT | Tên trường | Kiểu PyArrow | Rỗng | Ý nghĩa nghiệp vụ và quy tắc sinh giá trị |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | `competition_key` | `string` | Không | Mã băm SHA-256 của `(canonical_url, season_year)` làm khóa định danh duy nhất |
+| 2 | `name` | `string` | Không | Tên chính thức của cuộc thi đã loại bỏ khoảng trắng thừa |
+| 3 | `tagline` | `string` | Có | Khẩu hiệu hoặc mô tả ngắn một dòng của cuộc thi nếu có |
+| 4 | `url` | `string` | Không | Liên kết trang chủ chính tắc chuẩn hóa theo RFC 3986 |
+| 5 | `summary` | `string` | Không | Tóm tắt nội dung, mục tiêu và bài toán trọng tâm của cuộc thi |
+| 6 | `organizers` | `list<string>` | Không | Danh sách đơn vị đứng ra tổ chức chính |
+| 7 | `partners_and_sponsors` | `list<string>` | Không | Danh sách đối tác chuyên môn và nhà tài trợ đồng hành |
+| 8 | `category` | `list<string>` | Không | Danh sách lĩnh vực chuyên môn (AI, Data Science, Security, Web, IoT...) |
+| 9 | `target_audience` | `string` | Có | Chuỗi mô tả đối tượng mục tiêu nguyên văn từ thể lệ |
+| 10 | `team_size_min` | `int32` | Có | Số lượng thành viên tối thiểu của một đội thi (`>= 1`) |
+| 11 | `team_size_max` | `int32` | Có | Số lượng thành viên tối đa của một đội thi (`>= team_size_min`) |
+| 12 | `is_team_required` | `bool` | Không | Cờ bắt buộc thi theo đội nhóm (`true` nếu `team_size_min > 1`) |
+| 13 | `team_description` | `string` | Có | Ghi chú chi tiết quy định ghép đội hoặc quy tắc liên trường |
+| 14 | `is_individual_allowed` | `bool` | Có | Cờ cho phép thí sinh đăng ký dự thi độc lập một người |
+| 15 | `eligibility_level` | `string` | Không | Nhãn đối tượng chuẩn hóa (`undergraduate`, `all_students`, `open`, `unknown`) |
+| 16 | `allowed_majors` | `list<string>` | Không | Danh sách ngành học được phép dự thi (mặc định danh sách rỗng nếu mở rộng) |
+| 17 | `required_skills` | `list<string>` | Không | Kỹ năng công nghệ đề cập trong đề bài phục vụ đối sánh hồ sơ sinh viên |
+| 18 | `mode` | `string` | Không | Hình thức thi đấu chuẩn hóa (`online`, `offline`, `hybrid`, `unknown`) |
+| 19 | `location` | `string` | Có | Địa điểm tổ chức vòng chung kết hoặc thi trực tiếp |
+| 20 | `participation_fee` | `string` | Có | Thông tin lệ phí tham dự nguyên văn (thường là `"Miễn phí"`) |
+| 21 | `total_prize_pool` | `string` | Có | Chuỗi tổng giải thưởng gốc công bố trên trang web |
+| 22 | `total_prize_vnd` | `int64` | Không | Giá trị quy đổi về đồng Việt Nam để cộng gộp thống kê ở lớp Vàng |
+| 23 | `registration_start` | `string` | Có | Chuỗi ngày mở cổng đăng ký nguyên văn trước chuẩn hóa |
+| 24 | `registration_deadline` | `string` | Có | Chuỗi hạn chót đăng ký nguyên văn trước chuẩn hóa |
+| 25 | `registration_status` | `string` | Không | Trạng thái đăng ký (`open`, `upcoming`, `closed`, `unknown`) |
+| 26 | `event_start` | `string` | Có | Chuỗi ngày khai mạc cuộc thi nguyên văn |
+| 27 | `event_end` | `string` | Có | Chuỗi ngày kết thúc chung kết nguyên văn |
+| 28 | `team_registration_deadline` | `string` | Có | Chuỗi hạn chót chốt danh sách đội nguyên văn |
+| 29 | `registration_start_date` | `date32` | Có | Ngày mở đăng ký chuẩn ISO-8601 (`YYYY-MM-DD`) |
+| 30 | `registration_deadline_date` | `date32` | Có | Hạn chót đăng ký chuẩn ISO-8601 |
+| 31 | `event_start_date` | `date32` | Có | Ngày bắt đầu thi chuẩn ISO-8601 |
+| 32 | `event_end_date` | `date32` | Có | Ngày kết thúc cuộc thi chuẩn ISO-8601 |
+| 33 | `team_registration_deadline_date` | `date32` | Có | Hạn chót ghép đội chuẩn ISO-8601 |
+| 34 | `challenge_overview` | `string` | Có | Mô tả chi tiết yêu cầu kỹ thuật của các bài toán thử thách |
+| 35 | `submission_platform` | `string` | Có | Nền tảng nộp bài hoặc đánh giá mã nguồn (GitHub, Kaggle, portal riêng) |
+| 36 | `official_rules_url` | `string` | Có | Liên kết trang quy chế hoặc tệp `.pdf`/`.docx` thể lệ chính thức |
+| 37 | `organizer_contact` | `string` | Có | Thư điện tử hoặc kênh hỗ trợ chính thức của ban tổ chức |
+| 38 | `requires_advisor` | `bool` | Có | Cờ xác định thể lệ có bắt buộc giảng viên hướng dẫn ký xác nhận hay không |
+| 39 | `source_url` | `string` | Có | Liên kết nguồn gốc nơi phát hiện bản ghi trước hợp nhất |
+| 40 | `bronze_key` | `string` | Có | Đường dẫn tệp HTML trên Cloudflare R2 lớp Đồng làm gốc trích xuất |
+| 41 | `extracted_at` | `timestamp[us, UTC]` | Có | Dấu thời gian UTC thời điểm chạy trình trích xuất lớp Bạc |
+| 42 | `extractor_model` | `string` | Có | Tên mô hình LLM đã thực thi trích xuất để truy vết độ chính xác |
+| 43 | `schema_version` | `string` | Không | Phiên bản lược đồ Silver (mặc định `"v2"`) |
+| 44 | `season_year` | `int32` | Có | Năm mùa giải dùng làm khóa phân tách các kỳ thi thường niên |
+| 45 | `natural_key` | `string` | Có | Khóa tự nhiên kết hợp tên chuẩn hóa và năm mùa giải hỗ trợ đối chiếu trùng lặp |
+| 46 | `merged_source_urls` | `list<string>` | Không | Mảng tập hợp mọi URL nguồn đã được hợp nhất vào bản ghi này sau phân giải thực thể |
+
+###### Bảng 3.7: Đặc tả từ điển dữ liệu bảng prizes.parquet (10 trường) và timeline_stages.parquet (9 trường) tại lớp Bạc
+
+| Bảng | STT | Tên trường | Kiểu PyArrow | Rỗng | Ý nghĩa nghiệp vụ |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `prizes.parquet` | 1 | `competition_key` | `string` | Không | Khóa ngoại tham chiếu về `competitions.parquet` |
+| `prizes.parquet` | 2 | `competition_name` | `string` | Không | Tên cuộc thi hỗ trợ kiểm tra nhanh không cần nối bảng |
+| `prizes.parquet` | 3 | `tier_rank` | `int32` | Không | Thứ hạng giải thưởng (`1`: Giải Nhất, `2`: Giải Nhì...) |
+| `prizes.parquet` | 4 | `tier` | `string` | Không | Tên hạng giải chuẩn hóa (`First Place`, `Quán quân`...) |
+| `prizes.parquet` | 5 | `reward` | `string` | Không | Chuỗi mô tả phần thưởng gốc |
+| `prizes.parquet` | 6 | `quantity` | `int32` | Không | Số lượng suất giải trao cho hạng mục này |
+| `prizes.parquet` | 7 | `currency` | `string` | Không | Đơn vị tiền tệ (`VND`, `USD`, `OTHER`) |
+| `prizes.parquet` | 8 | `prize_type` | `string` | Không | Phân loại hiện kim hay phi tiền mặt (`cash`, `scholarship`, `in_kind`) |
+| `prizes.parquet` | 9 | `estimated_value_vnd` | `int64` | Không | Giá trị ước tính một suất quy đổi sang `VND` |
+| `prizes.parquet` | 10 | `is_scholarship` | `bool` | Không | Cờ đánh dấu phần thưởng mang tính chất học bổng hoặc khóa đào tạo |
+| `timeline_stages.parquet` | 1 | `competition_key` | `string` | Không | Khóa ngoại tham chiếu về `competitions.parquet` |
+| `timeline_stages.parquet` | 2 | `competition_name` | `string` | Không | Tên cuộc thi tương ứng |
+| `timeline_stages.parquet` | 3 | `stage_order` | `int32` | Không | Thứ tự tuần tự của vòng thi (`1, 2, 3...`) |
+| `timeline_stages.parquet` | 4 | `stage_name` | `string` | Không | Tên giai đoạn hoặc vòng thi |
+| `timeline_stages.parquet` | 5 | `start_date` | `string` | Có | Chuỗi ngày bắt đầu vòng thi nguyên văn |
+| `timeline_stages.parquet` | 6 | `end_date` | `string` | Có | Chuỗi ngày kết thúc vòng thi nguyên văn |
+| `timeline_stages.parquet` | 7 | `start_date_iso` | `date32` | Có | Ngày bắt đầu vòng thi chuẩn ISO-8601 |
+| `timeline_stages.parquet` | 8 | `end_date_iso` | `date32` | Có | Ngày kết thúc vòng thi chuẩn ISO-8601 |
+| `timeline_stages.parquet` | 9 | `description` | `string` | Có | Ghi chú tiêu chí xét duyệt hoặc yêu cầu sản phẩm của vòng thi |
 
 #### 3.4.3. Kiểm định dữ liệu và lưu trữ định dạng cột
 
-*(Đang chờ triển khai nội dung — bao gồm kiểm định Pydantic v2, Hợp đồng dữ liệu ODCS và Phân giải thực thể đa nguồn)*
+Trước khi ghi xuống lớp Bạc, mỗi bản ghi trải qua ba lớp kiểm soát chất lượng tuần tự. Đầu tiên, mô hình `Competition` trong `src/acdp/v2/schemas.py` thực thi kiểm định kiểu và logic liên trường của Pydantic v2 [14]: lọc sạch các chuỗi giữ chỗ vô nghĩa (`"N/A"`, `"unknown"`, `"TBD"`) thành `None`, ép `team_size_min <= team_size_max`, ép `event_start_date <= event_end_date` và loại bỏ các mục giải thưởng rỗng. Tiếp theo, mô-đun `src/acdp/v2/entity_resolution.py` chạy thuật toán phân giải thực thể năm giai đoạn để gom nhóm những bài viết nói về cùng một cuộc thi từ các cổng khác nhau (ví dụ bài đăng trên `ybox.vn` trỏ về `https://challenge.zalo.ai`) vào cùng một khóa `competition_key`, chọn bản ghi giàu thông tin hơn làm đại diện và lưu danh sách tất cả URL nguồn vào mảng `merged_source_urls`. Cuối cùng, cổng hợp đồng dữ liệu ODCS v3.2.0 (`src/acdp/v2/data_contracts.py`) áp dụng mẫu Write-Audit-Publish: các bản ghi đạt chuẩn mới được phép xuất bằng `PyArrow` thành ba tệp Parquet nén `Zstd` đẩy lên nhánh `s3://acdp-lakehouse/silver/v2/` [1], trong khi các bản ghi vi phạm ràng buộc bị cô lập sang nhánh cách ly `silver/quarantine/` kèm báo cáo nguyên nhân chi tiết.
 
 ### 3.5. Triển khai lớp mô hình hóa và phân tích
 
 #### 3.5.1. Cài đặt lược đồ hình sao và các bảng tổng hợp lớp Vàng
 
-*(Đang chờ triển khai nội dung)*
+Mô-đun `src/acdp/v2/gold_star_schema.py` nạp trực tiếp ba tệp Parquet từ lớp Bạc vào phiên làm việc `DuckDB` trên bộ nhớ RAM để khởi tạo lược đồ hình sao Kimball gồm 9 bảng lõi (6 bảng chiều, 2 bảng sự kiện, 1 bảng cầu) và 6 bảng tổng hợp phân tích theo đúng thiết kế tại `Hình 2.5` và `Hình 2.6` [9]. Nhằm giải quyết triệt để lỗi đếm lặp tổng giá trị giải thưởng khi kết nối đa-nhiều giữa cuộc thi và lĩnh vực chuyên môn, câu lệnh SQL tạo bảng sự kiện `fact_competitions` và bảng cầu `bridge_competition_domain` phân bổ trọng số đồng đều cho từng lĩnh vực thành phần:
+
+```sql
+CREATE OR REPLACE TABLE fact_competitions AS
+SELECT
+    dc.competition_sk,
+    COALESCE(CAST(strftime(s.registration_deadline_date, '%Y%m%d') AS INTEGER), -1) AS deadline_date_sk,
+    COALESCE(s.total_prize_vnd, 0) AS total_prize_vnd,
+    COALESCE(p_agg.prize_tier_count, 0) AS prize_tier_count,
+    COALESCE(t_agg.stage_count, 0) AS stage_count
+FROM silver_competitions s
+JOIN dim_competition dc ON s.competition_key = dc.competition_key;
+
+CREATE OR REPLACE TABLE bridge_competition_domain AS
+WITH exploded AS (
+    SELECT dc.competition_sk, UNNEST(s.category) AS domain_name
+    FROM silver_competitions s
+    JOIN dim_competition dc ON s.competition_key = dc.competition_key
+)
+SELECT
+    e.competition_sk, dd.domain_sk,
+    1.0 / COUNT(*) OVER (PARTITION BY e.competition_sk) AS allocation_weight
+FROM exploded e
+JOIN dim_domain dd ON e.domain_name = dd.domain_name;
+```
+
+Khi dòng dữ liệu của mẫu **`Zalo AI Challenge 2026`** đi qua bước biến đổi này, hệ thống gán khóa thay thế `competition_sk = 1`, ánh xạ ngày hạn đăng ký `2026-11-16` sang khóa chiều thời gian `deadline_date_sk = 20261116` thuộc học kỳ `HK1` năm học `2026-2027`, tách mảng hai lĩnh vực `["Artificial Intelligence", "Computer Vision"]` thành hai dòng trong bảng cầu với `allocation_weight = 0.5` mỗi lĩnh vực, và điền vào bảng tổng hợp giao diện `mart_competition_explorer` như trạng thái sau:
+
+```json
+{
+  "competition_sk": 1,
+  "competition_key": "62469dc6dfb6dd1588d48c11099cb5b76dcc40f770c97753250295be2205085b",
+  "name": "Zalo AI Challenge 2026",
+  "academic_year": "2026-2027",
+  "academic_term": "HK1",
+  "deadline_date_sk": 20261116,
+  "domain_weights": [
+    {"domain_name": "Artificial Intelligence", "allocation_weight": 0.5},
+    {"domain_name": "Computer Vision", "allocation_weight": 0.5}
+  ],
+  "total_prize_vnd": 304800000,
+  "prize_tier_count": 1,
+  "stage_count": 2
+}
+```
+
+Ngay sau khi kết xuất 15 tệp Parquet nén `Zstd` lên `s3://acdp-lakehouse/gold/`, tập lệnh kiểm định `src/acdp/v2/gold_validate.py` đối soát tính bảo toàn tổng tài chính giữa lớp Bạc và lớp Vàng: tổng trọng số $\sum \text{allocation\_weight}$ của từng `competition_sk` phải bằng `1.0`, mọi khóa ngoại `date_sk` không hợp lệ phải rơi về hàng rào sentinel `-1`, và tổng `SUM(total_prize_vnd)` trên `fact_competitions` phải khớp chính xác tới đơn vị đồng với `silver_competitions`.
 
 #### 3.5.2. Truy vấn trực tiếp trên kho tệp và kết nối công cụ phân tích
 
-*(Đang chờ triển khai nội dung)*
+Tại tầng phục vụ phân tích trực tuyến, máy chủ FastAPI không đồng bộ dữ liệu về ổ đĩa cục bộ mà mở kết nối `DuckDB` chế độ chỉ đọc (`read_only=True`) cấu hình tiện ích `httpfs` đọc thẳng các tệp Parquet `mart_*.parquet` trên Cloudflare R2 [2], [6]. Để triệt tiêu độ trễ vòng lặp mạng HTTP lặp lại khi nhiều sinh viên lọc trang tra cứu đồng thời, các kết quả truy vấn được lưu đệm qua lớp `GoldMartsTTLCache` trong RAM với thời gian sống `TTL = 600` giây và giới hạn tối đa `256` khóa truy vấn:
+
+```python
+con = duckdb.connect(":memory:", read_only=False)
+con.execute("INSTALL httpfs; LOAD httpfs;")
+con.execute("SET memory_limit='256MB'; SET threads=2;")
+con.execute(f"SET s3_endpoint='{r2_endpoint}'; SET s3_url_style='path';")
+rows = con.execute(
+    "SELECT name, total_prize_vnd, registration_deadline_date FROM read_parquet('s3://acdp-lakehouse/gold/mart_competition_explorer.parquet') WHERE registration_status = 'open'"
+).fetchall()
+```
+
+Song song với cổng web, một nhánh đồng bộ nhẹ xuất 19 khung nhìn SQL (`Views`) trực tiếp lên không gian làm việc `MotherDuck` (`acdp_gold`), cho phép công cụ phân tích nghiệp vụ `Metabase` kết nối bằng một chuỗi kết nối duy nhất để phục vụ giảng viên và cán bộ Khoa Công nghệ Thông tin trực quan hóa xu hướng cuộc thi theo từng học kỳ.
 
 ### 3.6. Triển khai lớp tìm kiếm ngữ nghĩa và hỏi đáp
 
-#### 3.6.1. Cài đặt phân đoạn văn bản, làm giàu siêu dữ liệu và nạp vector
+Quá trình cài đặt hệ thống hỏi đáp thể lệ trong các mô-đun `src/acdp/v2/rag_ingest.py` và `src/acdp/api/services/rag_service.py` tuân thủ chặt chẽ trình tự **bảy bước vận hành của mô hình RAG truyền thống** được minh họa tại `Hình 1.2` (`1. Phân đoạn` $\rightarrow$ `2. Nhúng tài liệu` $\rightarrow$ `3. Lưu trữ VectorDB` $\rightarrow$ `4. Nhúng truy vấn` $\rightarrow$ `5. Truy hồi VectorDB` $\rightarrow$ `6. Lời nhắc Ngữ cảnh + Truy vấn` $\rightarrow$ `7. Mô hình LLM sinh câu trả lời`) kết hợp bộ lọc siêu dữ liệu tại `Hình 2.7`. Bốn tiểu mục dưới đây hiện thực hóa tuần tự bảy bước đó trên chính văn bản mẫu `Zalo AI Challenge 2026`.
 
-*(Đang chờ triển khai nội dung)*
+#### 3.6.1. Chiến lược phân đoạn văn bản và làm giàu siêu dữ liệu
 
-#### 3.6.2. Cài đặt luồng truy hồi, tạo ngữ cảnh và sinh câu trả lời
+*(Tương ứng Bước 1 trong Hình 1.2: Chunking)*
 
-*(Đang chờ triển khai nội dung)*
+Khi áp dụng trực tiếp kỹ thuật phân đoạn văn bản lên tài liệu Markdown sạch của **`Zalo AI Challenge 2026`** (thu được ở Mục `3.4.1`), việc chọn sai chiến lược sẽ làm suy giảm trực tiếp độ chính xác truy hồi thể lệ. Nhóm nghiên cứu thực nghiệm đối chiếu ba chiến lược phân đoạn phổ biến trên cùng đoạn văn bản mẫu và tổng hợp kết quả tại Bảng 3.8.
+
+###### Bảng 3.8: So sánh ba chiến lược phân đoạn văn bản khi áp dụng lên tài liệu mẫu Zalo AI Challenge 2026
+
+| Chiến lược phân đoạn | Cách xử lý trên văn bản mẫu | Hạn chế / Ưu điểm thực tế |
+| :--- | :--- | :--- |
+| **Cắt cố định theo ký tự** (`chunk_size = 200`, `overlap = 30`) | Cắt máy móc đủ 200 ký tự bất chấp dấu chấm câu và tiêu đề | Đứt ngang giữa câu quy định giải thưởng (`"...Giải Nhất trị giá 5,000 \| USD tiền mặt..."`), làm mất đơn vị tiền tệ ở đoạn sau |
+| **Cắt đệ quy theo ký tự phân tách** (`\n\n`, `\n`, `. `) | Giữ nguyên ranh giới câu nhưng gộp nối tiếp cho đủ ngưỡng kích thước | Gom lẫn quy định đăng ký đội thi với lịch trình vòng loại vào cùng đoạn, hoặc tách rời tiêu đề `## Giải thưởng` khỏi gạch đầu dòng chi tiết |
+| **Phân đoạn ngữ nghĩa theo phân vị Cosine** (`PercentileSemanticChunker`) | Nhúng từng câu bằng BGE-M3, tính khoảng cách Cosine giữa hai câu liên tiếp và chỉ cắt tại ranh giới chuyển chủ đề vượt phân vị `90.0` (khi đạt `min_chunk_size >= 200`) | Giữ nguyên vẹn từng cụm điều khoản hoàn chỉnh về mặt ngữ nghĩa (đối tượng & giải thưởng tách bạch khỏi lịch trình), bảo toàn mạch thông tin khi truy vấn |
+
+Từ kết quả đối sánh tại Bảng 3.8, nhóm nghiên cứu lựa chọn và cài đặt lớp **`PercentileSemanticChunker`** trong `src/acdp/v2/rag_ingest.py` làm bộ phân đoạn chính thức (`breakpoint_percentile = 90.0`, `min_chunk_size = 200` ký tự), đồng thời gắn thêm tiền tố định danh nguồn `[Nguồn: <Tên cuộc thi> | URL: <canonical_url>]` ở đầu mỗi đoạn để chống nhầm lẫn chủ thể giữa các cuộc thi:
+
+```python
+class PercentileSemanticChunker:
+    def split_documents(self, documents: list[Document]) -> list[Document]:
+        for doc in documents:
+            sentences = [s.strip() for s in self.sentence_split_regex.split(doc.page_content) if s.strip()]
+            vectors = self.embeddings.embed_documents(sentences)
+            distances = [self._cosine_distance(vectors[i], vectors[i + 1]) for i in range(len(sentences) - 1)]
+            threshold = self._percentile(sorted(distances), self.breakpoint_percentile)
+            current = [sentences[0]]
+            for idx, sentence in enumerate(sentences[1:]):
+                if distances[idx] > threshold and len(" ".join(current)) >= self.min_chunk_size:
+                    chunks.append(Document(page_content=" ".join(current), metadata=dict(doc.metadata)))
+                    current = [sentence]
+                else:
+                    current.append(sentence)
+```
+
+Sau khi chạy `PercentileSemanticChunker` kết hợp làm giàu 12 trường siêu dữ liệu từ bảng `mart_competition_explorer` lớp Vàng (`competition_key`, `canonical_url`, `domain_slugs`, `mode_canonical`, `registration_status`, `is_free`, `total_prize_vnd`, `registration_deadline_iso`...), tài liệu `Zalo AI Challenge 2026` được chia thành **3 đoạn văn bản hoàn chỉnh về ngữ nghĩa**:
+
+```text
+Chunk #0: "[Nguồn: Zalo AI Challenge 2026 | URL: https://challenge.zalo.ai] Cuộc thi Trí tuệ Nhân tạo toàn quốc dành cho sinh viên đại học và kỹ sư trẻ tại Việt Nam, tập trung vào các bài toán Agentic AI và Computer Vision."
+Chunk #1: "[Nguồn: Zalo AI Challenge 2026 | URL: https://challenge.zalo.ai] Thí sinh là sinh viên các trường đại học hoặc lập trình viên AI trẻ. Đăng ký thi trực tuyến trên cổng challenge.zalo.ai. Mỗi đội gồm từ 1 đến 5 thành viên (chấp nhận thí sinh đăng ký cá nhân 1 người). Tham dự hoàn toàn miễn phí. Tổng giá trị giải thưởng: USD 12,000 (Giải Nhất trị giá 5,000 USD tiền mặt)."
+Chunk #2: "[Nguồn: Zalo AI Challenge 2026 | URL: https://challenge.zalo.ai] Mở cổng đăng ký: 01/10/2026 | Vòng loại (Qualification Round): 26/10/2026 - 16/11/2026 | Chung kết (Final Pitch): 01/12/2026 - 12/12/2026. Chi tiết quy chế xem tại: https://challenge.zalo.ai/regulations | Liên hệ BTC: aichallenge@zalo.me"
+```
+
+#### 3.6.2. Nhúng vector văn bản, câu hỏi và phép tính độ tương đồng
+
+*(Tương ứng Bước 2 & Bước 4 trong Hình 1.2: Embedding văn bản và câu hỏi truy vấn)*
+
+Cả ba đoạn tài liệu ở Bước 1 (`Chunk #0`, `Chunk #1`, `Chunk #2`) tại **Bước 2** lẫn câu hỏi tự nhiên của sinh viên tại **Bước 4** đều được truyền qua cùng một mô hình nhúng đa ngữ `@cf/baai/bge-m3` trên Cloudflare Workers AI [3] (`CloudflareWorkersAIEmbeddings` ngoại tuyến và `CloudflareBgeM3Embedder` trực tuyến, tự chuyển sang `fastembed` CPU khi gặp giới hạn HTTP 429) để ánh xạ về cùng một không gian vector thực 1.024 chiều $\mathbb{R}^{1024}$.
+
+Để hệ thống xác định đoạn tài liệu nào trong kho Qdrant khớp nghĩa nhất với câu hỏi của người dùng, phép đo **Độ tương đồng Cosine (Cosine Similarity)** được chọn làm thước đo khoảng cách chuẩn (`Distance.COSINE`). Với vector truy vấn $\mathbf{q} = (q_1, q_2, \dots, q_n)$ và vector đoạn tài liệu thứ $i$ là $\mathbf{d}_i = (d_{i,1}, d_{i,2}, \dots, d_{i,n})$, hệ số tương đồng được tính theo công thức (3.1):
+
+$$\text{sim}(\mathbf{q}, \mathbf{d}_i) = \cos(\theta_i) = \frac{\mathbf{q} \cdot \mathbf{d}_i}{\|\mathbf{q}\|_2 \cdot \|\mathbf{d}_i\|_2} = \frac{\sum_{j=1}^{n} q_j \cdot d_{i,j}}{\sqrt{\sum_{j=1}^{n} q_j^2} \cdot \sqrt{\sum_{j=1}^{n} d_{i,j}^2}} \qquad (3.1)$$
+
+Trong đó $\mathbf{q} \cdot \mathbf{d}_i$ là tích vô hướng đo mức độ cộng hưởng theo cùng hướng ngữ nghĩa, còn $\|\mathbf{q}\|_2$ và $\|\mathbf{d}_i\|_2$ là chuẩn Euclid nhằm chuẩn hóa độ dài văn bản, bảo đảm đoạn dài hơn không chiếm ưu thế giả tạo trước đoạn ngắn gọn đúng trọng tâm.
+
+**Minh họa phép tính từng bước trên dữ liệu thực tế:** Xét câu hỏi của sinh viên $Q$: *"Sinh viên năm 3 thi cá nhân Zalo AI Challenge 2026 được không và giải thưởng bao nhiêu?"*. Để trực quan hóa phép toán mà máy chủ Qdrant thực hiện trên không gian 1.024 chiều, xét hình chiếu đại diện lên không gian con 4 chiều ngữ nghĩa đặc trưng gồm `[tư cách đội thi, giải thưởng tài chính, lịch trình thời gian, bài toán kỹ thuật]`, thu được bốn vector chuẩn hóa cục bộ sau:
+
+- Vector câu hỏi $\mathbf{q} = [0.80,\ 0.60,\ 0.10,\ 0.20]$ (trọng số cao ở hai chiều đầu về tư cách thi cá nhân và giá trị giải thưởng).
+- Vector `Chunk #0` (Tổng quan đề bài AI): $\mathbf{d}_1 = [0.25,\ 0.15,\ 0.10,\ 0.90]$.
+- Vector `Chunk #1` (Thể lệ đội 1–5 người & giải thưởng `12,000 USD`): $\mathbf{d}_2 = [0.85,\ 0.55,\ 0.10,\ 0.15]$.
+- Vector `Chunk #2` (Lịch trình các vòng thi): $\mathbf{d}_3 = [0.10,\ 0.10,\ 0.95,\ 0.15]$.
+
+Áp dụng công thức (3.1) qua ba bước số học tuần tự:
+
+1. **Bước A: Tính tích vô hướng $\mathbf{q} \cdot \mathbf{d}_i$**:
+   - $\mathbf{q} \cdot \mathbf{d}_1 = (0.80 \times 0.25) + (0.60 \times 0.15) + (0.10 \times 0.10) + (0.20 \times 0.90) = 0.20 + 0.09 + 0.01 + 0.18 = 0.4800$.
+   - $\mathbf{q} \cdot \mathbf{d}_2 = (0.80 \times 0.85) + (0.60 \times 0.55) + (0.10 \times 0.10) + (0.20 \times 0.15) = 0.68 + 0.33 + 0.01 + 0.03 = 1.0500$.
+   - $\mathbf{q} \cdot \mathbf{d}_3 = (0.80 \times 0.10) + (0.60 \times 0.10) + (0.10 \times 0.95) + (0.20 \times 0.15) = 0.08 + 0.06 + 0.095 + 0.03 = 0.2650$.
+2. **Bước B: Tính độ dài vector (chuẩn $L_2$)**:
+   - $\|\mathbf{q}\|_2 = \sqrt{0.80^2 + 0.60^2 + 0.10^2 + 0.20^2} = \sqrt{0.64 + 0.36 + 0.01 + 0.04} = \sqrt{1.0500} \approx 1.0247$.
+   - $\|\mathbf{d}_1\|_2 = \sqrt{0.25^2 + 0.15^2 + 0.10^2 + 0.90^2} = \sqrt{0.9050} \approx 0.9513$.
+   - $\|\mathbf{d}_2\|_2 = \sqrt{0.85^2 + 0.55^2 + 0.10^2 + 0.15^2} = \sqrt{1.0575} \approx 1.0283$.
+   - $\|\mathbf{d}_3\|_2 = \sqrt{0.10^2 + 0.10^2 + 0.95^2 + 0.15^2} = \sqrt{0.9450} \approx 0.9721$.
+3. **Bước C: Tính tỷ số Cosine và đối chiếu ngưỡng lọc (`score_threshold = 0.35`)**:
+   - $\cos(\theta_1) = \frac{0.4800}{1.0247 \times 0.9513} = \frac{0.4800}{0.9748} \approx 0.4924$.
+   - $\cos(\theta_2) = \frac{1.0500}{1.0247 \times 1.0283} = \frac{1.0500}{1.0537} \approx 0.9964$.
+   - $\cos(\theta_3) = \frac{0.2650}{1.0247 \times 0.9721} = \frac{0.2650}{0.9961} \approx 0.2660$.
+
+Kết quả so sánh được tổng hợp tại Bảng 3.9, lý giải vì sao `Chunk #1` (chứa trực tiếp quy chế thi cá nhân và giải thưởng) đạt điểm tương đồng `0.9964` đứng đầu hàng đợi truy hồi, `Chunk #0` giữ vai trò ngữ cảnh nền (`0.4924`), còn `Chunk #2` nói về lịch trình bị loại do nằm dưới ngưỡng `0.35`.
+
+###### Bảng 3.9: Tổng hợp kết quả tính toán độ tương đồng Cosine và quyết định lọc ngưỡng cho truy vấn mẫu
+
+| Đoạn tài liệu | Tích vô hướng ($\mathbf{q} \cdot \mathbf{d}_i$) | Chuẩn vector ($\|\mathbf{d}_i\|_2$) | Hệ số Cosine ($\cos \theta_i$) | Xếp hạng và quyết định (`ngưỡng = 0.35`) |
+| :--- | :--- | :--- | :--- | :--- |
+| `Chunk #1` (Đội thi và giải thưởng) | `1.0500` | `1.0283` | **`0.9964`** | Hạng 1: **Được chọn đưa vào ngữ cảnh** |
+| `Chunk #0` (Tổng quan đề bài AI) | `0.4800` | `0.9513` | `0.4924` | Hạng 2: **Được chọn bổ trợ ngữ cảnh** |
+| `Chunk #2` (Lịch trình vòng thi) | `0.2650` | `0.9721` | `0.2660` | Hạng 3: **Loại bỏ** (dưới ngưỡng `0.35`) |
+
+#### 3.6.3. Lập chỉ mục cơ sở dữ liệu vector và truy hồi có lọc siêu dữ liệu
+
+*(Tương ứng Bước 3 & Bước 5 trong Hình 1.2: VectorDB Indexing & Retrieval)*
+
+Ở nhánh nạp ngoại tuyến (**Bước 3**), mô-đun `src/acdp/v2/rag_ingest.py` cấp mã định danh tất định `UUIDv5` cho từng đoạn thông qua công thức `uuid.uuid5(uuid.NAMESPACE_URL, f"{source_key}#{chunk_index}")`, trong đó `Chunk #1` của mẫu `Zalo AI Challenge 2026` nhận mã `e39fe62f-eba3-5a66-96d1-5fcddeb8f914`. Trước khi ghi mới vào bộ sưu tập `acdp_competitions_bge_m3` trên Qdrant Cloud, hệ thống xóa toàn bộ điểm cũ có cùng `metadata.competition_key` rồi thực hiện `upsert` lô vector, bảo đảm tính lũy đẳng tuyệt đối qua mọi lần chạy lại. Đồng thời, bảy trường tải trọng được tạo chỉ mục chỉ dẫn (`PayloadSchemaType.KEYWORD` cho `domain_slugs`, `mode_canonical`, `registration_status`, `competition_key`, `canonical_url`, `domain`; `PayloadSchemaType.BOOL` cho `is_free`) phục vụ tìm kiếm đồ thị Filterable HNSW [15].
+
+Ở nhánh trực tuyến (**Bước 5**), khi người dùng gửi câu hỏi kèm bộ lọc (hoặc hệ thống tự suy luận bộ lọc từ câu hỏi như *"trực tuyến"*, *"miễn phí"* qua `infer_gold_filters`), dịch vụ `src/acdp/api/services/rag_service.py` thực thi truy vấn kết hợp bộ lọc tiền truy vấn `Filter(must=[...])` ngay trong không gian vector Qdrant [15]:
+
+```python
+q_filter = build_gold_filter(domain_filter=active_domain, gold_filters=resolved_gold)
+points = qc.query_points(
+    collection_name=collection_name,
+    query=query_vec,
+    query_filter=q_filter,
+    limit=cfg.limit,
+    score_threshold=cfg.score_threshold,
+    with_payload=True,
+).points
+```
+
+Nếu tập kết quả giao quá chặt trả về 0 điểm, hệ thống tự động nới lỏng bộ lọc thuộc tính lớp Vàng nhưng vẫn giữ nguyên điều kiện tên miền `domain_filter`. Trong trường hợp cụm Qdrant chính gặp gián đoạn mạng, luồng dự phòng chuyển hướng sang cụm Qdrant phụ hoặc gọi truy hồi từ vựng đối phòng trên bảng `mart_competition_explorer` của DuckDB để không trả về phản hồi trống.
+
+#### 3.6.4. Kiến tạo lời nhắc tăng cường và sinh câu trả lời có trích dẫn
+
+*(Tương ứng Bước 6 & Bước 7 trong Hình 1.2: Augmented Prompt & LLM Response)*
+
+Tại **Bước 6**, dịch vụ `rag_service.py` ghép nối chỉ thị hệ thống nghiêm ngặt (`SYSTEM_PROMPT` yêu cầu không tự bịa đặt số liệu ngoài tài liệu), danh sách lịch sử hội thoại gần nhất, các đoạn ngữ cảnh truy hồi được kèm URL gốc và câu hỏi của sinh viên thành lời nhắc tăng cường hoàn chỉnh như minh họa sau:
+
+```text
+[SYSTEM] Bạn là trợ lý tra cứu thể lệ cuộc thi học thuật ACDP. Chỉ trả lời dựa trên ngữ cảnh được cung cấp và bắt buộc trích dẫn đúng URL gốc (Nguồn: <URL>). Nếu ngữ cảnh không đề cập, hãy trả lời rõ ràng là không có dữ liệu.
+
+[NGỮ CẢNH TRUY HỒI]
+--- Đoạn 1 (Điểm Cosine: 0.9964) | URL: https://challenge.zalo.ai | Ngày cào: 2026-09-15 ---
+Thí sinh là sinh viên các trường đại học hoặc lập trình viên AI trẻ. Đăng ký thi trực tuyến trên cổng challenge.zalo.ai. Mỗi đội gồm từ 1 đến 5 thành viên (chấp nhận thí sinh đăng ký cá nhân 1 người). Tham dự hoàn toàn miễn phí. Tổng giá trị giải thưởng: USD 12,000 (Giải Nhất trị giá 5,000 USD tiền mặt).
+--- Đoạn 2 (Điểm Cosine: 0.4924) | URL: https://challenge.zalo.ai | Ngày cào: 2026-09-15 ---
+Cuộc thi Trí tuệ Nhân tạo toàn quốc dành cho sinh viên đại học và kỹ sư trẻ tại Việt Nam...
+
+[CÂU HỎI] Sinh viên năm 3 thi cá nhân Zalo AI Challenge 2026 được không và giải thưởng bao nhiêu?
+```
+
+Cuối cùng, ở **Bước 7**, lời nhắc tăng cường được chuyển tới chuỗi sinh văn bản có khả năng tự chuyển đổi qua ba nhà cung cấp miễn phí (`Gemini 3.5 Flash-Lite` $\rightarrow$ `Groq Llama-3.3-70b` $\rightarrow$ `OpenRouter :free`) với ngưỡng giới hạn `max_output_tokens = 600` nhằm kiểm soát chi phí và độ trễ. Đối với truy vấn mẫu nêu trên, kết quả đầu ra `RagResult` trả về cho sinh viên bảo đảm tính chính xác và trích dẫn tường minh nguồn gốc:
+
+```text
+Có, sinh viên đại học (bao gồm sinh viên năm 3) hoàn toàn được phép đăng ký dự thi cá nhân (đội từ 1 đến 5 thành viên, chấp nhận thi độc lập 1 người) và tham dự miễn phí theo hình thức trực tuyến. Tổng giá trị giải thưởng của cuộc thi là 12,000 USD, trong đó Giải Nhất trị giá 5,000 USD tiền mặt (Nguồn: https://challenge.zalo.ai).
+```
+
+Phiên trả lời hoàn chỉnh cùng danh sách liên kết trích dẫn được lưu xuống cặp bảng `chat_sessions` và `chat_messages` trên PostgreSQL 18 để duy trì ngữ cảnh cho các câu hỏi kế tiếp của sinh viên.
+
+---
 
 ### 3.7. Triển khai lớp phục vụ và cổng thông tin web
 
 #### 3.7.1. Cài đặt cơ sở dữ liệu giao dịch và dịch vụ lập trình
 
-*(Đang chờ triển khai nội dung — cài đặt 8 bảng PostgreSQL 18, lưu CV trên R2, API profile/teams/admin/rag/auth)*
+Lớp cơ sở dữ liệu giao dịch OLTP chạy trên PostgreSQL 18 (Supabase Supavisor cổng `6543` ở chế độ `statement_cache_size=0` cho tương thích `asyncpg`) [12] được mô hình hóa hoàn toàn bằng thư viện `SQLModel` trong tệp `src/acdp/api/db/models.py` theo sơ đồ `Hình 2.8`. Trong đó, hai quy tắc toàn vẹn quan trọng được cài đặt trực tiếp bằng ràng buộc mức cơ sở dữ liệu: kiểm tra phạm vi vai trò, trạng thái thành viên bằng `CheckConstraint` và ngăn chặn tình trạng một sinh viên tham gia hai đội đã được duyệt trong cùng một cuộc thi (ví dụ trong cùng mùa `Zalo AI Challenge 2026`) thông qua chỉ mục duy nhất có điều kiện:
+
+```python
+class TeamMembership(SQLModel, table=True):
+    __tablename__ = "team_memberships"
+    __table_args__ = (
+        UniqueConstraint("team_id", "user_id", name="uq_team_membership_team_user"),
+        Index(
+            "uq_one_approved_team_per_user_competition",
+            "user_id", "competition_key",
+            unique=True,
+            postgresql_where=text("status = 'approved'"),
+        ),
+    )
+```
+
+Mọi tệp CV cá nhân dạng PDF tải lên qua phân hệ `/profile` được mô-đun `cv_storage.py` kiểm định chữ ký nhị phân đầu tệp `%PDF-` và giới hạn kích thước trước khi đẩy trực tiếp lên nhánh riêng tư trên Cloudflare R2 (không lưu tệp nhị phân trong bảng Postgres). Mật khẩu tài khoản được băm bằng thuật toán `Argon2id` (`pwdlib[argon2]`), còn phiên làm việc phát hành mã `JWT` lưu trong cookie `HttpOnly`. Ở tầng giao diện lập trình, ứng dụng `FastAPI` trong `src/acdp/api/main.py` đăng ký chín bộ định tuyến tách biệt gồm `health`, `auth`, `competitions`, `analytics`, `bookmarks`, `profile`, `teams`, `rag` và `admin` [7].
 
 #### 3.7.2. Cài đặt giao diện tra cứu, bảng thống kê và trợ lý ảo
 
-*(Đang chờ triển khai nội dung — cài đặt giao diện Explorer, Dashboard, Profile Mini-CV, Teams & Printable Summary, Copilot và Admin)*
+Phân hệ giao diện người dùng tại `apps/web/` được xây dựng bằng `Next.js 16` (App Router) [17], `React 19`, `Tailwind CSS v4` và thư viện biểu đồ `Recharts`. Nhằm loại bỏ sai lệch tên trường dữ liệu giữa máy chủ Python và mã nguồn TypeScript, nhóm nghiên cứu tích hợp công cụ `openapi-typescript` sinh trực tiếp tệp hợp đồng kiểu tĩnh `apps/web/types/api.d.ts` từ đặc tả `openapi.json` của FastAPI:
+
+```typescript
+import type { paths } from "@/types/api";
+export type CompetitionExplorerItem =
+  paths["/api/v1/competitions"]["get"]["responses"]["200"]["content"]["application/json"]["items"][number];
+```
+
+Trên nền hợp đồng kiểu tĩnh này, sáu nhóm màn hình nghiệp vụ được hoàn thiện đồng bộ với ma trận RTM: trang tra cứu `/competitions` hiển thị thẻ cuộc thi `Zalo AI Challenge 2026` lọc trực tiếp từ `mart_competition_explorer` kèm nút lưu quan tâm; bảng phân tích trực quan `/dashboard` kết xuất biểu đồ tổng giải thưởng và phân bố hạn nộp bài theo học kỳ qua `Recharts`; trang `/profile` cho phép sinh viên khai báo kỹ năng lập trình và tải lên CV PDF; không gian `/teams/[teamId]` quản lý yêu cầu gia nhập nhóm và cung cấp nút in ấn CSS `@media print` xuất bản tóm tắt thông tin đội kèm thể lệ cuộc thi gửi giảng viên cố vấn; giao diện hội thoại `/copilot` hiển thị câu trả lời có thẻ trích dẫn URL bấm mở trực tiếp; và trang `/admin` chỉ mở cho tài khoản quản trị để giám sát trạng thái hệ thống.
+
+---
 
 ### 3.8. Triển khai điều phối, bảo mật và vận hành
 
 #### 3.8.1. Cài đặt luồng điều phối tự động đường ống dữ liệu
 
-*(Đang chờ triển khai nội dung)*
+Toàn bộ chuỗi xử lý dữ liệu từ lớp Đồng đến lớp Vàng và nhánh VectorDB được đóng gói thành một luồng tác vụ tất định bằng `Prefect 3` trong tệp `src/acdp/flows/medallion_pipeline.py` [13]. Mỗi bước biến đổi được bọc bằng bộ trang trí `@task` có cơ chế thử lại khi lỗi mạng tạm thời (`retries=1, retry_delay_seconds=5`) và truyền kết quả kiểm đếm giữa các tác vụ để ngăn chạy tiếp tầng sau khi tầng trước rỗng dữ liệu:
+
+```python
+@flow(name="ACDP Medallion Lakehouse Flow", log_prints=True)
+def medallion_lakehouse_flow(execute_llm: bool = False, ingest_qdrant: bool = False) -> dict:
+    bronze_count = task_ingest_bronze()
+    silver_domains = task_extract_silver(bronze_count, execute_llm=execute_llm)
+    gold_uri = task_build_gold_r2(silver_domains)
+    qdrant_collection = task_ingest_qdrant(bronze_count) if ingest_qdrant else None
+    return {"status": "SUCCESS", "bronze_objects": bronze_count, "gold_uri": gold_uri, "qdrant_collection": qdrant_collection}
+```
 
 #### 3.8.2. Cài đặt phân quyền, kiểm tra định kỳ và sao lưu tự động
 
-*(Đang chờ triển khai nội dung — bao gồm Data Lineage / Run Manifest, kiểm toán bảo mật OWASP, GitHub Actions DQ & backup R2)*
+Nhằm bảo đảm khả năng tái lập và truy vết gốc dữ liệu theo kỹ thuật dữ liệu hàm, mô-đun `src/acdp/v2/run_manifest.py` sinh tệp chứng từ `PipelineRunManifest` cho từng lần chạy. Nhờ bản đồ truy vết ngược `CompetitionLineageRecord`, quản trị viên có thể truy ngược tức thì từ điểm vector `e39fe62f-eba3-5a66-96d1-5fcddeb8f914` trên Qdrant về `competition_key` (`62469dc6dfb6dd1588d48c11099cb5b76dcc40f770c97753250295be2205085b`), tệp HTML lớp Đồng `bronze/challenge.zalo.ai/year=2026/month=09/day=15/1757923200.html`, phiên bản mô hình LLM và mã băm SHA-256 của câu lệnh trích xuất.
+
+Trước khi phát hành lên môi trường công khai, toàn bộ mã nguồn API và giao diện web phải vượt qua bộ kiểm toán bảo mật tự động gồm tám cổng (`G1`–`G8`) theo chuẩn OWASP 2025 cài đặt trong `src/acdp/v2/security_audit.py` như liệt kê tại Bảng 3.10.
+
+###### Bảng 3.10: Tám cổng kiểm toán bảo mật tự động theo chuẩn OWASP 2025 trong mô-đun security_audit.py
+
+| Mã cổng | Tên cổng kiểm toán | Chuẩn tham chiếu | Cơ chế thực thi và kiểm tra tất định |
+| :--- | :--- | :--- | :--- |
+| `G1` | Cô lập khóa bí mật | OWASP A02 | Cấm biến `NEXT_PUBLIC_*` chứa khóa bí mật và cấm theo dõi tệp `.env` trong Git |
+| `G2` | Củng cố JWT và Cookie | OWASP A04 | Chặn khởi động môi trường thực tế nếu còn dùng khóa mặc định; ép cookie `HttpOnly`, `SameSite=Lax` |
+| `G3` | Xác thực cổng RAG | OWASP A01 | Bắt buộc phiên đăng nhập hợp lệ (`get_current_user`) cho mọi yêu cầu `/api/v1/rag/*` |
+| `G4` | Giới hạn tần suất đa tầng | OWASP LLM10 | Áp dụng giới hạn `5 yêu cầu/phút`, `30 yêu cầu/ngày` mỗi người dùng và trần `max_output_tokens = 600` |
+| `G5` | Ẩn tài liệu API sản xuất | OWASP A02 | Vô hiệu hóa công khai `/docs`, `/redoc`, `/openapi.json` khi `ENVIRONMENT=production` |
+| `G6` | Phân quyền quản trị | OWASP A01 | Bảo vệ toàn bộ `/api/v1/admin/*` bằng `require_admin` đối chiếu danh sách `ADMIN_EMAILS` |
+| `G7` | CORS và tiêu đề bảo mật | OWASP A02/A10 | Siết danh sách tên miền CORS, chèn 7 tiêu đề bảo mật HTTP và che giấu chi tiết ngoại lệ 500 |
+| `G8` | Hàng rào chi phí 0 đồng | Giới hạn vận hành | Khóa chuỗi dự phòng LLM miễn phí, R2 TLS và giới hạn RAM DuckDB `256MB` |
+
+Trong vận hành định kỳ, quy trình tự động hóa `.github/workflows/keep-alive.yml` trên GitHub Actions kích hoạt định kỳ hàng ngày vào `02:15 UTC` để duy trì trạng thái hoạt động của Supabase, Qdrant Cloud, Render/Hugging Face Spaces đồng thời chạy mô-đun `cloud_ops` kiểm tra chất lượng dữ liệu. Riêng lúc `02:30 UTC` Chủ nhật hàng tuần, quy trình tự động chạy lệnh sao lưu `pg_dump` nén `gzip` toàn bộ 8 bảng giao dịch PostgreSQL 18 và đẩy trực tiếp lên nhánh `backups/postgres/` trên Cloudflare R2 [2], khép kín chu trình bảo toàn dữ liệu cho cả hai nhánh OLAP và OLTP.
+
+---
 
 ### 3.9. Kết luận Chương 3
 
-*(Đang chờ triển khai nội dung)*
+Chương 3 đã chuyển hóa toàn bộ thiết kế kiến trúc tại Chương 2 thành mã nguồn vận hành thực tế trên nền tảng quản lý môi trường `uv` và bám sát lộ trình biến đổi của mẫu dữ liệu xuyên suốt **`Zalo AI Challenge 2026`**. Từ liên kết thô chứa tham số theo dõi và mã HTML phụ thuộc kết xuất JavaScript, quy trình tiền xử lý bốn bước đã tạo ra Markdown sạch làm đầu vào chung cho hai nhánh xử lý: lớp Bạc trích xuất thành công bản ghi JSON 65 trường được kiểm định chặt bằng Pydantic v2 và hợp đồng ODCS v3.2.0, tiếp nối bởi lớp Vàng kiến tạo lược đồ hình sao Kimball trên DuckDB/R2; trong khi nhánh ngữ nghĩa thực thi đầy đủ bảy bước RAG với bộ phân đoạn ngữ nghĩa `PercentileSemanticChunker`, tính toán trực quan độ tương đồng Cosine, lọc siêu dữ liệu trên Qdrant và sinh câu trả lời kèm trích dẫn URL gốc. Toàn bộ nền tảng được kết nối với cổng web Next.js 16 qua hợp đồng kiểu tĩnh OpenAPI, điều phối bởi Prefect 3 kèm chứng từ truy vết Run Manifest và kiểm soát chặt bởi tám cổng bảo mật OWASP. Những thành phần mã nguồn và tập dữ liệu triển khai tại Chương 3 là cơ sở đầu vào trực tiếp cho các kịch bản thực nghiệm, đo kiểm độ chính xác và đánh giá hiệu năng hệ thống ở Chương 4.
 
 ---
 
