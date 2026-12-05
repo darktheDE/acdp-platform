@@ -5,6 +5,9 @@ This document maintains the immediate context, active tasks, and session state f
 ---
 
 ## Current Sprint: Cycle 06–08 (Medallion Theory Audit, Cloud-Native Unification & Team Builder)
+
+> **TLCN Final Closure Plan (Step-by-Step)**: See [`docs/tasks/tlcn-final-closure-plan.md`](./tlcn-final-closure-plan.md) for the complete 13-step roadmap covering **Production** (`TASK-OPS-05`, `NT-012`, `TASK-QA-07`, `TASK-QA-08`, `TASK-CLD-08`, `TASK-TST-01`), **Docs** (`TASK-DOC-03`, `TASK-DOC-01`, `TASK-DOC-04`, `TASK-DOC-05`, `NT-021` with [`FINAL-REPORT.MD`](../../FINAL-REPORT.MD) as the primary TLCN report), and **Slides** (`TASK-ACD-02`, `TASK-ACD-01`).
+
 - **Interactive Task Portal**: Open [`docs/tasks/index.html`](./index.html) in a browser to filter `TLCN` vs `KLTN` cycles, inspect deliverables, or edit tasks directly.
 - **Master Task Registry**: [`docs/tasks/task-registry.md`](./task-registry.md) (synced from [`tasks-data.json`](./tasks-data.json) per **DIR-018**).
 - **Backlog Highlights (from `.scratchpad/22112026.md`)**:
