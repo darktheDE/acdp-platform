@@ -43,8 +43,8 @@ flowchart LR
 
 ### Giai đoạn A: Khóa lõi kỹ thuật, RAG và cổng kiểm định tự động
 
-1. **Bước 1 (`TASK-OPS-05`): Nâng cấp luồng điều phối Prefect 3 sang nhánh `v2/`**
-   Mục tiêu là khắc phục độ lệch giữa mã nguồn [`medallion_pipeline.py`](../../src/acdp/flows/medallion_pipeline.py) (hiện còn gọi các mô-đun `v1` như `2_instruction`, `4_analytics_gold`, `3_ingest_to_qdrant`) với mô tả kiến trúc Prefect 3 `v2` trong Chương 2 và Chương 3 của [`FINAL-REPORT.MD`](../../FINAL-REPORT.MD). Cần tái cấu trúc 4–5 tác vụ gọi thẳng `src/acdp/v2/` (`discovery`, `bronze_crawl`, `silver_transform`, `gold_star_schema`, `rag_ingest`), phát hành `Run Manifest`, hỗ trợ chế độ chạy thử ngoại tuyến và bổ sung bài kiểm thử đơn vị đạt `pytest` cùng `ruff` 100%.
+1. **Bước 1 (`TASK-OPS-05`): Nâng cấp luồng điều phối Prefect 3 sang nhánh `v2/flow/` *(Đã hoàn thành)***
+   Giữ nguyên bản `v1` tại [`src/acdp/flows/medallion_pipeline.py`](../../src/acdp/flows/medallion_pipeline.py) theo `DIR-022`, đồng thời triển khai luồng điều phối `v2` mới tại [`src/acdp/v2/flow/medallion_pipeline.py`](../../src/acdp/v2/flow/medallion_pipeline.py) với 5 tác vụ gọi thẳng `src/acdp/v2/` (`discovery`, `bronze_crawl`/`bronze_validate`, `silver_transform`/`data_contracts`, `gold_star_schema`/`gold_validate`, `rag_ingest`), phát hành `PipelineRunManifest`, hỗ trợ chạy thử ngoại tuyến (`--dry-run --direct` và `--ephemeral`), đồng bộ mục 3.8.1 của [`FINAL-REPORT.MD`](../../FINAL-REPORT.MD), và vượt qua `pytest` + `ruff` 100%.
 
 2. **Bước 2 (`NT-012`): Hoàn tất chấm điểm định lượng Ragas từ checkpoint**
    Tiến trình đánh giá tại [`rag_eval.py`](../../src/acdp/v2/rag_eval.py) trước đó tạm dừng khi chạm trần hạn mức API miễn phí trong lúc chấm chéo 240 lượt. Sau khi hạn mức làm mới, chạy lại với cờ `--from-checkpoint` để hoàn tất bảng điểm 4 chỉ số (`Faithfulness`, `Answer Relevance`, `Context Precision`, `Context Recall`) cho 3 cấu hình đối sánh (Vector thuần, BM25, Dual-Layer RAG) và cập nhật vào báo cáo thực nghiệm `docs/experiments/0001-rag-baseline-evaluation.md` cùng tài liệu `NT-012` (`docs/deliverables/`).
@@ -78,7 +78,7 @@ flowchart LR
 | 4 | Bảng 3.3 (dòng 786–788) | Ghi sai 3 đường dẫn `odcs_silver_competitions_v3.yaml`, `apps/web/app/(portal)/`, `tests/v2/` | Sửa thành [`acdp-silver-competition.odcs.yaml`](../contracts/acdp-silver-competition.odcs.yaml), `apps/web/app/` và `tests/` |
 | 5 | Chương 3 (dòng 1346) | Ghi nhánh sao lưu trên R2 là `backups/postgres/` | Sửa thành `backups/oltp/` cho khớp dòng 619 và [`keep-alive.yml`](../../.github/workflows/keep-alive.yml) |
 | 6 | Chương 3 (dòng 1121–1124) | Văn bản ghi `read_only=True` nhưng đoạn mã ghi `read_only=False` | Diễn giải rõ phiên DuckDB `:memory:` chỉ dùng để đọc `SELECT` tệp Parquet trên R2 |
-| 7 | Chương 2–3 (dòng 605, 1315–1325) | Mô tả Prefect v2 nhưng đoạn mã vẫn gọi mô-đun v1 | Cập nhật đoạn mã minh họa theo luồng Prefect `v2` sau khi hoàn thành `TASK-OPS-05` |
+| 7 | Chương 2–3 (dòng 605, 1315–1325) | Mô tả Prefect v2 nhưng đoạn mã vẫn gọi mô-đun v1 | Đã đồng bộ sang [`src/acdp/v2/flow/medallion_pipeline.py`](../../src/acdp/v2/flow/medallion_pipeline.py) trong `TASK-OPS-05` (giữ nguyên bản v1 tại `src/acdp/flows/`) |
 
 8. **Bước 8 (`TASK-DOC-01`): Hoàn thiện 5 nhóm sơ đồ kỹ thuật và dọn ảnh thừa**
    Kho [`report-diagrams`](../../report-diagrams) đã có sẵn nhóm Data/AI Pipeline, Cloud Deployment, Gold Star ERD, OLTP ERD và Orchestration. Cần vẽ bổ sung 3 nhóm sơ đồ còn thiếu để đủ chuẩn 5 góc nhìn: nhóm BA (Use Case tổng quát và Activity/BPMN luồng ghép đội, thẩm định giảng viên), nhóm UML Sequence (đăng nhập JWT, tạo/duyệt đội `SELECT ... FOR UPDATE`, hỏi đáp Dual-Layer RAG), và nhóm Frontend (Sitemap 11 tuyến giao diện và luồng kiểu tĩnh OpenAPI TypeScript). Đồng thời xóa tệp ảnh cũ không sử dụng [`acdp-pipeline.png`](../../report-diagrams/acdp-pipeline.png), nhúng toàn bộ sơ đồ mới vào [`FINAL-REPORT.MD`](../../FINAL-REPORT.MD) và ghi nhận tại `docs/deliverables/TASK-DOC-01-tlcn-complete-diagrams-and-report-polish.md`.
@@ -118,7 +118,7 @@ flowchart LR
 
 | Thứ tự | Mã Task | Trụ cột | Trạng thái | Phụ thuộc chính | Đầu ra mục tiêu |
 | :-: | :--- | :--- | :---: | :--- | :--- |
-| 1 | `TASK-OPS-05` | Production | `todo` | Không | [`medallion_pipeline.py`](../../src/acdp/flows/medallion_pipeline.py) |
+| 1 | `TASK-OPS-05` | Production | `done` | Không | [`medallion_pipeline.py`](../../src/acdp/v2/flow/medallion_pipeline.py) |
 | 2 | `NT-012` | Production | `in_progress` | Không | [`0001-rag-baseline-evaluation.md`](../experiments/0001-rag-baseline-evaluation.md) |
 | 3 | `TASK-QA-07` | Production | `todo` | `NT-012` | `docs/deliverables/TASK-QA-07-rag-golden-qa-and-citation-gate.md` |
 | 4 | `TASK-QA-08` | Production | `todo` | Không | `.github/workflows/ci-validation.yml`, `docs/deliverables/TASK-QA-08-ci-pipeline-and-dq-tests.md` |

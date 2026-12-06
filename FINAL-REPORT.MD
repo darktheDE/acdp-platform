@@ -782,7 +782,7 @@ Mã nguồn dự án được phân tách thành các gói chuyên biệt nhằm
 | `src/acdp/config.py` | `AppConfig`, `create_r2_client()` | Nạp biến môi trường `.env`, khóa lưu trữ R2, giới hạn tài nguyên DuckDB và tự nhận diện Pooler Postgres |
 | `src/acdp/v2/` | `discovery.py`, `bronze_crawl.py`, `silver_transform.py`, `schemas.py`, `entity_resolution.py`, `data_contracts.py`, `gold_star_schema.py`, `rag_ingest.py`, `run_manifest.py`, `security_audit.py` | Cài đặt toàn bộ đường ống Medallion v2, mô hình hóa Kimball, nạp vector Qdrant, truy vết gốc dữ liệu và kiểm toán bảo mật |
 | `src/acdp/api/` | `main.py`, `dependencies.py`, `db/models.py`, `routers/`, `services/rag_service.py`, `middleware/security.py` | Máy chủ FastAPI bất đồng bộ gồm 9 nhóm API, mô hình giao dịch OLTP và dịch vụ tìm kiếm ngữ nghĩa trực tuyến |
-| `src/acdp/flows/` | `medallion_pipeline.py` | Luồng điều phối tự động bốn tác vụ Prefect 3 chạy trực tiếp trên kho đối tượng Cloudflare R2 |
+| `src/acdp/v2/flow/` | `medallion_pipeline.py` | Luồng điều phối năm tác vụ Prefect 3 trên nhánh `v2/` (Discovery–Bronze, Silver Hybrid/ODCS, Gold Star/DQ-05, Qdrant RAG, phát hành Run Manifest) hỗ trợ Cloudflare R2 và chế độ ngoại tuyến `--dry-run` *(bản `v1` tại `src/acdp/flows/` giữ nguyên)* |
 | `apps/web/` | `app/(portal)/`, `types/api.d.ts`, `lib/` | Giao diện web Next.js 16 (App Router) tích hợp Tailwind CSS v4, Recharts và hợp đồng kiểu TypeScript tĩnh |
 | `docs/contracts/` | `odcs_silver_competitions_v3.yaml`, `rtm-registry.yaml` | Đặc tả hợp đồng dữ liệu ODCS v3.2.0 và ma trận truy vết nghiệp vụ phục vụ cổng kiểm định tự động |
 | `tests/` | `fixtures/`, `v2/`, `api/` | Tập dữ liệu giả lập chuẩn hóa và các kịch bản kiểm thử đơn vị, kiểm thử tích hợp đường ống |
@@ -1312,16 +1312,17 @@ Trên nền hợp đồng kiểu tĩnh này, sáu nhóm màn hình nghiệp vụ
 
 #### 3.8.1. Cài đặt luồng điều phối tự động đường ống dữ liệu
 
-Toàn bộ chuỗi xử lý dữ liệu từ lớp Đồng đến lớp Vàng và nhánh VectorDB được đóng gói thành một luồng tác vụ tất định bằng `Prefect 3` trong tệp `src/acdp/flows/medallion_pipeline.py` [13]. Mỗi bước biến đổi được bọc bằng bộ trang trí `@task` có cơ chế thử lại khi lỗi mạng tạm thời (`retries=1, retry_delay_seconds=5`) và truyền kết quả kiểm đếm giữa các tác vụ để ngăn chạy tiếp tầng sau khi tầng trước rỗng dữ liệu:
+Toàn bộ chuỗi xử lý dữ liệu từ phát hiện nguồn, lớp Đồng, lớp Bạc, lớp Vàng, nhánh VectorDB tới phát hành chứng từ chạy được đóng gói thành một luồng tác vụ tất định năm bước bằng `Prefect 3` trong tệp `src/acdp/v2/flow/medallion_pipeline.py` [13] (giữ nguyên bản `v1` tại `src/acdp/flows/medallion_pipeline.py` để bảo toàn khả năng đối chiếu). Mỗi công đoạn được bọc bằng bộ trang trí `@task` có cơ chế thử lại tự động khi lỗi mạng tạm thời (`retries=2` ở bước 1 và `retries=1` ở các bước 2–5), kiểm soát fail-fast tại cổng ODCS và DQ-05, hỗ trợ chế độ thử nghiệm ngoại tuyến `--dry-run` và ghi `PipelineRunManifest` lên `manifests/` trên Cloudflare R2:
 
 ```python
-@flow(name="ACDP Medallion Lakehouse Flow", log_prints=True)
-def medallion_lakehouse_flow(execute_llm: bool = False, ingest_qdrant: bool = False) -> dict:
-    bronze_count = task_ingest_bronze()
-    silver_domains = task_extract_silver(bronze_count, execute_llm=execute_llm)
-    gold_uri = task_build_gold_r2(silver_domains)
-    qdrant_collection = task_ingest_qdrant(bronze_count) if ingest_qdrant else None
-    return {"status": "SUCCESS", "bronze_objects": bronze_count, "gold_uri": gold_uri, "qdrant_collection": qdrant_collection}
+@flow(name="ACDP Medallion Lakehouse Flow v2", log_prints=True)
+def medallion_lakehouse_flow(*, execute_llm: bool = False, ingest_qdrant: bool = False, dry_run: bool = False, direct: bool = False) -> dict[str, Any]:
+    bronze_payload = _call_task(task_discovery_and_bronze, direct, dry_run=dry_run)
+    silver_payload = _call_task(task_silver_hybrid_and_odcs, direct, bronze_payload, execute_llm=execute_llm, strict_gate=True)
+    gold_payload = _call_task(task_build_gold_and_validate, direct, silver_payload, strict_gate=True)
+    qdrant_payload = _call_task(task_ingest_qdrant_v2, direct, silver_payload, gold_payload, ingest_qdrant=ingest_qdrant)
+    manifest_payload = _call_task(task_emit_run_manifest, direct, bronze_payload=bronze_payload, silver_payload=silver_payload, gold_payload=gold_payload, qdrant_payload=qdrant_payload, dry_run=dry_run)
+    return {"status": manifest_payload["manifest"]["status"], "gold_tables": gold_payload["gold_tables"], "qdrant_points": qdrant_payload["point_count"]}
 ```
 
 #### 3.8.2. Cài đặt phân quyền, kiểm tra định kỳ và sao lưu tự động

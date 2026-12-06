@@ -53,8 +53,8 @@ acdp-platform/
 ├── scripts/                  # Local dev helpers (seed_local_users.py)
 ├── src/acdp/
 │   ├── api/                  # FastAPI gateway (PG18 OLTP, DuckDB R2 httpfs, Qdrant RAG, RBAC /admin)
-│   ├── flows/                # Prefect 3.x Medallion orchestration flows
-│   ├── v2/                   # Cycle 06+ production pipeline (discovery, bronze, silver, gold, rag, cloud_ops)
+│   ├── flows/                # Legacy v1 Prefect 3.x flow (preserved)
+│   ├── v2/                   # Cycle 06+ production pipeline (discovery, bronze, silver, gold, rag, cloud_ops, flow)
 │   ├── 1..4_*.py             # Legacy v1 pipeline scripts (preserved)
 │   ├── config.py             # Unified Pydantic v2 AppConfig (R2, PG18, Qdrant, LLM fallback, Rate Limits)
 │   └── schemas.py            # v1 Pydantic v2 data contracts

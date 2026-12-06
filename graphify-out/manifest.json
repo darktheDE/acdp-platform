@@ -366,9 +366,9 @@
     "semantic_hash": "7cfecd5824eb7a7cc270fdf81012d48a"
   },
   "docs/tasks/tasks-data.json": {
-    "mtime": 1795952797.7485611,
-    "seen": 1795952826.0823827,
-    "ast_hash": "77434ec507564b7a92d0c77159351dec",
+    "mtime": 1796537950.5984178,
+    "seen": 1796537992.7775633,
+    "ast_hash": "50e2c3c7bd034511860fb6b3ee1f7f13",
     "semantic_hash": ""
   },
   "openapi.json": {
@@ -1038,10 +1038,10 @@
     "semantic_hash": "6365f179a9080c46518eb3709f975cdc"
   },
   "AGENTS.md": {
-    "mtime": 1795707305.8626342,
-    "seen": 1795852069.9283457,
-    "ast_hash": "5c62fbc3958f8906db23f1839d1ea03e",
-    "semantic_hash": "5c62fbc3958f8906db23f1839d1ea03e"
+    "mtime": 1796052350.0350935,
+    "seen": 1796537992.7778761,
+    "ast_hash": "0d0deeacfc960be890ba69c3b5defe4d",
+    "semantic_hash": ""
   },
   "CLAUDE.md": {
     "mtime": 1795707329.257475,
@@ -1050,16 +1050,16 @@
     "semantic_hash": "d510e07d91685cb9ffd00993e2cd76b5"
   },
   "GEMINI.md": {
-    "mtime": 1795707321.6664007,
-    "seen": 1795852069.9283483,
-    "ast_hash": "8595bcc0f42f5815491582e5b441f216",
-    "semantic_hash": "8595bcc0f42f5815491582e5b441f216"
+    "mtime": 1796052351.7032967,
+    "seen": 1796537992.777882,
+    "ast_hash": "50055038638328ab7432a5c36e9f38d7",
+    "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1795624377.4117217,
-    "seen": 1795852069.9283502,
-    "ast_hash": "70a015dc4308255144bcac9bdd022084",
-    "semantic_hash": "70a015dc4308255144bcac9bdd022084"
+    "mtime": 1796537844.5145888,
+    "seen": 1796537992.777884,
+    "ast_hash": "701003b8fb821455e9306c13b8049074",
+    "semantic_hash": ""
   },
   "docs/HOW_TO_USE.md": {
     "mtime": 1795504066.382931,
@@ -1392,9 +1392,9 @@
     "semantic_hash": ""
   },
   "docs/deliverables/TASK-SEC-00-pre-deployment-security-and-owasp-report.md": {
-    "mtime": 1795952779.8646367,
-    "seen": 1795952826.0827646,
-    "ast_hash": "ecc638ee2a7fbac22c78c509da90c9b2",
+    "mtime": 1795952851.8755603,
+    "seen": 1796537992.7780428,
+    "ast_hash": "01f2275e1d059b89e2a35d4f09db1b0c",
     "semantic_hash": ""
   },
   "docs/deliverables/TASK-SEC-02-rbac-admin-api-and-portal-implementation-visual-dossier.html": {
@@ -1500,10 +1500,10 @@
     "semantic_hash": "fbb38e15d4726f507e0f64f1b1f54e1c"
   },
   "docs/frameworks/TEAM_DIRECTIVES.md": {
-    "mtime": 1795707279.9594617,
-    "seen": 1795852069.9284558,
-    "ast_hash": "12886717884d3846a40c9cde64fcddc1",
-    "semantic_hash": "12886717884d3846a40c9cde64fcddc1"
+    "mtime": 1796052349.0967286,
+    "seen": 1796537992.77809,
+    "ast_hash": "a2f3b73c8449ae3c95b5773905f5d08a",
+    "semantic_hash": ""
   },
   "docs/rd-tasks/README.md": {
     "mtime": 1795504066.4252393,
@@ -1644,10 +1644,10 @@
     "semantic_hash": "f8ddee1f909b5a4859e4aa9c6285a834"
   },
   "docs/tasks/active-sprint.md": {
-    "mtime": 1795624331.7459307,
-    "seen": 1795852069.9284892,
-    "ast_hash": "5056bf60209bbc759bf30bb1e5596bb6",
-    "semantic_hash": "5056bf60209bbc759bf30bb1e5596bb6"
+    "mtime": 1796459665.299505,
+    "seen": 1796537992.7781408,
+    "ast_hash": "5a685620d9bda45b10b2d27024b24035",
+    "semantic_hash": ""
   },
   "docs/tasks/index.html": {
     "mtime": 1795504066.4353588,
@@ -1668,9 +1668,9 @@
     "semantic_hash": "9d040c80a6385b8004c99192e8877816"
   },
   "docs/tasks/task-registry.md": {
-    "mtime": 1795952806.4918015,
-    "seen": 1795952826.082855,
-    "ast_hash": "e8d54d954739d7c38856158e7042791e",
+    "mtime": 1796537957.3148868,
+    "seen": 1796537992.778149,
+    "ast_hash": "d6f17e5a9d5909d54ea7e01da7b01a6e",
     "semantic_hash": ""
   },
   ".agents/skills/academic-researcher/SKILL.md": {
@@ -2007,6 +2007,120 @@
     "mtime": 1795952513.7940636,
     "seen": 1795952826.0825512,
     "ast_hash": "16e30f877c5e3a6d588266dc92045387",
+    "semantic_hash": ""
+  },
+  "src/acdp/v2/flow/__init__.py": {
+    "mtime": 1796537844.2229156,
+    "seen": 1796537992.7776954,
+    "ast_hash": "f074d8bd67b2b5265bb07fdf7a13fd44",
+    "semantic_hash": ""
+  },
+  "src/acdp/v2/flow/medallion_pipeline.py": {
+    "mtime": 1796537690.1247604,
+    "seen": 1796537992.7776978,
+    "ast_hash": "e6d8310f788dc9a49842183fa4b2835c",
+    "semantic_hash": ""
+  },
+  "tests/test_medallion_pipeline_v2.py": {
+    "mtime": 1796537743.0870953,
+    "seen": 1796537992.7777708,
+    "ast_hash": "014d78e349eece27077f324656b773c8",
+    "semantic_hash": ""
+  },
+  "FINAL-REPORT.MD": {
+    "mtime": 1796537844.371007,
+    "seen": 1796537992.7778804,
+    "ast_hash": "cc611652ff6ed956fccb66cf334e691c",
+    "semantic_hash": ""
+  },
+  "docs/deliverables/TASK-OPS-05-prefect-v2-orchestration-and-manifest-visual-dossier.html": {
+    "mtime": 1796537950.472337,
+    "seen": 1796537992.7780218,
+    "ast_hash": "11d0122100d8551b303b3da4df0f4637",
+    "semantic_hash": ""
+  },
+  "docs/deliverables/TASK-OPS-05-prefect-v2-orchestration-and-manifest.md": {
+    "mtime": 1796537950.3512652,
+    "seen": 1796537992.7780235,
+    "ast_hash": "3ec028aafd4ea0bba49697aeb2636b40",
+    "semantic_hash": ""
+  },
+  "docs/tasks/tlcn-final-closure-plan.md": {
+    "mtime": 1796537844.6448753,
+    "seen": 1796537992.7781503,
+    "ast_hash": "ab3c1f29425ca39d9fa78ecfadb68064",
+    "semantic_hash": ""
+  },
+  "report-diagrams/acdp-pipeline.png": {
+    "mtime": 1796452611.3807287,
+    "seen": 1796537992.7781644,
+    "ast_hash": "d77b2b3ec36fdd1482a74ac9339f43dc",
+    "semantic_hash": ""
+  },
+  "report-diagrams/acdp_pipeline_v2.png": {
+    "mtime": 1796452611.3807287,
+    "seen": 1796537992.7781663,
+    "ast_hash": "de5da6970b47886a22b03da995082381",
+    "semantic_hash": ""
+  },
+  "report-diagrams/ch2_bronze_discovery_pipeline.png": {
+    "mtime": 1796452611.3975086,
+    "seen": 1796537992.778168,
+    "ast_hash": "c171589e4f211c887e5196c2e61a1eaf",
+    "semantic_hash": ""
+  },
+  "report-diagrams/ch2_cloud_deployment.png": {
+    "mtime": 1796452611.4017382,
+    "seen": 1796537992.7781696,
+    "ast_hash": "119afd5cfdb21267141fc44a9eb9154d",
+    "semantic_hash": ""
+  },
+  "report-diagrams/ch2_gold_pipeline.png": {
+    "mtime": 1796452611.4121685,
+    "seen": 1796537992.778171,
+    "ast_hash": "050d13fc7a92df67adab0b195a565eb4",
+    "semantic_hash": ""
+  },
+  "report-diagrams/ch2_gold_star_schema_erd.png": {
+    "mtime": 1796452611.4231443,
+    "seen": 1796537992.7781727,
+    "ast_hash": "d6ce6845709dc536367606d991b3d5f0",
+    "semantic_hash": ""
+  },
+  "report-diagrams/ch2_orchestration_ops_pipeline.png": {
+    "mtime": 1796452611.4241455,
+    "seen": 1796537992.7781742,
+    "ast_hash": "aa258fd611218b91ee1f791f4cb03f4f",
+    "semantic_hash": ""
+  },
+  "report-diagrams/ch2_rag_dual_layer_pipeline.png": {
+    "mtime": 1796452611.4338088,
+    "seen": 1796537992.7781758,
+    "ast_hash": "620549cd3ac1c19f8ac568801447295e",
+    "semantic_hash": ""
+  },
+  "report-diagrams/ch2_serving_oltp_erd.png": {
+    "mtime": 1796452611.4402683,
+    "seen": 1796537992.7781773,
+    "ast_hash": "ecd48cd1f361c9bd80bbbce656362154",
+    "semantic_hash": ""
+  },
+  "report-diagrams/ch2_silver_hybrid_pipeline.png": {
+    "mtime": 1796452611.4444158,
+    "seen": 1796537992.778179,
+    "ast_hash": "dcc7e11d48557fd273ff3a5f0cb4ae0d",
+    "semantic_hash": ""
+  },
+  "report-diagrams/instructor-sequence.png": {
+    "mtime": 1796452611.4444158,
+    "seen": 1796537992.7781806,
+    "ast_hash": "4f5886850d700af262acaf9f6afdcef3",
+    "semantic_hash": ""
+  },
+  "report-diagrams/traditional-rag.png": {
+    "mtime": 1796452611.4487267,
+    "seen": 1796537992.778182,
+    "ast_hash": "5491ebe4f063b4c17be62168046fccfe",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {

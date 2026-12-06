@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TASK-OPS-05: Prefect 3 Flow v2 &amp; Run Manifest Dossier</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'base',
+      themeVariables: {
+        primaryColor: '#eff6ff',
+        primaryBorderColor: '#1d4ed8',
+        primaryTextColor: '#0f172a',
+        lineColor: '#475569'
+      }
+    });
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+  <header class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-6 py-8">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+            Task ID: TASK-OPS-05 | Cycle 08 | TLCN Phase 1
+          </span>
+          <h1 class="mt-3 text-2xl md:text-3xl font-bold tracking-tight">
+            Prefect 3 Orchestration Flow v2 &amp; Đồng bộ FINAL-REPORT.MD
+          </h1>
+          <p class="mt-2 text-sm text-slate-300">
+            Tác giả: Đỗ Kiến Hưng &amp; Nguyễn Văn Quang Duy | Cố vấn: ThS. Trần Quang Khải | FIT-HCM-UTE
+          </p>
+        </div>
+        <div class="text-right text-xs text-slate-300 space-y-1">
+          <div class="font-semibold text-emerald-300">Trạng thái: DONE (P0 #7 Resolved)</div>
+          <div>Package: src/acdp/v2/flow/medallion_pipeline.py</div>
+          <div>Legacy v1 Preserved: src/acdp/flows/medallion_pipeline.py</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-6 py-8 space-y-10">
+    <!-- Tier 1: Executive Summary KPI Cards -->
+    <section aria-labelledby="tier1-title">
+      <h2 id="tier1-title" class="text-lg font-bold text-slate-800 uppercase tracking-wider mb-4">
+        1. Tóm tắt Điều hành (Executive KPIs)
+      </h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="text-xs font-semibold text-slate-500 uppercase">Prefect 3 v2 DAG</div>
+          <div class="mt-2 text-3xl font-bold text-indigo-700">5 Tasks</div>
+          <div class="mt-1 text-xs text-slate-600">0 import v1 · giữ nguyên bản v1</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="text-xs font-semibold text-slate-500 uppercase">Direct Dry-Run Latency</div>
+          <div class="mt-2 text-3xl font-bold text-emerald-600">1,567 ms</div>
+          <div class="mt-1 text-xs text-slate-600">Offline 16 -&gt; 12 cuộc thi + Qdrant</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="text-xs font-semibold text-slate-500 uppercase">DQ-05 &amp; ODCS Gate</div>
+          <div class="mt-2 text-3xl font-bold text-blue-700">50 / 50</div>
+          <div class="mt-1 text-xs text-slate-600">19/19 BQ SQL · 15 Gold Parquets</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="text-xs font-semibold text-slate-500 uppercase">Run Manifest</div>
+          <div class="mt-2 text-3xl font-bold text-slate-900">45.4 KB</div>
+          <div class="mt-1 text-xs text-slate-600">12/12 Lineage · SHA-256 100% khớp</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="text-xs font-semibold text-slate-500 uppercase">Pytest &amp; Ruff</div>
+          <div class="mt-2 text-3xl font-bold text-emerald-600">8 / 8</div>
+          <div class="mt-1 text-xs text-slate-600">Gồm retry thật trên Prefect Engine</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tier 2: Interactive Diagrams & Quantitative Charts -->
+    <section aria-labelledby="tier2-title" class="space-y-6">
+      <h2 id="tier2-title" class="text-lg font-bold text-slate-800 uppercase tracking-wider">
+        2. Sơ đồ DAG Prefect 3 v2 &amp; Biểu đồ Hiệu năng Thực đo
+      </h2>
+
+      <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+        <h3 class="text-base font-bold text-slate-800 mb-3">
+          Luồng Điều phối 5 Tác vụ (`src/acdp/v2/flow/medallion_pipeline.py`)
+        </h3>
+        <div class="mermaid">
+flowchart LR
+    T1["1. Discovery &amp; Bronze<br/>retries=2, delay=5s<br/>discovery + bronze_crawl + bronze_validate"]
+    T2["2. Silver Hybrid &amp; ODCS<br/>retries=1, delay=5s<br/>silver_transform + ER + data_contracts"]
+    T3["3. Gold Star &amp; DQ-05<br/>retries=1, delay=5s<br/>15 Parquets + 50/50 Core + 19/19 BQ"]
+    T4["4. Qdrant RAG Ingest<br/>retries=1, delay=5s<br/>rag_ingest UUIDv5 / SKIPPED"]
+    T5["5. Emit Run Manifest<br/>retries=1, delay=2s<br/>R2 manifests/latest_run_manifest.json"]
+
+    T1 -->|"Bronze Payload<br/>(Chặn nếu 0 HTML)"| T2
+    T2 -->|"Silver Parquets<br/>(ODCS Fail-Fast)"| T3
+    T3 -->|"Gold Snapshot SHA-256"| T4
+    T4 -->|"Vector Snapshot SHA-256"| T5
+    T1 -.->|"StageRecord"| T5
+    T2 -.->|"StageRecord"| T5
+    T3 -.->|"StageRecord"| T5
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+          <h3 class="text-base font-bold text-slate-800 mb-3">
+            Thời gian Xử lý Từng Giai đoạn (Offline Dry-Run, ms)
+          </h3>
+          <canvas id="stageLatencyChart" height="220"></canvas>
+        </div>
+        <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+          <h3 class="text-base font-bold text-slate-800 mb-3">
+            So sánh In-Flow Latency: Direct vs Prefect Ephemeral (ms)
+          </h3>
+          <canvas id="modeComparisonChart" height="220"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tier 3: Collapsible Deep Technical Specs -->
+    <section aria-labelledby="tier3-title" class="space-y-4">
+      <h2 id="tier3-title" class="text-lg font-bold text-slate-800 uppercase tracking-wider">
+        3. Chi tiết Kỹ thuật &amp; Kịch bản Demo GVHD
+      </h2>
+
+      <details open class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+        <summary class="cursor-pointer font-bold text-slate-800">
+          3.1 Ma trận Chuyển đổi từ Prefect v1 sang Prefect v2
+        </summary>
+        <div class="mt-4 overflow-x-auto">
+          <table class="min-w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-600">
+                <th class="py-2 pr-4">Hạng mục</th>
+                <th class="py-2 pr-4">Bản v1 (Giữ nguyên di sản)</th>
+                <th class="py-2">Bản v2 Mới (`TASK-OPS-05`)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr>
+                <td class="py-2 pr-4 font-semibold">Đường dẫn</td>
+                <td class="py-2 pr-4"><code>src/acdp/flows/medallion_pipeline.py</code></td>
+                <td class="py-2"><code>src/acdp/v2/flow/medallion_pipeline.py</code></td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-4 font-semibold">Mô-đun gọi</td>
+                <td class="py-2 pr-4"><code>2_instruction</code>, <code>4_analytics_gold</code>, <code>3_ingest_to_qdrant</code></td>
+                <td class="py-2">Toàn bộ <code>src/acdp/v2/</code> (Discovery, Bronze, Silver, Gold, RAG, Manifest)</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-4 font-semibold">Cổng kiểm định</td>
+                <td class="py-2 pr-4">Kiểm tra file &gt; 0 cơ bản</td>
+                <td class="py-2">Bronze DQ-01 + Silver ODCS Fail-Fast + Gold DQ-05 (50/50 + 19/19)</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-4 font-semibold">Chạy thử ngoại tuyến</td>
+                <td class="py-2 pr-4">Không hỗ trợ</td>
+                <td class="py-2"><code>--dry-run</code> kết hợp <code>--direct</code> hoặc <code>--ephemeral</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+        <summary class="cursor-pointer font-bold text-slate-800">
+          3.2 Lệnh CLI Kiểm thử &amp; Trình diễn Hội đồng
+        </summary>
+        <pre class="mt-4 bg-slate-900 text-slate-100 p-4 rounded-lg text-xs overflow-x-auto"><code># 1. Kiểm thử lint &amp; 8 kịch bản tự động
+uv run ruff check src/acdp/v2/flow/ tests/test_medallion_pipeline_v2.py
+uv run pytest tests/test_medallion_pipeline_v2.py -v
+
+# 2. Chạy nhanh ngoại tuyến (1.57s, 0 mạng, 0 R2)
+uv run python -m acdp.v2.flow.medallion_pipeline --dry-run --direct --ingest-qdrant
+
+# 3. Demo Prefect 3 Ephemeral Engine (tự khởi chạy server tạm)
+uv run python -m acdp.v2.flow.medallion_pipeline --dry-run --ephemeral --ingest-qdrant</code></pre>
+      </details>
+    </section>
+  </main>
+
+  <script>
+    new Chart(document.getElementById('stageLatencyChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Discovery', 'Bronze', 'Silver + ODCS', 'Gold (15 Parquets)', 'DQ-05 Gate', 'Qdrant (In-Mem)'],
+        datasets: [{
+          label: 'Duration (ms)',
+          data: [0.132, 0.537, 634.500, 365.876, 597.223, 36.457],
+          backgroundColor: ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#3b82f6', '#8b5cf6'],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, title: { display: true, text: 'ms' } } }
+      }
+    });
+
+    new Chart(document.getElementById('modeComparisonChart'), {
+      type: 'bar',
+      data: {
+        labels: ['--direct (In-Flow)', '--ephemeral (In-Flow)', '--ephemeral (Cold Server Boot)'],
+        datasets: [{
+          label: 'Latency (ms)',
+          data: [1567.40, 1956.43, 26840.0],
+          backgroundColor: ['#10b981', '#3b82f6', '#64748b'],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, title: { display: true, text: 'ms' } } }
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1646,22 +1646,26 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Hiện tại src/acdp/flows/medallion_pipeline.py vẫn gọi các mô-đun v1 (2_instruction, 4_analytics_gold, 3_ingest_to_qdrant), gây lệch với mô tả kiến trúc Prefect 3 v2 tại Chương 2–3 của FINAL-REPORT.MD.",
       "research_questions": [
         "Cấu trúc DAG 4–5 task nào trong Prefect 3 kết nối sạch v2 (Discovery -> Bronze -> Silver Hybrid ODCS -> Gold Star -> Qdrant v2 -> Run Manifest) mà vẫn chạy được chế độ dry-run offline?"
       ],
       "acceptance_criteria": [
-        "Cập nhật src/acdp/flows/medallion_pipeline.py gọi các mô-đun src/acdp/v2/ và phát hành Run Manifest.",
+        "Giữ nguyên file v1 tại src/acdp/flows/medallion_pipeline.py và triển khai gói điều phối v2 tại src/acdp/v2/flow/medallion_pipeline.py phát hành Run Manifest.",
         "Bổ sung unit test cho flow v2 và đảm bảo pytest + ruff đạt 100%."
       ],
       "deliverables": [
-        "src/acdp/flows/medallion_pipeline.py",
+        "src/acdp/v2/flow/medallion_pipeline.py",
+        "tests/test_medallion_pipeline_v2.py",
+        "docs/deliverables/TASK-OPS-05-prefect-v2-orchestration-and-manifest.md",
+        "docs/deliverables/TASK-OPS-05-prefect-v2-orchestration-and-manifest-visual-dossier.html",
+        "FINAL-REPORT.MD",
         "docs/tasks/tlcn-final-closure-plan.md"
       ],
-      "notes": "Khắc phục lỗi P0 #7 trong review NT-021; đầu vào cho TASK-DOC-03.",
-      "updated_at": "2026-12-05"
+      "notes": "Đã hoàn thành trong gói src/acdp/v2/flow/ (giữ nguyên v1 theo DIR-022); khắc phục lỗi P0 #7 trên FINAL-REPORT.MD.",
+      "updated_at": "2026-12-06"
     },
     {
       "id": "TASK-CLD-08",
