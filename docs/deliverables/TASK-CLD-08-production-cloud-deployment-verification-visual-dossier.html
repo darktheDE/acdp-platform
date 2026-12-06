@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TASK-CLD-08 | ACDP Full Cloud Production &amp; Security Strict Gate Dossier</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Mermaid.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    .mermaid svg { max-width: 100%; height: auto; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
+
+  <!-- Header & Navigation -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center space-x-3">
+        <span class="px-2.5 py-1 text-xs font-semibold uppercase tracking-wider rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+          Task ID: TASK-CLD-08
+        </span>
+        <h1 class="text-lg font-bold text-white tracking-tight">Full Cloud Production ($0/tháng) &amp; Security Strict Gate</h1>
+      </div>
+      <div class="flex items-center space-x-3 text-xs text-slate-400">
+        <span>Cycle 08 · TLCN Phase 1</span>
+        <span class="text-slate-600">|</span>
+        <span>Đỗ Kiến Hưng &amp; Nguyễn Văn Quang Duy</span>
+        <span class="text-slate-600">|</span>
+        <span>FIT-HCMUTE</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    <!-- TIER 1: Executive Summary & Metric Scorecards -->
+    <section class="space-y-4">
+      <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="text-sm text-slate-300 leading-relaxed max-w-4xl">
+            Hệ thống ACDP đã vận hành đồng bộ trên <strong>Vercel Hobby</strong> (<code class="text-sky-300">https://acdp-platform.vercel.app</code>) và <strong>Render Free Docker</strong> (<code class="text-emerald-300">https://acdp-api.onrender.com</code>), kết nối trực tiếp <strong>Supabase PG18</strong>, <strong>Qdrant Cloud</strong> (<code class="text-indigo-300">581</code> vectors) và <strong>Cloudflare R2</strong> (<code class="text-teal-300">15</code> Gold Parquets / <code class="text-teal-300">24</code> cuộc thi) với chi phí <code class="text-emerald-300">$0/tháng</code>.
+          </p>
+          <span class="px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+            LIVE VERIFIED · EXIT 0
+          </span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm">
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Security Strict Gate</div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-emerald-400">8/8</span>
+            <span class="text-xs text-slate-400">G1–G8 PASS</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">Live strict-prod · 3,502.33 ms · 111 tệp</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm">
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Warm API Latency (p50)</div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-indigo-400">125.8 ms</span>
+            <span class="text-xs text-slate-400">Gold Overview</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">TTL Cache 600s · Explorer p50: 135.4 ms</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm">
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Vercel Proxy &amp; SSR</div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-sky-400">5/5 OK</span>
+            <span class="text-xs text-slate-400">Same-Origin</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">/api/v1/health 200 (295.4 ms) · /openapi 404</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm">
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Chi Phí &amp; Dữ Liệu Cloud</div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-teal-400">$0/mo</span>
+            <span class="text-xs text-slate-400">24 Contests</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">581 BGE-M3 vectors · 15/15 R2 Parquets</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <div class="border-b border-slate-800 flex flex-wrap gap-6 text-sm font-medium">
+      <button onclick="switchTab('tab-architecture')" id="btn-architecture" class="tab-btn pb-3 text-indigo-400 border-b-2 border-indigo-500 transition">
+        Kiến Trúc Render + Vercel
+      </button>
+      <button onclick="switchTab('tab-benchmarks')" id="btn-benchmarks" class="tab-btn pb-3 text-slate-400 hover:text-slate-200 transition">
+        Biểu Đồ Độ Trễ &amp; Security Gates
+      </button>
+      <button onclick="switchTab('tab-specs')" id="btn-specs" class="tab-btn pb-3 text-slate-400 hover:text-slate-200 transition">
+        Biến Môi Trường, CI Fixes &amp; Runbook
+      </button>
+    </div>
+
+    <!-- TIER 2A: Architecture Tab -->
+    <div id="tab-architecture" class="tab-content space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+        <h2 class="text-base font-semibold text-white mb-4">Luồng Triển Khai Production Full Cloud ($0/tháng — Main Only DIR-025)</h2>
+        <div class="mermaid text-center">
+flowchart LR
+    USR["Trình duyệt Sinh viên / GVHD"] -->|"HTTPS Same-Origin"| VRC["Vercel Hobby (Next.js 16)<br/>acdp-platform.vercel.app"]
+    VRC -->|"rewrites() /api/v1/*<br/>Cookie SameSite=Lax"| RND["Render Free Docker (512 MB)<br/>acdp-api.onrender.com"]
+    RND -->|"TTL Cache 600s · DuckDB 256MB"| R2[("Cloudflare R2<br/>15 Gold Parquets")]
+    RND <-->|"asyncpg TLS IPv4 :6543"| SUPA[("Supabase PG18<br/>OLTP App DB")]
+    RND -->|"HTTPS API Key"| QDR[("Qdrant Cloud<br/>581 Vectors BGE-M3")]
+    GHA["GitHub Actions (main-only)<br/>ci-validation &amp; keep-alive"] -->|"Daily 02:15 UTC + Sun pg_dump"| RND
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-2">
+          <h3 class="text-sm font-semibold text-sky-300">Same-Origin Rewrite Proxy (Cookie &amp; CORS)</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Vercel tiếp nhận toàn bộ lời gọi trình duyệt qua <code>/api/v1/:path*</code> và chuyển tiếp tới <code>https://acdp-api.onrender.com</code> nhờ <code>NEXT_PUBLIC_USE_REWRITE_PROXY=true</code>, giữ cookie <code>acdp_refresh_token</code> (<code>HttpOnly; SameSite=Lax; Secure</code>) không bị chặn cross-site và chặn lộ <code>/openapi.json</code> (HTTP 404).
+          </p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-2">
+          <h3 class="text-sm font-semibold text-emerald-300">Render Free Spin-Down &amp; Supavisor IPv4</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Render Free tạm ngủ sau 15 phút rảnh và khởi động lại trong ~29.4 giây khi gọi qua <code>ping_serving_api()</code> hoặc <code>prod_verify.py</code>. Kết nối Supabase sử dụng Supavisor Shared Pooler cổng <code>:6543</code> tương thích egress IPv4 của Render và tự tắt prepared statement cache.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIER 2B: Benchmarks Tab -->
+    <div id="tab-benchmarks" class="tab-content hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+          <h3 class="text-base font-semibold text-white mb-4">Độ Trễ API Thực Đo trên Render Free (ms)</h3>
+          <div class="h-72">
+            <canvas id="latencyChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+          <h3 class="text-base font-semibold text-white mb-4">Thời Gian Kiểm Toán 8 Cổng Bảo Mật G1–G8 (ms)</h3>
+          <div class="h-72">
+            <canvas id="securityChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIER 3: Deep Technical Specs Tab -->
+    <div id="tab-specs" class="tab-content hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
+        <h3 class="text-base font-semibold text-white">Tổng Hợp Khắc Phục 6 Lỗi CI Validation (ci-validation.yml)</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-2 pr-4">Test Suite</th>
+                <th class="py-2 pr-4">Nguyên Nhân Trên GitHub Runner</th>
+                <th class="py-2">Biện Pháp Xử Lý</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70 text-slate-300">
+              <tr>
+                <td class="py-2 pr-4 font-mono text-indigo-300">test_rag_eval.py, test_rag_qa07_gate.py, test_silver_eval_dq02.py</td>
+                <td class="py-2 pr-4">Quy tắc <code>data/</code> và <code>*.jsonl</code> trong <code>.gitignore</code> bỏ qua <code>docs/experiments/data/</code>.</td>
+                <td class="py-2">Giữ git-ignore <code>docs/experiments/data/</code> (0 tệp data trên Git); đẩy 32 tệp lên Cloudflare R2 qua <code>experiment_store.py</code> + <code>data-manifest.lock.json</code> + <code>actions/cache@v4</code>.</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-4 font-mono text-indigo-300">test_frontend_ux_and_root_sync.py</td>
+                <td class="py-2 pr-4">Đọc <code>.env.dev</code> bị git-ignore theo chính sách Gate G1.</td>
+                <td class="py-2">Chỉ kiểm tra <code>.env.dev</code> khi tệp tồn tại trên đĩa; luôn kiểm tra <code>.env.example</code>.</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-4 font-mono text-indigo-300">test_rag_and_openapi.py</td>
+                <td class="py-2 pr-4">CI gắn <code>ACDP_GOLD_LOCAL_DIR</code> làm <code>_load_gold_catalog()</code> chèn dữ liệu CI vào mock Qdrant test.</td>
+                <td class="py-2">Cô lập test bằng <code>invalidate_rag_cache()</code> và mock <code>_load_gold_catalog</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-3">
+        <h3 class="text-base font-semibold text-white">Lệnh Pre-Warm T-15 Phút &amp; Nghiệm Thu CLI</h3>
+        <div class="bg-slate-950 p-4 rounded-lg font-mono text-xs text-slate-300 overflow-x-auto border border-slate-800">
+          <pre>uv run python -m acdp.v2.prod_verify --api-url https://acdp-api.onrender.com --web-url https://acdp-platform.vercel.app --warm-runs 5
+uv run python -m acdp.v2.cloud_ops --keep-alive --check-dq --strict-api --public-api-url https://acdp-api.onrender.com
+uv run pytest tests/test_prod_deployment_cld08.py -v</pre>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    mermaid.initialize({ startOnLoad: true, theme: 'dark' });
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('text-indigo-400', 'border-b-2', 'border-indigo-500');
+        btn.classList.add('text-slate-400');
+      });
+      document.getElementById(tabId).classList.remove('hidden');
+      const activeBtn = document.getElementById(tabId.replace('tab-', 'btn-'));
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-400');
+        activeBtn.classList.add('text-indigo-400', 'border-b-2', 'border-indigo-500');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const ctxLat = document.getElementById('latencyChart');
+      if (ctxLat) {
+        new Chart(ctxLat, {
+          type: 'bar',
+          data: {
+            labels: ['/api/v1/health', '/api/v1/analytics/overview', '/api/v1/competitions', 'Vercel Proxy /health'],
+            datasets: [
+              {
+                label: 'Warm p50 (ms)',
+                data: [239.63, 125.80, 135.37, 295.35],
+                backgroundColor: '#10b981'
+              },
+              {
+                label: 'Max / Cold Hydration (ms)',
+                data: [802.38, 7312.62, 406.54, 295.35],
+                backgroundColor: '#6366f1'
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#cbd5e1' } } },
+            scales: {
+              y: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } },
+              x: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } }
+            }
+          }
+        });
+      }
+
+      const ctxSec = document.getElementById('securityChart');
+      if (ctxSec) {
+        new Chart(ctxSec, {
+          type: 'bar',
+          data: {
+            labels: ['G1 Secrets', 'G2 JWT', 'G3 RAG Auth', 'G4 RateLimit', 'G5 Docs404', 'G6 RBAC', 'G7 CORS', 'G8 $0 Cap'],
+            datasets: [{
+              label: 'Thời gian kiểm toán (ms)',
+              data: [836.62, 9.68, 796.89, 8.08, 1012.13, 438.22, 259.80, 0.58],
+              backgroundColor: '#38bdf8'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } },
+              x: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } }
+            }
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>

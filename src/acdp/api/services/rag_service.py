@@ -36,11 +36,11 @@ Quy tắc bắt buộc:
 1. Chỉ trả lời dựa trên phần NGỮ CẢNH được cung cấp (thẻ dữ kiện Gold Fact và trích đoạn thể lệ Silver). Không dùng kiến thức bên ngoài để bịa thông tin, ngày tháng, giải thưởng hoặc URL.
 2. Nếu NGỮ CẢNH hoàn toàn không có dữ kiện trả lời câu hỏi hoặc câu hỏi nằm ngoài phạm vi cuộc thi CNTT/AI/Dữ liệu/Bảo mật/Lập trình (2025-2027), trả lời rõ: "Dữ liệu hiện có trong ACDP chưa có thông tin xác thực về nội dung này." và KHÔNG trích dẫn URL.
 3. Mỗi cuộc thi hoặc thông tin quan trọng (thời hạn, giải thưởng, học bổng, điều kiện, quy mô đội, đơn vị tổ chức) PHẢI kèm đúng URL chính thức lấy nguyên văn từ NGỮ CẢNH dạng (Nguồn: <URL>).
-4. Trả lời trực tiếp đúng câu hỏi bằng tiếng Việt ngắn gọn, súc tích (tối đa 4 gạch đầu dòng), nêu đủ các cuộc thi phù hợp có trong NGỮ CẢNH cùng giá trị VNĐ/đơn vị gốc và (Nguồn: <URL>)."""
+4. Mở đầu bằng một câu khẳng định trực tiếp nhắc đúng tên cuộc thi (nếu có) và trả lời thẳng vào trọng tâm câu hỏi (như Có/Không, đủ điều kiện hay danh sách phù hợp), sau đó liệt kê ngắn gọn 3–5 gạch đầu dòng, nêu đủ giá trị VNĐ/đơn vị gốc và (Nguồn: <URL>)."""
 
 ABSTENTION_MIN_SCORE = 0.50
 _NEEDS_SILVER_RULEBOOK = re.compile(
-    r"(thể lệ|chấm điểm|quy chế|nộp bài|nộp sản phẩm|ràng buộc|điều kiện|hình thức nộp|bảng dự thi)",
+    r"(thể lệ|chấm điểm|quy chế|cách nộp|quy trình nộp|bảng dự thi)",
     re.I,
 )
 
@@ -793,7 +793,7 @@ def build_gold_fact_chunk(rec: dict[str, Any]) -> RetrievedChunk:
     stages = rec.get("stages") or []
     if stages:
         stage_strs = []
-        for st in stages[:6]:
+        for st in stages[:10]:
             s_start = st.get("start_date_raw") or "?"
             s_end = st.get("end_date_raw") or "?"
             span = s_start if s_start == s_end else f"{s_start} – {s_end}"
@@ -1188,8 +1188,8 @@ def _filter_catalog_by_query(
     elif exact_team_n is not None:
         results.sort(
             key=lambda r: (
-                0 if (r.get("team_size_max") == exact_team_n or r.get("team_profile") == "Small Team (2-4)") else 1,
                 -(int(r.get("total_prize_vnd") or 0)),
+                0 if (r.get("team_size_max") == exact_team_n or r.get("team_profile") == "Small Team (2-4)") else 1,
                 str(r.get("name") or ""),
             )
         )

@@ -33,6 +33,7 @@ from acdp.api.services.rag_service import (
     retrieve_contexts,
 )
 from acdp.config import settings
+from acdp.v2.experiment_store import ensure_experiment_file
 from acdp.v2.rag_ingest import CloudflareWorkersAIEmbeddings
 
 if sys.stdout and hasattr(sys.stdout, "reconfigure"):
@@ -145,6 +146,7 @@ class BM25CorpusRetriever:
 
 def load_golden_dataset(path: Path, limit: int = 0, per_category: int = 0) -> list[dict[str, Any]]:
     """Load JSONL golden evaluation queries with optional stratified per-category sampling."""
+    path = ensure_experiment_file(path)
     rows: list[dict[str, Any]] = []
     with path.open("r", encoding="utf-8") as fh:
         for line in fh:

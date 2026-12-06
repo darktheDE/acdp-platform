@@ -116,7 +116,10 @@ def test_root_openapi_env_compose_and_readme_are_synced() -> None:
     disk_paths = set(disk_openapi["paths"].keys())
     assert live_paths == disk_paths, f"openapi.json drift: missing={live_paths - disk_paths}, extra={disk_paths - live_paths}"
 
-    for env_name in (".env.example", ".env.dev"):
+    env_targets = [".env.example"]
+    if (ROOT / ".env.dev").is_file():
+        env_targets.append(".env.dev")
+    for env_name in env_targets:
         env_map = dotenv_values(ROOT / env_name)
         assert env_map.get("GROQ_CHAT_MODEL") == "qwen/qwen3.8-27b", f"{env_name} GROQ_CHAT_MODEL out of sync"
         assert (
