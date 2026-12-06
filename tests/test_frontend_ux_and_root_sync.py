@@ -6,6 +6,7 @@ import json
 import re
 from pathlib import Path
 
+import pytest
 import yaml
 from dotenv import dotenv_values
 
@@ -109,27 +110,34 @@ def test_frontend_use_case_ux_enhancements() -> None:
     assert "/teams/" in teams_section_text
 
 
-def test_root_openapi_env_compose_and_readme_are_synced() -> None:
-    """Verify openapi.json, .env.example, .env.dev, docker-compose.yml, and README.md match the current codebase."""
+def test_root_openapi_env_example_and_compose_are_synced() -> None:
+    """Verify openapi.json, .env.example, and docker-compose.yml match the current codebase (CI-safe)."""
     live_paths = set(app.openapi()["paths"].keys())
     disk_openapi = json.loads((ROOT / "openapi.json").read_text(encoding="utf-8"))
     disk_paths = set(disk_openapi["paths"].keys())
     assert live_paths == disk_paths, f"openapi.json drift: missing={live_paths - disk_paths}, extra={disk_paths - live_paths}"
 
-    env_targets = [".env.example"]
-    if (ROOT / ".env.dev").is_file():
-        env_targets.append(".env.dev")
-    for env_name in env_targets:
-        env_map = dotenv_values(ROOT / env_name)
-        assert env_map.get("GROQ_CHAT_MODEL") == "qwen/qwen3.8-27b", f"{env_name} GROQ_CHAT_MODEL out of sync"
-        assert (
-            env_map.get("OPENROUTER_CHAT_MODEL") == "google/gemma-4-31b-it:free"
-        ), f"{env_name} OPENROUTER_CHAT_MODEL out of sync"
+    env_map = dotenv_values(ROOT / ".env.example")
+    assert env_map.get("GROQ_CHAT_MODEL") == "qwen/qwen3.8-27b", ".env.example GROQ_CHAT_MODEL out of sync"
+    assert (
+        env_map.get("OPENROUTER_CHAT_MODEL") == "google/gemma-4-31b-it:free"
+    ), ".env.example OPENROUTER_CHAT_MODEL out of sync"
 
     compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
     api_env = compose["services"]["api"]["environment"]
     for required_key in ("GROQ_API_KEY", "OPENROUTER_API_KEY", "ADMIN_EMAILS", "SUPABASE_DIRECT_URL"):
         assert required_key in api_env, f"docker-compose.yml api missing {required_key}"
+
+
+@pytest.mark.docs
+def test_local_readme_and_env_dev_are_synced() -> None:
+    """Verify local .env.dev (gitignored) and README.md references match the current codebase (Local post-task)."""
+    if (ROOT / ".env.dev").is_file():
+        env_map = dotenv_values(ROOT / ".env.dev")
+        assert env_map.get("GROQ_CHAT_MODEL") == "qwen/qwen3.8-27b", ".env.dev GROQ_CHAT_MODEL out of sync"
+        assert (
+            env_map.get("OPENROUTER_CHAT_MODEL") == "google/gemma-4-31b-it:free"
+        ), ".env.dev OPENROUTER_CHAT_MODEL out of sync"
 
     readme_text = (ROOT / "README.md").read_text(encoding="utf-8")
     for required_ref in (

@@ -24,6 +24,7 @@ import argparse
 import asyncio
 import json
 import logging
+import os
 import re
 import subprocess
 import sys
@@ -237,15 +238,17 @@ def _find_api_route(path: str, method: str) -> APIRoute | None:
 
 
 def _iter_filtered_files(root_dir: Path, suffixes: frozenset[str], skip_dirs: frozenset[str]) -> list[Path]:
-    """Recursively list files with given suffixes while skipping build/vendor directories."""
+    """Recursively list files with given suffixes while pruning skipped directories before descending."""
     if not root_dir.exists():
         return []
     collected: list[Path] = []
-    for path in root_dir.rglob("*"):
-        if any(part in skip_dirs for part in path.parts):
-            continue
-        if path.is_file() and path.suffix.lower() in suffixes:
-            collected.append(path)
+    for dirpath, dirnames, filenames in os.walk(root_dir):
+        dirnames[:] = [d for d in dirnames if d not in skip_dirs]
+        base = Path(dirpath)
+        for fname in filenames:
+            p = base / fname
+            if p.suffix.lower() in suffixes:
+                collected.append(p)
     return sorted(collected)
 
 

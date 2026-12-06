@@ -4,13 +4,19 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from acdp.api.services.rag_service import RetrievedChunk, build_gold_filter, infer_gold_filters
+from acdp.config import AppConfig
+from acdp.v2.experiment_store import has_r2_credentials
 from acdp.v2.rag_eval import (
     DEFAULT_DATASET_PATH,
     BM25CorpusRetriever,
     load_golden_dataset,
     summarize_system_scores,
 )
+
+pytestmark = pytest.mark.heavy_extras
 
 
 def test_infer_gold_filters_extracts_structured_intents() -> None:
@@ -44,8 +50,12 @@ def test_bm25_corpus_retriever_ranks_relevant_chunk_first() -> None:
     assert hits[0].domain == "challenge.zalo.ai"
 
 
+@pytest.mark.local_experiment
 def test_golden_dataset_has_20_valid_queries() -> None:
-    rows = load_golden_dataset(Path(DEFAULT_DATASET_PATH))
+    target_path = Path(DEFAULT_DATASET_PATH)
+    if not target_path.is_file() and not has_r2_credentials(AppConfig(_env_file=None)):
+        pytest.skip("R2 experiment dataset not present locally and R2 credentials not configured.")
+    rows = load_golden_dataset(target_path)
     assert len(rows) == 20
     categories = {r["category"] for r in rows}
     assert categories == {"deadline", "team_size", "domain_mode", "prize"}
@@ -135,9 +145,13 @@ def test_config_get_gemini_api_keys_dedup_and_placeholder_filter() -> None:
     assert fallback_cfg.get_gemini_api_keys() == ["key-google-only"]
 
 
+@pytest.mark.local_experiment
 def test_load_golden_dataset_per_category_stratified_12() -> None:
     """Verify stratified sampling returns 3 queries per category (12 total) across all 4 categories."""
-    rows = load_golden_dataset(Path(DEFAULT_DATASET_PATH), per_category=3)
+    target_path = Path(DEFAULT_DATASET_PATH)
+    if not target_path.is_file() and not has_r2_credentials(AppConfig(_env_file=None)):
+        pytest.skip("R2 experiment dataset not present locally and R2 credentials not configured.")
+    rows = load_golden_dataset(target_path, per_category=3)
     assert len(rows) == 12
     counts: dict[str, int] = {}
     for row in rows:

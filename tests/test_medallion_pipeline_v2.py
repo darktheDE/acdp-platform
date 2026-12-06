@@ -27,6 +27,8 @@ from acdp.v2.data_contracts import DataContractViolationError
 from acdp.v2.flow import medallion_pipeline as flow_mod
 from acdp.v2.run_manifest import DEFAULT_DQ04_FIXTURE, PipelineRunManifest, trace_lineage
 
+pytestmark = pytest.mark.heavy_extras
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 V2_FLOW_PATH = REPO_ROOT / "src" / "acdp" / "v2" / "flow" / "medallion_pipeline.py"
 V1_FLOW_PATH = REPO_ROOT / "src" / "acdp" / "flows" / "medallion_pipeline.py"

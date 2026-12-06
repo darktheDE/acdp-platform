@@ -5,10 +5,15 @@ from __future__ import annotations
 from datetime import date
 from pathlib import Path
 
+import pytest
 from bs4 import BeautifulSoup
 
+from acdp.config import AppConfig
 from acdp.v2 import silver_eval, silver_transform
+from acdp.v2.experiment_store import has_r2_credentials
 from acdp.v2.schemas import parse_date_value
+
+pytestmark = pytest.mark.heavy_extras
 
 
 def _make_minimal_dataset(cases: list[dict]) -> silver_eval.GoldenDataset:
@@ -27,9 +32,12 @@ def _make_minimal_dataset(cases: list[dict]) -> silver_eval.GoldenDataset:
     )
 
 
+@pytest.mark.local_experiment
 def test_golden_dataset_v1_schema_and_sha256_integrity() -> None:
     """Verify docs/experiments/data/silver-golden-dataset-v1.json passes Pydantic & SHA-256 checks."""
     ds_path = Path("docs/experiments/data/silver-golden-dataset-v1.json")
+    if not ds_path.is_file() and not has_r2_credentials(AppConfig(_env_file=None)):
+        pytest.skip("R2 experiment dataset not present locally and R2 credentials not configured.")
     dataset = silver_eval.load_golden_dataset(ds_path, verify_hash=True)
 
     assert len(dataset.cases) == 10

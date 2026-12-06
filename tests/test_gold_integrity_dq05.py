@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import duckdb
+import pytest
 
 from acdp.v2 import gold_validate as gv
 from acdp.v2.gold_star_schema import (
@@ -36,6 +38,22 @@ def _build_clean_parquet_pair(tmp_path: Path, fixture_path: Path = DQ04_FIXTURE)
         enforce_contract=True,
     )
     return silver_dir, gold_dir
+
+
+@pytest.fixture(scope="module")
+def clean_dq04_parquet_pair(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
+    """Build clean DQ-04 Silver & Gold Parquets once per module and clone per mutation test."""
+    base_dir = tmp_path_factory.mktemp("dq05_base")
+    return _build_clean_parquet_pair(base_dir)
+
+
+def _clone_pair(clean_pair: tuple[Path, Path], dst_dir: Path) -> tuple[Path, Path]:
+    src_silver, src_gold = clean_pair
+    dst_silver = dst_dir / "silver"
+    dst_gold = dst_dir / "gold"
+    shutil.copytree(src_silver, dst_silver)
+    shutil.copytree(src_gold, dst_gold)
+    return dst_silver, dst_gold
 
 
 def _mutate_parquet(parquet_path: Path, sql_transform: str) -> None:
@@ -79,9 +97,11 @@ def test_valid_silver_batch_edge_cases_pass_all_5_suites() -> None:
     assert report.record_counts["silver_competitions"] == 5
 
 
-def test_mutation_duplicate_grain_detected(tmp_path: Path) -> None:
+def test_mutation_duplicate_grain_detected(
+    clean_dq04_parquet_pair: tuple[Path, Path], tmp_path: Path
+) -> None:
     """Inject duplicate rows in dim_competition, fact_prize_tiers, and bridge_competition_domain -> G01, G06, G08 FAIL."""
-    silver_dir, gold_dir = _build_clean_parquet_pair(tmp_path)
+    silver_dir, gold_dir = _clone_pair(clean_dq04_parquet_pair, tmp_path)
     _mutate_parquet(gold_dir / "dim_competition.parquet", "INSERT INTO target_tbl SELECT * FROM target_tbl LIMIT 1")
     _mutate_parquet(gold_dir / "fact_prize_tiers.parquet", "INSERT INTO target_tbl SELECT * FROM target_tbl LIMIT 1")
     _mutate_parquet(gold_dir / "bridge_competition_domain.parquet", "INSERT INTO target_tbl SELECT * FROM target_tbl LIMIT 1")
@@ -92,9 +112,11 @@ def test_mutation_duplicate_grain_detected(tmp_path: Path) -> None:
     assert {"G01", "G06", "G08"}.issubset(failed_ids)
 
 
-def test_mutation_null_sk_and_bad_enum_and_missing_unknown_member(tmp_path: Path) -> None:
+def test_mutation_null_sk_and_bad_enum_and_missing_unknown_member(
+    clean_dq04_parquet_pair: tuple[Path, Path], tmp_path: Path
+) -> None:
     """Inject NULL FK, invalid enum value, and delete Unknown Member -1 -> K01, K03, K04 FAIL."""
-    silver_dir, gold_dir = _build_clean_parquet_pair(tmp_path)
+    silver_dir, gold_dir = _clone_pair(clean_dq04_parquet_pair, tmp_path)
     _mutate_parquet(
         gold_dir / "fact_competitions.parquet",
         "UPDATE target_tbl SET reg_deadline_date_sk = NULL WHERE competition_sk = 1",
@@ -114,9 +136,11 @@ def test_mutation_null_sk_and_bad_enum_and_missing_unknown_member(tmp_path: Path
     assert {"K01", "K03", "K04"}.issubset(failed_ids)
 
 
-def test_mutation_kimball_a1_a2_a4_regressions(tmp_path: Path) -> None:
+def test_mutation_kimball_a1_a2_a4_regressions(
+    clean_dq04_parquet_pair: tuple[Path, Path], tmp_path: Path
+) -> None:
     """Inject Kimball A1 (team_size_max in fact), A2 (organizers in dim), A4 (stale gold_*.parquet) -> K06, K07, K08 FAIL."""
-    silver_dir, gold_dir = _build_clean_parquet_pair(tmp_path)
+    silver_dir, gold_dir = _clone_pair(clean_dq04_parquet_pair, tmp_path)
     _mutate_parquet(
         gold_dir / "fact_competitions.parquet",
         "ALTER TABLE target_tbl ADD COLUMN team_size_max SMALLINT DEFAULT 4",
@@ -133,9 +157,11 @@ def test_mutation_kimball_a1_a2_a4_regressions(tmp_path: Path) -> None:
     assert {"K06", "K07", "K08"}.issubset(failed_ids)
 
 
-def test_mutation_orphan_foreign_keys_all_tables(tmp_path: Path) -> None:
+def test_mutation_orphan_foreign_keys_all_tables(
+    clean_dq04_parquet_pair: tuple[Path, Path], tmp_path: Path
+) -> None:
     """Inject orphan FKs into every Fact and Bridge table -> R01, R03, R06, R07, R08, R10, R11, R12, R13 FAIL."""
-    silver_dir, gold_dir = _build_clean_parquet_pair(tmp_path)
+    silver_dir, gold_dir = _clone_pair(clean_dq04_parquet_pair, tmp_path)
     _mutate_parquet(
         gold_dir / "fact_competitions.parquet",
         "UPDATE target_tbl SET reg_deadline_date_sk = 20991231 WHERE competition_sk = 1;"
@@ -164,9 +190,11 @@ def test_mutation_orphan_foreign_keys_all_tables(tmp_path: Path) -> None:
     assert {"R01", "R03", "R06", "R07", "R08", "R10", "R11", "R12", "R13"}.issubset(failed_ids)
 
 
-def test_mutation_silver_gold_reconciliation_and_bridge_drift(tmp_path: Path) -> None:
+def test_mutation_silver_gold_reconciliation_and_bridge_drift(
+    clean_dq04_parquet_pair: tuple[Path, Path], tmp_path: Path
+) -> None:
     """Inject count drop, prize drift, bridge weight drift, and prize tier sum drift -> K09, X01, X04, X05, X06, X07, X10 FAIL."""
-    silver_dir, gold_dir = _build_clean_parquet_pair(tmp_path)
+    silver_dir, gold_dir = _clone_pair(clean_dq04_parquet_pair, tmp_path)
     _mutate_parquet(
         gold_dir / "dim_competition.parquet",
         "DELETE FROM target_tbl WHERE competition_sk = 1",
@@ -195,7 +223,9 @@ def test_mutation_silver_gold_reconciliation_and_bridge_drift(tmp_path: Path) ->
     assert {"K09", "X01", "X04", "X05", "X06", "X07", "X10"}.issubset(failed_ids)
 
 
-def test_cli_e2e_fixture_and_corrupted_local_exit_codes(tmp_path: Path) -> None:
+def test_cli_e2e_fixture_and_corrupted_local_exit_codes(
+    clean_dq04_parquet_pair: tuple[Path, Path], tmp_path: Path
+) -> None:
     """Verify CLI returns 0 on valid E2E fixture and 1 when auditing corrupted local Parquet."""
     out_json = tmp_path / "dq05_report.json"
     exit_ok = gv.main(["--audit-e2e-fixture", str(DQ04_FIXTURE), "--out", str(out_json)])
@@ -206,7 +236,7 @@ def test_cli_e2e_fixture_and_corrupted_local_exit_codes(tmp_path: Path) -> None:
     assert payload["checks_passed"] == 50
     assert payload["business_questions_passed"] == 19
 
-    silver_dir, gold_dir = _build_clean_parquet_pair(tmp_path / "mut")
+    silver_dir, gold_dir = _clone_pair(clean_dq04_parquet_pair, tmp_path / "mut")
     _mutate_parquet(gold_dir / "fact_competitions.parquet", "DELETE FROM target_tbl WHERE competition_sk = 1")
     exit_fail = gv.main(["--audit-local", str(silver_dir), str(gold_dir)])
     assert exit_fail == 1

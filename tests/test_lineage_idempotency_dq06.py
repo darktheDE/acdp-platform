@@ -14,6 +14,8 @@ from acdp.v2 import rag_ingest
 from acdp.v2 import run_manifest as rm
 from acdp.v2.silver_transform import EXTRACTION_PROMPT_SHA256, SILVER_SCHEMA_SHA256
 
+pytestmark = pytest.mark.heavy_extras
+
 
 def test_e2e_two_consecutive_runs_are_100pct_idempotent() -> None:
     """Two consecutive runs on fixed fixture produce identical Gold 15 Parquets, Qdrant snapshots, and Bronze skips."""

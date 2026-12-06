@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -61,12 +62,50 @@ def load_tasks_data(json_path: Path) -> dict[str, Any]:
         return json.load(handle)
 
 
+def _is_git_ignored_or_offloaded(repo_root: Path, rel_path: str) -> bool:
+    norm = rel_path.strip().replace("\\", "/").lstrip("./").rstrip("/")
+    if not norm:
+        return False
+    if (
+        norm == ".scratchpad"
+        or norm.startswith(".scratchpad/")
+        or norm == "data"
+        or norm.startswith("data/")
+        or norm == "docs/experiments/data"
+        or norm.startswith("docs/experiments/data/")
+    ):
+        return True
+    name = Path(norm).name
+    if name.startswith(".env") and name != ".env.example":
+        return True
+    if (repo_root / ".git").exists():
+        proc = subprocess.run(
+            ["git", "check-ignore", "-q", norm],
+            cwd=repo_root,
+            check=False,
+        )
+        return proc.returncode == 0
+    return False
+
+
+def _load_r2_manifest_names(repo_root: Path) -> set[str]:
+    manifest_path = repo_root / "docs" / "experiments" / "data-manifest.lock.json"
+    if not manifest_path.is_file():
+        return set()
+    try:
+        raw = json.loads(manifest_path.read_text(encoding="utf-8"))
+        return {str(item.get("name", "")) for item in raw.get("files", []) if item.get("name")}
+    except Exception:
+        return set()
+
+
 def validate_tasks_data(data: dict[str, Any], repo_root: Path) -> list[str]:
     errors: list[str] = []
     tasks = data.get("tasks")
     if not isinstance(tasks, list):
         return ["Top-level 'tasks' must be a list."]
 
+    r2_manifest_names = _load_r2_manifest_names(repo_root)
     seen_ids: set[str] = set()
     for idx, task in enumerate(tasks):
         tid = task.get("id", f"<index-{idx}>")
@@ -89,9 +128,13 @@ def validate_tasks_data(data: dict[str, Any], repo_root: Path) -> list[str]:
 
         if task.get("status") == "done":
             for rel in task.get("deliverables", []):
-                target = (repo_root / rel).resolve()
-                if not target.exists():
-                    errors.append(f"{tid}: done task references missing deliverable '{rel}'")
+                norm_rel = str(rel).replace("\\", "/")
+                target = (repo_root / norm_rel).resolve()
+                if target.exists():
+                    continue
+                if norm_rel.startswith("docs/experiments/data/") and Path(norm_rel).name in r2_manifest_names:
+                    continue
+                errors.append(f"{tid}: done task references missing deliverable '{rel}'")
 
     return errors
 
@@ -126,10 +169,14 @@ def render_task_registry_md(data: dict[str, Any], repo_root: Path | None = None)
             rendered_delivs = []
             for d in delivs:
                 label = Path(d).name or d
-                if repo_root is not None and (repo_root / d).exists():
+                if (
+                    repo_root is not None
+                    and not _is_git_ignored_or_offloaded(repo_root, d)
+                    and (repo_root / d).exists()
+                ):
                     rendered_delivs.append(f"[`{label}`](../../{d})")
                 else:
-                    rendered_delivs.append(f"`{d}`")
+                    rendered_delivs.append(f"`{label}`" if d.startswith("docs/experiments/data/") else f"`{d}`")
             deliv_links = ", ".join(rendered_delivs)
         else:
             deliv_links = "-"

@@ -1298,6 +1298,12 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--audit-r2", action="store_true", help="Read-only ER audit on live Cloudflare R2 Silver JSONs")
     parser.add_argument("--drop-no-official", action="store_true", help="Drop clusters lacking an official website")
     parser.add_argument("--benchmark", action="store_true", help="Run 10/24/100/500 scaling benchmark")
+    parser.add_argument(
+        "--benchmark-sizes",
+        type=str,
+        default="10,24,100,500",
+        help="Comma-separated dataset sizes for --benchmark (default: 10,24,100,500)",
+    )
     parser.add_argument("--out", type=Path, default=None, help="Optional JSON output path")
     return parser.parse_args(argv)
 
@@ -1306,7 +1312,8 @@ def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
 
     if args.benchmark:
-        bench = run_er_benchmark()
+        sizes = tuple(int(s.strip()) for s in args.benchmark_sizes.split(",") if s.strip())
+        bench = run_er_benchmark(sizes=sizes)
         print("=" * 92)
         print("ENTITY RESOLUTION SCALING BENCHMARK (Temporal Blocking vs Naive vs DuckDB SQL)")
         print("-" * 92)

@@ -6,7 +6,13 @@ on:
     types: [completed]
     branches:
       - main
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      run_prod_verify:
+        description: "Run live production smoke & security verification after deploy"
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -16,16 +22,68 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy-backend:
-    name: "Deploy Backend API (Main Only)"
+  detect-deploy-scope:
+    name: "Detect Production Deploy Scope (Main Only)"
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 3
     if: >-
       (github.event_name == 'workflow_run' &&
        github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.head_branch == 'main') ||
       (github.event_name == 'workflow_dispatch' &&
        github.ref == 'refs/heads/main')
+    outputs:
+      deploy_backend: ${{ steps.scope.outputs.deploy_backend }}
+      deploy_frontend: ${{ steps.scope.outputs.deploy_frontend }}
+    steps:
+      - name: Checkout main (shallow diff)
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 2
+
+      - name: Compute path-aware deploy flags
+        id: scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          deploy_backend="false"
+          deploy_frontend="false"
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            deploy_backend="true"
+            deploy_frontend="true"
+          elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+            changed="$(git diff --name-only HEAD~1 HEAD || true)"
+            while IFS= read -r f; do
+              [ -z "$f" ] && continue
+              if [[ "$f" =~ ^(src/|Dockerfile\.api$|pyproject\.toml$|uv\.lock$|render\.yaml$) ]]; then
+                deploy_backend="true"
+              fi
+              if [[ "$f" =~ ^apps/web/ ]]; then
+                deploy_frontend="true"
+              fi
+            done <<< "$changed"
+          else
+            deploy_backend="true"
+            deploy_frontend="true"
+          fi
+
+          echo "deploy_backend=$deploy_backend" >> "$GITHUB_OUTPUT"
+          echo "deploy_frontend=$deploy_frontend" >> "$GITHUB_OUTPUT"
+
+  deploy-backend:
+    name: "Deploy Backend API (Main Only)"
+    needs: detect-deploy-scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: >-
+      ((github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_branch == 'main') ||
+       (github.event_name == 'workflow_dispatch' &&
+        github.ref == 'refs/heads/main')) &&
+      needs.detect-deploy-scope.outputs.deploy_backend == 'true'
     steps:
       - name: Detect configured Backend deployment targets
         id: targets
@@ -62,6 +120,9 @@ jobs:
       - name: Set up uv for Hugging Face Spaces sync
         if: steps.targets.outputs.has_hf == 'true'
         uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
 
       - name: Sync FastAPI Dockerfile.api to Hugging Face Space (main only)
         if: steps.targets.outputs.has_hf == 'true'
@@ -72,7 +133,7 @@ jobs:
           rm -rf /tmp/hf-space
           mkdir -p /tmp/hf-space
           cp Dockerfile.api /tmp/hf-space/Dockerfile
-          cp pyproject.toml uv.lock /tmp/hf-space/
+          cp pyproject.toml uv.lock README.md /tmp/hf-space/
           cp -r src /tmp/hf-space/src
           cat <<'EOF' > /tmp/hf-space/README.md
           ---
@@ -104,21 +165,23 @@ jobs:
             echo "- **Deploy Hook (Render/Koyeb)**: \`${{ steps.targets.outputs.has_hook }}\`"
             echo "- **Hugging Face Space Sync**: \`${{ steps.targets.outputs.has_hf }}\`"
             if [ "${{ steps.targets.outputs.has_hook }}" != "true" ] && [ "${{ steps.targets.outputs.has_hf }}" != "true" ]; then
-              echo "- **Note**: No Backend CD secrets configured yet; Render Blueprint (\`render.yaml\`) or manual deploy handles BE until secrets are added."
+              echo "- **Note**: No Backend CD secrets configured yet; Render Blueprint (\`render.yaml\`) handles BE until secrets are added."
             fi
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
 
   deploy-frontend:
     name: "Deploy Frontend Web (Vercel Main Only)"
+    needs: detect-deploy-scope
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: >-
-      (github.event_name == 'workflow_run' &&
-       github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_branch == 'main') ||
-      (github.event_name == 'workflow_dispatch' &&
-       github.ref == 'refs/heads/main')
+      ((github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_branch == 'main') ||
+       (github.event_name == 'workflow_dispatch' &&
+        github.ref == 'refs/heads/main')) &&
+      needs.detect-deploy-scope.outputs.deploy_frontend == 'true'
     steps:
       - name: Trigger Vercel Production Deploy Hook (optional)
         id: vercel
@@ -140,7 +203,65 @@ jobs:
             echo "### Frontend Production Deploy (Main Only)"
             echo ""
             echo "- **Branch**: \`main\`"
-            echo "- **Vercel Git Guard**: \`apps/web/vercel.json\` (\`git.deploymentEnabled: {\"**\": false, \"main\": true}\` + \`ignoreCommand\`)"
+            echo "- **Vercel Git Guard**: \`apps/web/vercel.json\` (\`git.deploymentEnabled: {\"**\": false, \"main\": true}\` + path-aware \`ignoreCommand\`)"
             echo "- **Vercel Deploy Hook Triggered**: \`${{ steps.vercel.outputs.triggered }}\`"
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
+
+  verify-production:
+    name: "Verify Live Production (Render + Vercel)"
+    needs: [detect-deploy-scope, deploy-backend, deploy-frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    if: >-
+      always() && !failure() &&
+      ((github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_branch == 'main') ||
+       (github.event_name == 'workflow_dispatch' &&
+        github.ref == 'refs/heads/main' &&
+        inputs.run_prod_verify == true)) &&
+      (needs.detect-deploy-scope.outputs.deploy_backend == 'true' ||
+       needs.detect-deploy-scope.outputs.deploy_frontend == 'true')
+    steps:
+      - name: Check configured Production URLs
+        id: urls
+        env:
+          PUBLIC_API_URL: ${{ secrets.PUBLIC_API_URL }}
+          PUBLIC_WEB_URL: ${{ secrets.PUBLIC_WEB_URL }}
+        run: |
+          if [ -n "$PUBLIC_API_URL" ] && [ -n "$PUBLIC_WEB_URL" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "PUBLIC_API_URL / PUBLIC_WEB_URL secrets not set; skipping live production smoke verification." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Checkout repository
+        if: steps.urls.outputs.ready == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Set up uv
+        if: steps.urls.outputs.ready == 'true'
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Install runtime dependencies
+        if: steps.urls.outputs.ready == 'true'
+        run: uv sync --frozen --no-dev
+
+      - name: Run Live Production Verification (TASK-CLD-08)
+        if: steps.urls.outputs.ready == 'true'
+        env:
+          PUBLIC_API_URL: ${{ secrets.PUBLIC_API_URL }}
+          PUBLIC_WEB_URL: ${{ secrets.PUBLIC_WEB_URL }}
+        run: |
+          uv run python -m acdp.v2.prod_verify \
+            --api-url "$PUBLIC_API_URL" \
+            --web-url "$PUBLIC_WEB_URL" \
+            --strict-prod \
+            --warm-runs 3

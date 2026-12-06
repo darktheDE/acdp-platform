@@ -36,10 +36,10 @@
     "semantic_hash": ""
   },
   ".agents/skills/doc-decision-sync/scripts/audit_doc_drift.py": {
-    "mtime": 1795504066.3309655,
-    "seen": 1795852069.9280932,
-    "ast_hash": "52f1c6e5cb7000f66406eedde1683129",
-    "semantic_hash": "52f1c6e5cb7000f66406eedde1683129"
+    "mtime": 1796574035.2016096,
+    "seen": 1796574180.789536,
+    "ast_hash": "f4e7c48e1e4d3f9378838f83e6acdc8f",
+    "semantic_hash": ""
   },
   ".agents/skills/doc-decision-sync/scripts/test_audit_doc_drift.py": {
     "mtime": 1795504066.3309655,
@@ -90,10 +90,10 @@
     "semantic_hash": "9d3dbb2884180c54a0775a02ade9e511"
   },
   ".agents/skills/repo-task-manager/scripts/sync_tasks.py": {
-    "mtime": 1795504066.3444111,
-    "seen": 1795852069.928106,
-    "ast_hash": "d442701d821a066959a73329f314dca3",
-    "semantic_hash": "d442701d821a066959a73329f314dca3"
+    "mtime": 1796574076.002467,
+    "seen": 1796574180.7895594,
+    "ast_hash": "b6a7abac3e12e87423f2999e4acacb78",
+    "semantic_hash": ""
   },
   ".agents/skills/repo-task-manager/scripts/test_sync_tasks.py": {
     "mtime": 1795504066.3444111,
@@ -366,9 +366,9 @@
     "semantic_hash": "7cfecd5824eb7a7cc270fdf81012d48a"
   },
   "docs/tasks/tasks-data.json": {
-    "mtime": 1796572366.7093966,
-    "seen": 1796572417.8266468,
-    "ast_hash": "52404a234f6bcd819d97d016b27b3548",
+    "mtime": 1796574021.318489,
+    "seen": 1796574180.7897005,
+    "ast_hash": "0cf15b55c4842ef30d6e99d1a22e65cb",
     "semantic_hash": ""
   },
   "openapi.json": {
@@ -726,9 +726,9 @@
     "semantic_hash": "ed37fce0c4cc4f1522db3c0d2ddd63b5"
   },
   "tests/api/test_rag_and_openapi.py": {
-    "mtime": 1796570779.1347117,
-    "seen": 1796571221.3790913,
-    "ast_hash": "500561b7f6c19f22bd1e3dde9a418ec6",
+    "mtime": 1796572460.0797975,
+    "seen": 1796572508.0778553,
+    "ast_hash": "c8f8362914b06bf8375b43937904f9ec",
     "semantic_hash": ""
   },
   "tests/api/test_security_owasp.py": {
@@ -774,9 +774,9 @@
     "semantic_hash": "38a49f5c78552bbd5362704beb9894bf"
   },
   "tests/test_rag_eval.py": {
-    "mtime": 1796547141.2505543,
-    "seen": 1796547174.6240134,
-    "ast_hash": "ffbe24b5da5819eb4de725b9fc71c249",
+    "mtime": 1796574118.661635,
+    "seen": 1796574180.7899303,
+    "ast_hash": "78d951ebb03389c4d29a9e9b6d4110e5",
     "semantic_hash": ""
   },
   "tests/test_silver_schema.py": {
@@ -1254,10 +1254,10 @@
     "semantic_hash": "676db448e07ff6546417a39170b4411d"
   },
   "docs/deliverables/TASK-CLD-03-full-cloud-free-tier-architecture.md": {
-    "mtime": 1795504066.409602,
-    "seen": 1795852069.9283998,
-    "ast_hash": "6397e4aa4b0ee46a79e7c96d1878886d",
-    "semantic_hash": "6397e4aa4b0ee46a79e7c96d1878886d"
+    "mtime": 1796574014.0200171,
+    "seen": 1796574180.7901194,
+    "ast_hash": "e458b0b3425b239d89ed50cd3c28c079",
+    "semantic_hash": ""
   },
   "docs/deliverables/TASK-CLD-04-supabase-oltp-and-duckdb-r2-implementation-visual-dossier.html": {
     "mtime": 1795504066.409602,
@@ -1338,10 +1338,10 @@
     "semantic_hash": "1aa53f0ad1f28bd883b15312d468c8f4"
   },
   "docs/deliverables/TASK-HF-01-fe-ux-cleanup-and-root-sync.md": {
-    "mtime": 1795624398.1382258,
-    "seen": 1795852069.9284186,
-    "ast_hash": "c2246fab7358b96b52cccbe34789b3c0",
-    "semantic_hash": "c2246fab7358b96b52cccbe34789b3c0"
+    "mtime": 1796574014.1919417,
+    "seen": 1796574180.790183,
+    "ast_hash": "fbb2dac438d87376c4e8b58833c72d89",
+    "semantic_hash": ""
   },
   "docs/deliverables/TASK-ING-01-search-pattern-and-crawling-tradeoffs-visual-dossier.html": {
     "mtime": 1795504066.409602,
@@ -1668,9 +1668,9 @@
     "semantic_hash": "9d040c80a6385b8004c99192e8877816"
   },
   "docs/tasks/task-registry.md": {
-    "mtime": 1796572405.1521518,
-    "seen": 1796572417.8274255,
-    "ast_hash": "e8722dee340418742669f5b58e3f7905",
+    "mtime": 1796574168.957068,
+    "seen": 1796574180.7903402,
+    "ast_hash": "f0655e5d5d1549db5bbb0d09d0340f63",
     "semantic_hash": ""
   },
   ".agents/skills/academic-researcher/SKILL.md": {
@@ -1728,9 +1728,9 @@
     "semantic_hash": ""
   },
   "tests/test_silver_eval_dq02.py": {
-    "mtime": 1795858145.796973,
-    "seen": 1795858395.2140534,
-    "ast_hash": "25c1c15a5de7d3c1e9eea291a2b2a760",
+    "mtime": 1796574145.5362284,
+    "seen": 1796574180.7899387,
+    "ast_hash": "afa98339bf868c408705df007d16b52d",
     "semantic_hash": ""
   },
   "docs/deliverables/TASK-DQ-02-silver-golden-dataset-accuracy-visual-dossier.html": {
@@ -2124,9 +2124,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/ci-validation.yml": {
-    "mtime": 1796572355.7611403,
-    "seen": 1796572417.8265083,
-    "ast_hash": "49dbda18fd6f51dbff2abd331e4a97a8",
+    "mtime": 1796574107.6159766,
+    "seen": 1796574180.789581,
+    "ast_hash": "ac15fde5c72ae7a3a423619a762d0fce",
     "semantic_hash": ""
   },
   "src/acdp/v2/ci_data_gate.py": {
@@ -2190,9 +2190,9 @@
     "semantic_hash": ""
   },
   "tests/test_rag_qa07_gate.py": {
-    "mtime": 1796551801.3408177,
-    "seen": 1796571221.3791478,
-    "ast_hash": "1081b6481afd3804fe057430ffda2e1c",
+    "mtime": 1796574118.8445642,
+    "seen": 1796574180.789932,
+    "ast_hash": "0607b04e12da640ebc3fb9908d68dcab",
     "semantic_hash": ""
   },
   "docs/deliverables/TASK-CLD-08-production-cloud-deployment-verification-visual-dossier.html": {
@@ -2226,9 +2226,9 @@
     "semantic_hash": ""
   },
   "src/acdp/v2/experiment_store.py": {
-    "mtime": 1796572305.920178,
-    "seen": 1796572417.826799,
-    "ast_hash": "450952a636888a5f903c0ba5d99c4a93",
+    "mtime": 1796574107.4459224,
+    "seen": 1796574180.7898307,
+    "ast_hash": "357e3aabd5e5550cf50a9d4a96b2fdcc",
     "semantic_hash": ""
   },
   "tests/test_experiment_store_r2.py": {

@@ -24,23 +24,16 @@ import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import quote, urlparse
 
 from botocore.exceptions import ClientError
-from crawl4ai import (
-    AdaptiveConfig,
-    AdaptiveCrawler,
-    AsyncWebCrawler,
-    BrowserConfig,
-    CrawlerRunConfig,
-    LLMConfig,
-)
-from crawl4ai.adaptive_crawler import EmbeddingStrategy, LinkPreviewConfig
-from crawl4ai.utils import perform_completion_with_backoff
 from dotenv import find_dotenv, load_dotenv
 
 from acdp.config import settings
+
+if TYPE_CHECKING:
+    from crawl4ai import AdaptiveCrawler, AsyncWebCrawler
 
 if sys.stdout and hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -426,6 +419,9 @@ def _attach_crawler_patches(
     gemini_api_key: str,
 ) -> None:
     """Attach SPA rendering wait config and resilient query-expansion fallback."""
+    from crawl4ai import CrawlerRunConfig
+    from crawl4ai.adaptive_crawler import EmbeddingStrategy, LinkPreviewConfig
+    from crawl4ai.utils import perform_completion_with_backoff
 
     async def _patched_crawl_with_preview(url_inner: str, query_inner: str):
         config_with_delay = CrawlerRunConfig(
@@ -507,6 +503,8 @@ def _attach_crawler_patches(
 
 async def _single_page_fallback(crawler: AsyncWebCrawler, url: str) -> tuple[str, int, int | None]:
     """Fallback to single-page Playwright fetch if AdaptiveCrawler fails or yields 0 pages."""
+    from crawl4ai import CrawlerRunConfig
+
     fallback_cfg = CrawlerRunConfig(
         delay_before_return_html=5.0,
         page_timeout=35000,
@@ -573,6 +571,8 @@ def _upload_benchmark_report(report: dict[str, Any]) -> str:
 async def crawl_urls_to_bronze(urls: list[str]) -> list[str]:
     """Crawl given URLs, upload Raw Rendered HTML to R2 Bronze, and record benchmark metrics."""
     import time
+
+    from crawl4ai import AdaptiveConfig, AdaptiveCrawler, AsyncWebCrawler, BrowserConfig, LLMConfig
 
     account_id = settings.get_cloudflare_account_id()
     cf_token = settings.cloudflare_api_token or os.getenv("CLOUDFLARE_API_TOKEN", "")

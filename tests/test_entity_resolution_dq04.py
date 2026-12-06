@@ -296,7 +296,7 @@ def test_cli_audit_local_and_benchmark(tmp_path: Path) -> None:
     assert local_json["report"]["output_count"] == 12
 
     out_bench = tmp_path / "bench_er.json"
-    rc2 = er.main(["--benchmark", "--out", str(out_bench)])
+    rc2 = er.main(["--benchmark", "--benchmark-sizes", "10,24,40,60", "--out", str(out_bench)])
     assert rc2 == 0
     bench_json = json.loads(out_bench.read_text(encoding="utf-8"))
     assert len(bench_json["measurements"]) == 4

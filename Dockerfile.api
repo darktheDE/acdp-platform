@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 FROM python:3.13-slim-bookworm AS builder
 
-COPY --from=ghcr.io/astral-sh/uv:0.6 /uv /uvx /bin/
+COPY --from=ghcr.io/astral-sh/uv:0.6 /uv /bin/
 WORKDIR /app
 
 ENV UV_COMPILE_BYTECODE=1 \
@@ -32,6 +32,7 @@ ENV HOME=/home/appuser \
     PATH="/app/.venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    MALLOC_ARENA_MAX=2 \
     DUCKDB_EXTENSION_DIRECTORY=/app/.duckdb \
     DUCKDB_MEMORY_LIMIT=256MB \
     DUCKDB_THREADS=2 \
@@ -47,4 +48,7 @@ RUN mkdir -p /app/.duckdb /home/appuser/.cache && \
 USER appuser
 EXPOSE 7860 8000
 
-CMD ["sh", "-c", "exec uvicorn acdp.api.main:app --host 0.0.0.0 --port ${PORT:-7860} --workers 1"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\", \"7860\")}/api/v1/health')" || exit 1
+
+CMD ["sh", "-c", "exec uvicorn acdp.api.main:app --host 0.0.0.0 --port ${PORT:-7860} --workers 1 --limit-concurrency 64 --timeout-keep-alive 5"]

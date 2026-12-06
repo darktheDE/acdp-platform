@@ -23,9 +23,13 @@ def anyio_backend() -> str:
     return "asyncio"
 
 
+_SCHEMA_INITIALIZED = False
+
+
 @pytest.fixture
 async def api_client() -> AsyncGenerator[AsyncClient, None]:
     """Yield an AsyncClient wired to a NullPool OLTP session (Supabase/PG18) and real R2 DuckDB Gold."""
+    global _SCHEMA_INITIALIZED
     test_engine = create_async_engine(
         settings.get_database_url(),
         poolclass=NullPool,
@@ -34,9 +38,11 @@ async def api_client() -> AsyncGenerator[AsyncClient, None]:
     )
     session_maker = async_sessionmaker(test_engine, class_=AsyncSession, expire_on_commit=False)
 
-    async with test_engine.begin() as conn:
-        await conn.execute(text('CREATE EXTENSION IF NOT EXISTS "pgcrypto"'))
-        await conn.run_sync(SQLModel.metadata.create_all)
+    if not _SCHEMA_INITIALIZED:
+        async with test_engine.begin() as conn:
+            await conn.execute(text('CREATE EXTENSION IF NOT EXISTS "pgcrypto"'))
+            await conn.run_sync(SQLModel.metadata.create_all)
+        _SCHEMA_INITIALIZED = True
 
     async def _override_get_db() -> AsyncGenerator[AsyncSession, None]:
         async with session_maker() as session:

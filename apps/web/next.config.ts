@@ -12,6 +12,9 @@ const nextConfig: NextConfig = {
   output: isVercel ? undefined : "standalone",
   reactStrictMode: true,
   poweredByHeader: false,
+  typescript: {
+    ignoreBuildErrors: process.env.SKIP_NEXT_TYPECHECK === "1",
+  },
   async rewrites() {
     return [
       {

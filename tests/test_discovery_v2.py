@@ -59,7 +59,7 @@ def test_parse_sitemap_xml_urlset_and_index() -> None:
     assert items2[0].canonical_url == "https://ybox.vn/cuoc-thi/ai-hackathon-2026"
 
 
-def test_parse_rss_and_gdelt_and_hub_html() -> None:
+def test_parse_rss_and_gdelt() -> None:
     rss_xml = """<?xml version="1.0" encoding="UTF-8"?>
     <rss version="2.0">
       <channel>
@@ -85,6 +85,9 @@ def test_parse_rss_and_gdelt_and_hub_html() -> None:
     assert len(gdelt_items) == 1
     assert gdelt_items[0].sources == ["gdelt_doc_v2"]
 
+
+@pytest.mark.heavy_extras
+def test_parse_hub_html() -> None:
     hub = discover_mod.HubSourceConfig(name="ybox", url="https://ybox.vn/cuoc-thi", link_contains=("/cuoc-thi/",))
     html = """<html><body>
       <a href="/cuoc-thi/vietnam-datathon-2026">Vietnam Datathon 2026 cho sinh viên CNTT</a>

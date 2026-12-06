@@ -26,17 +26,18 @@ import tempfile
 import time
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 import duckdb
-from crawl4ai.markdown_generation_strategy import DefaultMarkdownGenerator
-from langchain_core.documents import Document
-from langchain_core.embeddings import Embeddings
 from pydantic import BaseModel, Field, field_validator
 from qdrant_client import QdrantClient
 
 from acdp.config import settings
-from acdp.v2 import bronze_crawl, discovery, gold_validate, rag_ingest
+from acdp.v2 import bronze_crawl, gold_validate
+
+if TYPE_CHECKING:
+    from langchain_core.documents import Document
+    from langchain_core.embeddings import Embeddings
 from acdp.v2.entity_resolution import resolve_competition_entities
 from acdp.v2.gold_star_schema import (
     GOLD_ENTITIES,
@@ -448,7 +449,13 @@ def compute_qdrant_canonical_snapshot(
 # ---------------------------------------------------------------------------
 
 
-class DeterministicHashEmbeddings(Embeddings):
+try:
+    from langchain_core.embeddings import Embeddings as _EmbeddingsBase
+except ImportError:  # Allow importing run_manifest without rag-ui extra in CI Data Gate
+    _EmbeddingsBase = object  # type: ignore[assignment,misc]
+
+
+class DeterministicHashEmbeddings(_EmbeddingsBase):
     """Deterministic unit-normalized SHA-256 token-ngram embeddings for offline idempotency."""
 
     def __init__(self, dim: int = 64) -> None:
@@ -593,6 +600,11 @@ def _execute_single_e2e_run(
     t_run_start = time.perf_counter()
     run_started_utc = datetime.now(UTC).isoformat()
     stages: list[StageExecutionRecord] = []
+    from crawl4ai.markdown_generation_strategy import DefaultMarkdownGenerator
+    from langchain_core.documents import Document
+
+    from acdp.v2 import discovery, rag_ingest
+
     md_generator = DefaultMarkdownGenerator(options={"ignore_images": True, "body_width": 0})
     git_sha = get_git_commit_sha()
 
