@@ -296,8 +296,11 @@ class _InMemoryR2Stub:
         return _Paginator()
 
 
+@pytest.mark.heavy_extras
 def test_silver_transform_strict_gate_blocks_dirty_record(monkeypatch: pytest.MonkeyPatch) -> None:
     """Verify silver_transform --strict-gate trips before uploading bad extractions to R2."""
+    pytest.importorskip("crawl4ai")
+    pytest.importorskip("bs4")
     fake_s3 = _InMemoryR2Stub()
     html_doc = (
         '<!-- ACDP_PAGE_BOUNDARY url="https://bad-ai-contest.edu.vn/" -->\n'

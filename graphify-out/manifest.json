@@ -672,9 +672,9 @@
     "semantic_hash": ""
   },
   "src/acdp/v2/rag_eval.py": {
-    "mtime": 1796572319.821444,
-    "seen": 1796572417.8268182,
-    "ast_hash": "415c3bd96b6bd2f3762c0a6b91c9ef91",
+    "mtime": 1796576539.5506306,
+    "seen": 1796576955.6625917,
+    "ast_hash": "b6efc7d84a8a2d4d74c9360bfa08a6f1",
     "semantic_hash": ""
   },
   "src/acdp/v2/rag_ingest.py": {
@@ -738,9 +738,9 @@
     "semantic_hash": "d0a17aff7428c1ed474ce14cc63dee63"
   },
   "tests/test_bronze_storage.py": {
-    "mtime": 1795856019.6410954,
-    "seen": 1795856311.6802585,
-    "ast_hash": "35e9fac2e744e1eb5e1bd30f7c5f6bf5",
+    "mtime": 1796576775.443041,
+    "seen": 1796576955.6626372,
+    "ast_hash": "14f81e4f77db53bc5f80f962fb5ab41e",
     "semantic_hash": ""
   },
   "tests/test_discovery_v2.py": {
@@ -756,10 +756,10 @@
     "semantic_hash": ""
   },
   "tests/test_gold_star_schema.py": {
-    "mtime": 1795504066.4740548,
-    "seen": 1795852069.9282596,
-    "ast_hash": "112ff7c898ff3ae8ecb69852bd055de7",
-    "semantic_hash": "112ff7c898ff3ae8ecb69852bd055de7"
+    "mtime": 1796576560.8545866,
+    "seen": 1796576955.6626573,
+    "ast_hash": "da587aec5ff34ef2563045068255f104",
+    "semantic_hash": ""
   },
   "tests/test_infra_spec0006.py": {
     "mtime": 1795708320.5920508,
@@ -786,9 +786,9 @@
     "semantic_hash": "9dceeda6fbed9025f8dff4402639e624"
   },
   "tests/test_silver_transform_v2.py": {
-    "mtime": 1796575417.274599,
-    "seen": 1796575691.8933494,
-    "ast_hash": "e009abba6da7cbae81881884a5ad4e74",
+    "mtime": 1796576582.2765875,
+    "seen": 1796576955.6626828,
+    "ast_hash": "43c5e9bf2cb3f8a893ca813d45661916",
     "semantic_hash": ""
   },
   ".agents/skills/README.md": {
@@ -1728,9 +1728,9 @@
     "semantic_hash": ""
   },
   "tests/test_silver_eval_dq02.py": {
-    "mtime": 1796575416.675709,
-    "seen": 1796575691.8933456,
-    "ast_hash": "12fde6b19ef403c66d70d9ff62687f83",
+    "mtime": 1796576582.1410577,
+    "seen": 1796576955.662679,
+    "ast_hash": "e7f27b39aaac82a0837728fa55f63fcf",
     "semantic_hash": ""
   },
   "docs/deliverables/TASK-DQ-02-silver-golden-dataset-accuracy-visual-dossier.html": {
@@ -1770,9 +1770,9 @@
     "semantic_hash": ""
   },
   "tests/test_data_contracts_dq03.py": {
-    "mtime": 1795859536.1829853,
-    "seen": 1795859773.8746424,
-    "ast_hash": "838d71bfda4754011f7fb676c1cfee51",
+    "mtime": 1796576775.5556726,
+    "seen": 1796576955.662645,
+    "ast_hash": "a46911adec06ca6cf2e713407469e8c6",
     "semantic_hash": ""
   },
   "docs/deliverables/TASK-DQ-03-data-contracts-and-quality-gates-visual-dossier.html": {
@@ -1908,9 +1908,9 @@
     "semantic_hash": ""
   },
   "tests/test_lineage_idempotency_dq06.py": {
-    "mtime": 1796575417.1396074,
-    "seen": 1796575691.8933277,
-    "ast_hash": "31b1ae93d2374af035c43ccbcf33de2b",
+    "mtime": 1796576581.8761766,
+    "seen": 1796576955.662661,
+    "ast_hash": "fbd41a185bb4e727b1e09ab2c6047af8",
     "semantic_hash": ""
   },
   "docs/deliverables/TASK-DQ-06-lineage-manifest-and-idempotency-visual-dossier.html": {
@@ -2022,9 +2022,9 @@
     "semantic_hash": ""
   },
   "tests/test_medallion_pipeline_v2.py": {
-    "mtime": 1796575416.9949923,
-    "seen": 1796575691.8933296,
-    "ast_hash": "e929db513b692c41737a1a73b3933bca",
+    "mtime": 1796576582.0171342,
+    "seen": 1796576955.662663,
+    "ast_hash": "8a700c236568270f0855c6dbdec456b4",
     "semantic_hash": ""
   },
   "FINAL-REPORT.MD": {
@@ -2244,9 +2244,15 @@
     "semantic_hash": ""
   },
   "tests/test_ci_gitignore_safety.py": {
-    "mtime": 1796575406.2494307,
-    "seen": 1796575691.893308,
-    "ast_hash": "fb053bd0c5899750d06c69d10e70c25a",
+    "mtime": 1796576591.7040076,
+    "seen": 1796576955.6626415,
+    "ast_hash": "b34baf1b8c65c03dfe2037d73dc2ad0b",
+    "semantic_hash": ""
+  },
+  "tests/conftest.py": {
+    "mtime": 1796576572.5407875,
+    "seen": 1796576955.6626287,
+    "ast_hash": "a30111a51d18d769e6ebba7d802ecb77",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {

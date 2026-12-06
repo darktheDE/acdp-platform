@@ -6,14 +6,17 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from bs4 import BeautifulSoup
-
-from acdp.config import AppConfig
-from acdp.v2 import silver_eval, silver_transform
-from acdp.v2.experiment_store import has_r2_credentials
-from acdp.v2.schemas import parse_date_value
 
 pytestmark = pytest.mark.heavy_extras
+
+pytest.importorskip("bs4")
+
+from bs4 import BeautifulSoup  # noqa: E402
+
+from acdp.config import AppConfig  # noqa: E402
+from acdp.v2 import silver_eval, silver_transform  # noqa: E402
+from acdp.v2.experiment_store import has_r2_credentials  # noqa: E402
+from acdp.v2.schemas import parse_date_value  # noqa: E402
 
 
 def _make_minimal_dataset(cases: list[dict]) -> silver_eval.GoldenDataset:

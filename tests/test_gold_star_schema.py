@@ -8,9 +8,9 @@ from unittest.mock import MagicMock
 
 import duckdb
 import pyarrow.parquet as pq
+import pytest
 
 from acdp.v2 import gold_star_schema as gold
-from acdp.v2 import rag_ingest
 from acdp.v2.schemas import Competition, PrizeTier, TimelineStage
 
 
@@ -194,8 +194,8 @@ def test_star_schema_bridge_allocation_and_edge_cases(tmp_path: Path) -> None:
         con.close()
 
 
-def test_r2_end_to_end_silver_to_gold_zero_local_disk(monkeypatch) -> None:
-    """Verify R2-only Silver JSON load -> Silver Parquet upload (3) -> Two-Tier Gold upload (15) & Dual-Layer RAG."""
+def _setup_fake_r2_gold_env(monkeypatch: pytest.MonkeyPatch):
+    """Configure an in-memory mocked R2 client populated with Silver extraction and Markdown fixtures."""
     sample_json_old = {
         "is_competition": True,
         "competitions": [
@@ -270,6 +270,12 @@ def test_r2_end_to_end_silver_to_gold_zero_local_disk(monkeypatch) -> None:
 
     monkeypatch.setattr(gold.settings, "bucket_name", "acdp-test-bucket")
     monkeypatch.setattr(type(gold.settings), "create_r2_client", lambda self: fake_s3)
+    return fake_s3, uploaded_keys, deleted_keys
+
+
+def test_r2_end_to_end_silver_to_gold_zero_local_disk(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify R2-only Silver JSON load -> Silver Parquet upload (3) -> Two-Tier Gold upload (15)."""
+    _, uploaded_keys, deleted_keys = _setup_fake_r2_gold_env(monkeypatch)
 
     comps, source_label = gold.load_silver_competitions_from_r2()
     assert len(comps) == 1
@@ -300,7 +306,37 @@ def test_r2_end_to_end_silver_to_gold_zero_local_disk(monkeypatch) -> None:
     assert "team_size_min" not in fact_pf.schema_arrow.names
     assert "team_size_max" not in fact_pf.schema_arrow.names
 
-    # Dual-Layer RAG: Silver Clean Markdown + Gold mart_competition_explorer metadata enrichment
+    sql_snippet = gold.build_metabase_r2_init_sql()
+    assert "INSTALL httpfs;" in sql_snippet
+    assert "CREATE OR REPLACE PERSISTENT SECRET r2_secret" in sql_snippet
+    assert "s3://acdp-test-bucket/gold/mart_kpi_overview.parquet" in sql_snippet
+
+    md_sql = gold.build_motherduck_r2_init_sql(include_credentials=False)
+    assert "CREATE DATABASE IF NOT EXISTS acdp_gold;" in md_sql
+    assert "CREATE OR REPLACE SECRET r2_secret IN MOTHERDUCK (" in md_sql
+    assert "KEY_ID '<R2_ACCESS_KEY_ID>'" in md_sql
+    assert "SECRET '<R2_SECRET_ACCESS_KEY>'" in md_sql
+    assert "s3://acdp-test-bucket/gold/dim_competition.parquet" in md_sql
+    assert "CREATE OR REPLACE VIEW gold_top_prizes AS" in md_sql
+    assert "JOIN dim_competition d USING (competition_sk)" in md_sql
+
+
+@pytest.mark.heavy_extras
+def test_r2_dual_layer_rag_enrichment_from_gold(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify Dual-Layer RAG enriches Silver Clean Markdown with Gold mart_competition_explorer metadata."""
+    pytest.importorskip("langchain_core")
+    from acdp.v2 import rag_ingest
+
+    fake_s3, _, _ = _setup_fake_r2_gold_env(monkeypatch)
+    comps, source_label = gold.load_silver_competitions_from_r2()
+    gold.build_gold_star_schema(
+        db_path=None,
+        competitions=comps,
+        source_batch_file=source_label,
+        gold_dir=None,
+        sync_r2=True,
+    )
+
     chosen_date, docs = rag_ingest.load_competition_documents_from_silver(
         s3_client=fake_s3,
         bucket_name="acdp-test-bucket",
@@ -317,20 +353,6 @@ def test_r2_end_to_end_silver_to_gold_zero_local_disk(monkeypatch) -> None:
     assert meta["total_prize_vnd"] == 304_800_000
     assert meta["team_profile"] == "Small Team (2-4)"
     assert meta["competition_key"]
-
-    sql_snippet = gold.build_metabase_r2_init_sql()
-    assert "INSTALL httpfs;" in sql_snippet
-    assert "CREATE OR REPLACE PERSISTENT SECRET r2_secret" in sql_snippet
-    assert "s3://acdp-test-bucket/gold/mart_kpi_overview.parquet" in sql_snippet
-
-    md_sql = gold.build_motherduck_r2_init_sql(include_credentials=False)
-    assert "CREATE DATABASE IF NOT EXISTS acdp_gold;" in md_sql
-    assert "CREATE OR REPLACE SECRET r2_secret IN MOTHERDUCK (" in md_sql
-    assert "KEY_ID '<R2_ACCESS_KEY_ID>'" in md_sql
-    assert "SECRET '<R2_SECRET_ACCESS_KEY>'" in md_sql
-    assert "s3://acdp-test-bucket/gold/dim_competition.parquet" in md_sql
-    assert "CREATE OR REPLACE VIEW gold_top_prizes AS" in md_sql
-    assert "JOIN dim_competition d USING (competition_sk)" in md_sql
 
 
 def test_motherduck_cli_sql_output(capsys) -> None:

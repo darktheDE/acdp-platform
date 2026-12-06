@@ -23,6 +23,34 @@ ALLOWED_EXPLICIT_GITIGNORE_TEST_FILES = frozenset(
         "tests/test_experiment_store_r2.py",
     }
 )
+OPTIONAL_EXTRA_TOP_MODULES = frozenset(
+    {
+        "langchain",
+        "langchain_core",
+        "langchain_qdrant",
+        "langchain_experimental",
+        "langchain_text_splitters",
+        "langchain_google_genai",
+        "langchain_ollama",
+        "prefect",
+        "bs4",
+        "crawl4ai",
+        "ddgs",
+        "instructor",
+        "litellm",
+        "pypdf",
+        "ragas",
+        "datasets",
+        "rank_bm25",
+        "jsonref",
+    }
+)
+EAGER_OPTIONAL_ACDP_MODULES = frozenset(
+    {
+        "acdp.v2.rag_ingest",
+        "acdp.v2.flow.medallion_pipeline",
+    }
+)
 
 
 def _decorator_marker_names(node: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
@@ -115,3 +143,75 @@ def test_ci_default_tests_never_reference_gitignored_paths() -> None:
                     violations.append(f"{rel_posix}::{node.name} references gitignored token '{token}'")
 
     assert not violations, "CI tests must not reference gitignored artifacts:\n" + "\n".join(violations)
+
+
+def _find_top_level_optional_imports(tree: ast.Module) -> list[tuple[int, str]]:
+    """Return (lineno, module_name) for top-level imports of optional extras or eager optional acdp modules."""
+    hits: list[tuple[int, str]] = []
+    for stmt in tree.body:
+        if isinstance(stmt, ast.Import):
+            for alias in stmt.names:
+                top = alias.name.split(".")[0]
+                if top in OPTIONAL_EXTRA_TOP_MODULES or alias.name in EAGER_OPTIONAL_ACDP_MODULES:
+                    hits.append((stmt.lineno, alias.name))
+        elif isinstance(stmt, ast.ImportFrom) and stmt.module:
+            top = stmt.module.split(".")[0]
+            if top in OPTIONAL_EXTRA_TOP_MODULES or stmt.module in EAGER_OPTIONAL_ACDP_MODULES:
+                hits.append((stmt.lineno, stmt.module))
+            else:
+                for alias in stmt.names:
+                    full_mod = f"{stmt.module}.{alias.name}"
+                    if full_mod in EAGER_OPTIONAL_ACDP_MODULES:
+                        hits.append((stmt.lineno, full_mod))
+    return hits
+
+
+def _find_importorskip_lines(tree: ast.Module) -> list[int]:
+    """Return top-level line numbers where `pytest.importorskip(...)` is invoked."""
+    lines: list[int] = []
+    for stmt in tree.body:
+        if not isinstance(stmt, ast.Expr) or not isinstance(stmt.value, ast.Call):
+            continue
+        func = stmt.value.func
+        if (
+            isinstance(func, ast.Attribute)
+            and isinstance(func.value, ast.Name)
+            and func.value.id == "pytest"
+            and func.attr == "importorskip"
+        ):
+            lines.append(stmt.lineno)
+    return lines
+
+
+def test_ci_default_tests_never_eagerly_import_optional_extras() -> None:
+    """Ensure core CI test modules stay importable in lean `uv sync --frozen` without optional extras."""
+    violations: list[str] = []
+    for py_file in sorted(TESTS_DIR.rglob("*.py")):
+        rel_posix = py_file.relative_to(REPO_ROOT).as_posix()
+        tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=rel_posix)
+        optional_hits = _find_top_level_optional_imports(tree)
+        if not optional_hits:
+            continue
+
+        has_heavy_mark = False
+        for stmt in tree.body:
+            if isinstance(stmt, ast.Assign) and any(
+                isinstance(t, ast.Name) and t.id == "pytestmark" for t in stmt.targets
+            ):
+                if "heavy_extras" in ast.unparse(stmt.value):
+                    has_heavy_mark = True
+                    break
+
+        if not has_heavy_mark:
+            mods = ", ".join(f"{mod} (L{ln})" for ln, mod in optional_hits)
+            violations.append(f"{rel_posix} eagerly imports optional extras without heavy_extras pytestmark: {mods}")
+            continue
+
+        skip_lines = _find_importorskip_lines(tree)
+        first_import_line = min(ln for ln, _ in optional_hits)
+        if not any(sk < first_import_line for sk in skip_lines):
+            violations.append(
+                f"{rel_posix} must call pytest.importorskip(...) before top-level optional imports (L{first_import_line})"
+            )
+
+    assert not violations, "Lean CI optional-extra import violations:\n" + "\n".join(violations)

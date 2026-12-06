@@ -19,22 +19,33 @@ import threading
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from langchain_core.outputs import LLMResult
-from langchain_core.prompt_values import PromptValue
 from qdrant_client import QdrantClient
-from ragas.llms import BaseRagasLLM
 
-from acdp.api.services.rag_service import (
+try:
+    from ragas.llms import BaseRagasLLM
+except ImportError:  # pragma: no cover - optional eval extra
+
+    class BaseRagasLLM:  # type: ignore[no-redef]
+        """Fallback stub when optional ragas dependency is not installed."""
+
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            pass
+
+
+from acdp.api.services.rag_service import (  # noqa: E402
     RetrievalConfig,
     RetrievedChunk,
     answer_with_contexts,
     retrieve_contexts,
 )
-from acdp.config import settings
-from acdp.v2.experiment_store import ensure_experiment_file
-from acdp.v2.rag_ingest import CloudflareWorkersAIEmbeddings
+from acdp.config import settings  # noqa: E402
+from acdp.v2.experiment_store import ensure_experiment_file  # noqa: E402
+
+if TYPE_CHECKING:
+    from langchain_core.outputs import LLMResult
+    from langchain_core.prompt_values import PromptValue
 
 if sys.stdout and hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -375,6 +386,8 @@ def _build_ragas_evaluators(judge: str = "auto") -> tuple[Any, Any, int]:
 
     if not backends:
         raise RuntimeError("No judge LLM keys configured (set GEMINI_API_KEY* or GROQ_API_KEY in .env).")
+
+    from acdp.v2.rag_ingest import CloudflareWorkersAIEmbeddings
 
     rotating_llm = RotatingRagasLLM(backends=backends)
     return rotating_llm, LangchainEmbeddingsWrapper(CloudflareWorkersAIEmbeddings()), len(backends)

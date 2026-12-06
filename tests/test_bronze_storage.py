@@ -116,10 +116,12 @@ def test_empty_content_check_logic() -> None:
     assert not (not valid_md or not valid_md.strip())
 
 
+@pytest.mark.heavy_extras
 def test_upload_to_bronze_r2_and_empty_skip(monkeypatch: pytest.MonkeyPatch) -> None:
     """Verify real upload_to_bronze skips empty content and uploads UTF-8 Markdown directly to R2."""
     import importlib
 
+    pytest.importorskip("crawl4ai")
     bronze_mod = importlib.import_module("acdp.1_crawl_to_bronze")
     fake_s3 = MagicMock()
     monkeypatch.setattr(bronze_mod.settings, "bucket_name", "acdp-test-bucket")
