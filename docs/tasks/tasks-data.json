@@ -1722,7 +1722,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Vấn đề: NT-012 mới dừng ở Ragas baseline tự tạo, chưa có bộ câu hỏi đánh giá bám sát các kịch bản Persona + góp ý GVHD và chưa kiểm chứng tỷ lệ trích dẫn URL 100% theo guardrail #4. Kiểm chứng 3 trục — Lý thuyết: khung đánh giá component-wise của Ragas (Faithfulness, Context Precision) tách lỗi truy hồi và lỗi sinh văn bản; Thực tiễn: dùng curated golden QA set + negative/out-of-scope queries làm release gate trước khi demo RAG; Người dùng: kịch bản sinh viên hỏi về thể lệ, hạn nộp và mức độ phù hợp hồ sơ phải nhận câu trả lời đúng sự thật kèm link nguồn chính thức. Phương pháp: tổng hợp >= 30 câu hỏi từ bộ Persona/GVHD ở TASK-QA-03 và RTM ở TASK-QA-02 (bao gồm câu hỏi ngoài phạm vi để thử khả năng từ chối), chạy Ragas eval và kiểm tra tự động sự hiện diện của URL nguồn. Tiêu chí chấp nhận: bộ QA >= 30 câu được chuẩn hóa; Faithfulness và Context Precision đạt ngưỡng đề ra; 100% câu trả lời hợp lệ có trích dẫn URL nguồn (guardrail #4). Phụ thuộc: sau TASK-QA-03, TASK-QA-02 và hoàn thiện NT-012; mở rộng sang câu hỏi thực tế từ CLB ở KLTN (TASK-USR-01).",
       "research_questions": [
@@ -1733,10 +1733,18 @@
         "Faithfulness và Context Precision đạt ngưỡng mục tiêu; 100% câu trả lời kèm trích dẫn URL chính thức."
       ],
       "deliverables": [
-        "docs/deliverables/TASK-QA-07-rag-golden-qa-and-citation-gate.md"
+        "docs/deliverables/TASK-QA-07-rag-golden-qa-and-citation-gate.md",
+        "docs/deliverables/TASK-QA-07-rag-golden-qa-and-citation-gate-visual-dossier.html",
+        "docs/experiments/data/qa07-golden-qa-v1.jsonl",
+        "src/acdp/v2/rag_qa07_gate.py",
+        "src/acdp/api/services/rag_service.py",
+        "src/acdp/v2/rag_ingest.py",
+        "tests/test_rag_qa07_gate.py",
+        "docs/experiments/data/qa07-gate-results.json",
+        "docs/experiments/data/qa07-system-c-scorecard.json"
       ],
-      "notes": "Phụ thuộc TASK-QA-03, TASK-QA-02 và NT-012; tập dữ liệu thật từ cộng đồng CLB sẽ bổ sung ở KLTN (TASK-USR-01).",
-      "updated_at": "2026-11-25"
+      "notes": "Hoàn tất bộ Golden QA v1 gồm 36 câu (30 positive + 6 negative/privacy, SHA-256 8de8b0b5...) bám sát Persona P1–P3, RTM (US-01..US-27) và góp ý GVHD (ADV-01..ADV-04). Đồng bộ payload Gold lên Qdrant Cloud (--sync-gold-payloads, 0 token embedding: 778 -> 581 points sạch, 24 cuộc thi) và nâng cấp Dual-Layer RAG v2 + Guardrail #4 Citation Enforcer. Kết quả Release Gate PASS 8/8: Faithfulness 0.9759 (>=0.90), Context Precision 1.0000 (>=0.85), Answer Relevance 0.9027 (>=0.85), Context Recall 0.9667 (>=0.80), Citation Presence 1.0000 (30/30), Citation Grounding 1.0000 (0 hallucinated URL), Negative Abstention 1.0000 (6/6), Latency P95 2360.2 ms (<=2500 ms). Tập dữ liệu thật từ CLB sẽ mở rộng ở KLTN (TASK-USR-01).",
+      "updated_at": "2026-12-06"
     },
     {
       "id": "TASK-QA-08",
@@ -2204,11 +2212,11 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
-      "problem_statement": "Cần triển khai thật và kiểm chứng toàn bộ stack Production trên hạ tầng Cloud miễn phí (Vercel Hobby FE + HF Spaces/Koyeb FastAPI + Supabase PG18 + Qdrant Cloud + Cloudflare R2) trước khi chụp ảnh Chương 5 và chạy E2E Demo Day.",
+      "problem_statement": "Cần triển khai thật và kiểm chứng toàn bộ stack Production trên hạ tầng Cloud miễn phí (Vercel Hobby FE + Render Free FastAPI + Supabase PG18 + Qdrant Cloud + Cloudflare R2) trước khi chụp ảnh Chương 5 và chạy E2E Demo Day.",
       "research_questions": [
-        "Cấu hình biến môi trường, CORS, Cookie SameSite/Secure và Pooler nào giúp Next.js trên Vercel giao tiếp ổn định với FastAPI trên HF Spaces/Koyeb mà không lỗi 401/CORS?"
+        "Cấu hình biến môi trường, CORS, Cookie SameSite/Secure và Pooler nào giúp Next.js trên Vercel giao tiếp ổn định với FastAPI trên Render Free mà không lỗi 401/CORS?"
       ],
       "acceptance_criteria": [
         "Frontend Vercel và Backend API công khai hoạt động ổn định, /api/v1/health trả 200 OK kết nối đủ R2, Supabase PG18 và Qdrant Cloud.",
@@ -2217,10 +2225,18 @@
       ],
       "deliverables": [
         "docs/deliverables/TASK-CLD-08-production-cloud-deployment-verification.md",
+        "docs/deliverables/TASK-CLD-08-production-cloud-deployment-verification-visual-dossier.html",
+        "src/acdp/v2/prod_verify.py",
+        "src/acdp/v2/experiment_store.py",
+        "tests/test_prod_deployment_cld08.py",
+        "tests/test_experiment_store_r2.py",
+        "docs/experiments/data-manifest.lock.json",
+        "docs/experiments/data/cld08-production-verification-report.json",
+        "docs/experiments/data/cld08-security-audit-strict-prod.json",
         "docs/tasks/tlcn-final-closure-plan.md"
       ],
-      "notes": "Điều kiện tiên quyết cho TASK-DOC-05 (chụp ảnh Web Production) và TASK-TST-01 (E2E Demo Day).",
-      "updated_at": "2026-12-05"
+      "notes": "Đã nghiệm thu trên https://acdp-platform.vercel.app và https://acdp-api.onrender.com (8/8 Gates PASS). Mở khóa TASK-DOC-05 (chụp ảnh Web Production) và TASK-TST-01 (E2E Demo Day).",
+      "updated_at": "2026-12-06"
     },
     {
       "id": "TASK-DOC-03",

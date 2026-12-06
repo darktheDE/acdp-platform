@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -29,12 +30,16 @@ RENDER_BLUEPRINT_PATH = REPO_ROOT / "render.yaml"
 
 
 def test_ci_workflow_yaml_contract_and_zero_secrets() -> None:
-    """Verify ci-validation.yml defines 3 parallel zero-secret jobs restricted to main."""
+    """Verify ci-validation.yml defines 3 parallel main-only jobs with R2-only hydration in Job 1 and zero secrets in Jobs 2-3."""
     assert CI_WORKFLOW_PATH.is_file(), "Missing .github/workflows/ci-validation.yml"
     assert KEEP_ALIVE_WORKFLOW_PATH.is_file(), "Missing .github/workflows/keep-alive.yml"
 
     raw_text = CI_WORKFLOW_PATH.read_text(encoding="utf-8")
-    assert "secrets." not in raw_text, "ci-validation.yml must run with zero GitHub repository secrets"
+    allowed_r2_secrets = {"BUCKET_NAME", "AWS_ENDPOINT_URL", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}
+    found_secrets = set(re.findall(r"secrets\.([A-Z0-9_]+)", raw_text))
+    assert found_secrets <= allowed_r2_secrets, (
+        f"ci-validation.yml may only reference read-only R2 hydration secrets; found disallowed={found_secrets - allowed_r2_secrets}"
+    )
 
     workflow = yaml.safe_load(raw_text)
     triggers = workflow.get("on", workflow.get(True, {}))
@@ -65,6 +70,8 @@ def test_ci_workflow_yaml_contract_and_zero_secrets() -> None:
     job1 = jobs["python-lint-api-security"]
     assert job1["services"]["postgres"]["image"] == "postgres:18.7-alpine3.23"
     job1_blob = json.dumps(job1)
+    assert "actions/cache@v4" in job1_blob
+    assert "acdp.v2.experiment_store pull --verify" in job1_blob
     assert "ruff check src tests" in job1_blob
     assert "acdp.v2.security_audit" in job1_blob
     assert "acdp.v2.ci_data_gate --seed-ci-gold-dir" in job1_blob
@@ -73,6 +80,7 @@ def test_ci_workflow_yaml_contract_and_zero_secrets() -> None:
     assert "$GITHUB_STEP_SUMMARY" in job1_blob
 
     job2_blob = json.dumps(jobs["data-validation-gate"])
+    assert "secrets." not in job2_blob
     assert "acdp.v2.ci_data_gate" in job2_blob
     assert "--run-all" in job2_blob
     assert "$GITHUB_STEP_SUMMARY" in job2_blob
@@ -80,6 +88,7 @@ def test_ci_workflow_yaml_contract_and_zero_secrets() -> None:
     job3 = jobs["frontend-typecheck-build"]
     assert job3["defaults"]["run"]["working-directory"] == "apps/web"
     job3_blob = json.dumps(job3)
+    assert "secrets." not in job3_blob
     assert "npm ci" in job3_blob
     assert "npm run typecheck" in job3_blob
     assert "npm run build" in job3_blob

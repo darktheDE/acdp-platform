@@ -25,6 +25,7 @@ from acdp.api.services.rag_service import (
     retrieve_contexts,
 )
 from acdp.config import settings
+from acdp.v2.experiment_store import ensure_experiment_file
 from acdp.v2.rag_eval import (
     QueryEvalRecord,
     _percentile,
@@ -112,6 +113,7 @@ def validate_golden_qa_dataset(
     rtm_path: Path = DEFAULT_RTM_CONTRACT_PATH,
 ) -> dict[str, Any]:
     """Validate structural integrity, >=30 count, Persona coverage, and QA-03/QA-02 traceability."""
+    dataset_path = ensure_experiment_file(dataset_path)
     if not dataset_path.is_file():
         raise FileNotFoundError(f"Golden QA dataset not found: {dataset_path}")
 

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TASK-QA-07: Golden QA Set &amp; Ragas / Citation Release Gate</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    .mermaid svg { max-width: 100%; height: auto; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
+
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center space-x-3">
+        <span class="px-2.5 py-1 text-xs font-semibold uppercase tracking-wider rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+          Task ID: TASK-QA-07 | 8/8 PASS
+        </span>
+        <h1 class="text-lg font-bold text-white tracking-tight">Golden QA Set (Persona &amp; GVHD) &amp; Ragas Citation Gate</h1>
+      </div>
+      <div class="flex items-center space-x-3 text-xs text-slate-400">
+        <span>Đỗ Kiến Hưng &amp; Nguyễn Văn Quang Duy</span>
+        <span class="text-slate-600">|</span>
+        <span>Khoa CNTT — Trường ĐH Công nghệ Kỹ thuật TP.HCM (HCM-UTE)</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    <!-- TIER 1: Executive KPI Cards -->
+    <section>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm">
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Faithfulness &amp; Context Precision</div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-emerald-400">0.9759</span>
+            <span class="text-xs text-emerald-300">/ CP: 1.0000</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">Tăng +0.3176 (F) &amp; +0.6875 (CP) so với NT-012</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm">
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Answer Relevance &amp; Recall</div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-indigo-400">0.9027</span>
+            <span class="text-xs text-indigo-300">/ CR: 0.9667</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">Vượt ngưỡng 0.85 (AR) &amp; 0.80 (CR) trên 30 câu Positive</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm">
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Guardrail #4 &amp; Abstention</div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-sky-400">100.0%</span>
+            <span class="text-xs text-sky-300">0 URL bịa đặt</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">30/30 trích dẫn URL chính thức | 6/6 từ chối ngoài miền</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm">
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Latency SLA &amp; Qdrant Sync</div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-teal-400">2360 ms</span>
+            <span class="text-xs text-teal-300">P95 (&le; 2500 ms)</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">P50: 1646 ms | 581/581 vector Qdrant giàu Gold Metadata</p>
+        </div>
+      </div>
+
+      <div class="mt-4 bg-slate-900/60 border border-slate-800 rounded-xl p-4 text-sm text-slate-300">
+        <strong class="text-white">Kết luận nghiệm thu (`8/8 PASS`):</strong>
+        Đồng bộ metadata Gold lên Qdrant Cloud (`581/581` điểm), áp dụng Dual-Layer Gold+Silver định tuyến theo ý định và hậu kiểm URL xác định đã đưa toàn bộ 4 chỉ số Ragas, tỷ lệ trích dẫn 100%, khả năng từ chối 6/6 truy vấn ngoài phạm vi/riêng tư và độ trễ P95 vượt ngưỡng Release Gate trên bộ 36 câu chuẩn hóa theo Persona &amp; GVHD.
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <div class="border-b border-slate-800 flex flex-wrap gap-6 text-sm font-medium">
+      <button onclick="switchTab('tab-architecture')" id="btn-architecture" class="tab-btn pb-3 text-indigo-400 border-b-2 border-indigo-500 transition">
+        Kiến trúc Dual-Layer &amp; Guardrail #4
+      </button>
+      <button onclick="switchTab('tab-benchmarks')" id="btn-benchmarks" class="tab-btn pb-3 text-slate-400 hover:text-slate-200 transition">
+        Biểu đồ So sánh NT-012 vs QA-07
+      </button>
+      <button onclick="switchTab('tab-specs')" id="btn-specs" class="tab-btn pb-3 text-slate-400 hover:text-slate-200 transition">
+        Bộ 36 Câu hỏi &amp; Lệnh Kiểm định
+      </button>
+    </div>
+
+    <!-- TIER 2A: Architecture -->
+    <div id="tab-architecture" class="tab-content space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+        <h3 class="text-base font-semibold text-white mb-4">Luồng Xử lý Dual-Layer Gold+Silver RAG &amp; Cổng Chống Hallucination</h3>
+        <div class="mermaid bg-slate-950 p-4 rounded-lg border border-slate-800 overflow-x-auto">
+flowchart TB
+    Q["Truy vấn Người dùng / 36 Câu Golden QA"] --> OOS{"Cổng Phạm vi &amp; Riêng tư<br/>(DIR-022 &amp; ADV-03)"}
+    OOS -->|"Ngoài miền / Năm != 2025-2027 / PII GVHD"| REF["Từ chối an toàn (0–1 ms)<br/>grounded=False, citations=[]"]
+    OOS -->|"Hợp lệ"| ENT["Phân giải Thực thể &amp; Bộ lọc<br/>match_competitions_in_query() + infer_gold_filters()"]
+    ENT --> L1["Tầng 1: Gold Structured Facts<br/>DuckDB R2 + TTL Cache (24 cuộc thi)"]
+    ENT --> ROUTE{"Cần thể lệ Silver?<br/>_NEEDS_SILVER_RULEBOOK"}
+    ROUTE -->|"Có"| L2["Tầng 2: Silver Rulebook Qdrant<br/>@cf/baai/bge-m3 (581 vectors, filter competition_key)"]
+    ROUTE -->|"Không"| MERGE["Hợp nhất Ngữ cảnh Dual-Layer<br/>(Gold Fact #1 + Silver <= 1200 chars)"]
+    L1 --> MERGE
+    L2 --> MERGE
+    MERGE --> LLM["Sinh câu trả lời<br/>Gemini Key Pool -> Groq -> OpenRouter"]
+    LLM --> CIT["Hậu kiểm Trích dẫn Guardrail #4<br/>enforce_and_verify_citations()<br/>100% URL chính thức | 0 URL bịa đặt"]
+    CIT --> GATE["Cổng Release Gate (rag_qa07_gate.py)<br/>8/8 Tiêu chí PASS"]
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <h4 class="text-sm font-semibold text-emerald-400 mb-2">4 Cải tiến Kỹ thuật Cốt lõi</h4>
+          <ul class="space-y-2 text-xs text-slate-300 list-disc pl-4">
+            <li><strong class="text-white">Qdrant Gold Sync (`0` token embedding):</strong> Gắn metadata `competition_key`, `domain_slugs`, `mode_canonical`, `is_free`, `registration_status` lên `581` điểm và xóa `197` điểm Bronze v1/trùng lặp.</li>
+            <li><strong class="text-white">Entity Disambiguation &amp; Gold Table Chunk:</strong> Phân tách rạch ròi `RMIT Hack-A-Venture` vs `RMIT Hackathon`; gộp nhiều cuộc thi khớp thành 1 thẻ Gold mạch lạc đạt `CP = 1.0000`.</li>
+            <li><strong class="text-white">Abstention Guardrail:</strong> Chặn truy vấn ngoài miền CNTT (`MasterChef`), năm ngoài `2025–2027`, cuộc thi ngoài kho và PII GVHD (`ADV-03`) trong `0–1 ms`.</li>
+            <li><strong class="text-white">Citation Enforcer:</strong> Loại bỏ mọi URL không có trong ngữ cảnh truy hồi, tự gắn URL chính thức nếu LLM bỏ quên và xóa citations khi từ chối.</li>
+          </ul>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <h4 class="text-sm font-semibold text-indigo-400 mb-2">Phân bố Bộ Golden QA 36 Câu (`QA07-01..36`)</h4>
+          <ul class="space-y-2 text-xs text-slate-300 list-disc pl-4">
+            <li><strong class="text-white">Persona P1 (Sinh viên tìm thi):</strong> `16` Positive + `2` Negative (`18` câu) kiểm tra hạn, thể lệ, giải thưởng, học bổng.</li>
+            <li><strong class="text-white">Persona P2 (Trưởng nhóm ghép đội):</strong> `8` Positive + `2` Negative (`10` câu) kiểm tra quy mô đội `1 / 3 / 4` người, kỹ năng `LLM/Agent`.</li>
+            <li><strong class="text-white">Persona P3 (Giảng viên duyệt đội):</strong> `6` Positive + `2` Negative (`8` câu) kiểm tra thẩm định nhanh 30s, hệ sinh thái BTC &amp; bảo vệ PII.</li>
+            <li><strong class="text-white">Truy vết chuẩn mực:</strong> 100% câu hỏi ánh xạ tới `BQ-02..BQ-20` (`TASK-QA-03`) và `US-02..US-27` (`TASK-QA-02`).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIER 2B: Benchmarks -->
+    <div id="tab-benchmarks" class="tab-content hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+          <h3 class="text-base font-semibold text-white mb-4">Bước nhảy Định lượng: NT-012 Baseline vs TASK-QA-07</h3>
+          <div class="h-72">
+            <canvas id="comparisonChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+          <h3 class="text-base font-semibold text-white mb-4">Chất lượng theo Nhóm Kịch bản &amp; Persona</h3>
+          <div class="h-72">
+            <canvas id="categoryChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-800">
+          <h3 class="text-base font-semibold text-white">Bảng Kiểm Định 8 Tiêu Chí Release Gate (`qa07-gate-results.json`)</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-800 text-sm">
+            <thead class="bg-slate-950/60 text-slate-400">
+              <tr>
+                <th class="px-4 py-3 text-left font-medium">Tiêu chí</th>
+                <th class="px-4 py-3 text-center font-medium">Ngưỡng mục tiêu</th>
+                <th class="px-4 py-3 text-center font-medium">NT-012 Baseline</th>
+                <th class="px-4 py-3 text-center font-medium">TASK-QA-07 Thực đo</th>
+                <th class="px-4 py-3 text-center font-medium">Kết quả</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-300">
+              <tr><td class="px-4 py-3 font-medium text-white">Faithfulness</td><td class="px-4 py-3 text-center">&ge; 0.9000</td><td class="px-4 py-3 text-center text-slate-400">0.6583</td><td class="px-4 py-3 text-center font-bold text-emerald-400">0.9759</td><td class="px-4 py-3 text-center text-emerald-400 font-semibold">PASS</td></tr>
+              <tr><td class="px-4 py-3 font-medium text-white">Context Precision</td><td class="px-4 py-3 text-center">&ge; 0.8500</td><td class="px-4 py-3 text-center text-slate-400">0.3125</td><td class="px-4 py-3 text-center font-bold text-emerald-400">1.0000</td><td class="px-4 py-3 text-center text-emerald-400 font-semibold">PASS</td></tr>
+              <tr><td class="px-4 py-3 font-medium text-white">Answer Relevance</td><td class="px-4 py-3 text-center">&ge; 0.8500</td><td class="px-4 py-3 text-center text-slate-400">0.7124</td><td class="px-4 py-3 text-center font-bold text-emerald-400">0.9027</td><td class="px-4 py-3 text-center text-emerald-400 font-semibold">PASS</td></tr>
+              <tr><td class="px-4 py-3 font-medium text-white">Context Recall</td><td class="px-4 py-3 text-center">&ge; 0.8000</td><td class="px-4 py-3 text-center text-slate-400">0.2500</td><td class="px-4 py-3 text-center font-bold text-emerald-400">0.9667</td><td class="px-4 py-3 text-center text-emerald-400 font-semibold">PASS</td></tr>
+              <tr><td class="px-4 py-3 font-medium text-white">Citation Presence (Guardrail #4)</td><td class="px-4 py-3 text-center">= 1.0000</td><td class="px-4 py-3 text-center text-slate-400">1.0000</td><td class="px-4 py-3 text-center font-bold text-emerald-400">1.0000 (30/30)</td><td class="px-4 py-3 text-center text-emerald-400 font-semibold">PASS</td></tr>
+              <tr><td class="px-4 py-3 font-medium text-white">Citation Grounding (0 URL bịa)</td><td class="px-4 py-3 text-center">= 1.0000</td><td class="px-4 py-3 text-center text-slate-400">N/A</td><td class="px-4 py-3 text-center font-bold text-emerald-400">1.0000 (0 bịa)</td><td class="px-4 py-3 text-center text-emerald-400 font-semibold">PASS</td></tr>
+              <tr><td class="px-4 py-3 font-medium text-white">Negative Abstention Rate</td><td class="px-4 py-3 text-center">&ge; 0.9000</td><td class="px-4 py-3 text-center text-slate-400">N/A</td><td class="px-4 py-3 text-center font-bold text-emerald-400">1.0000 (6/6)</td><td class="px-4 py-3 text-center text-emerald-400 font-semibold">PASS</td></tr>
+              <tr><td class="px-4 py-3 font-medium text-white">Latency P95</td><td class="px-4 py-3 text-center">&le; 2500.0 ms</td><td class="px-4 py-3 text-center text-slate-400">2265.1 ms</td><td class="px-4 py-3 text-center font-bold text-emerald-400">2360.2 ms</td><td class="px-4 py-3 text-center text-emerald-400 font-semibold">PASS</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIER 3: Specs & Runbook -->
+    <div id="tab-specs" class="tab-content hidden space-y-4">
+      <details open class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+        <summary class="px-6 py-4 cursor-pointer font-semibold text-white bg-slate-900/90 hover:bg-slate-800/60 transition">
+          1. Bộ Lệnh CLI Kiểm Định &amp; Trình Diễn Hội Đồng (Copy-Pasteable)
+        </summary>
+        <div class="p-6 border-t border-slate-800 space-y-3 text-xs">
+          <pre class="bg-slate-950 border border-slate-800 rounded-lg p-4 overflow-x-auto text-emerald-300">uv run pytest tests/test_rag_qa07_gate.py tests/test_rag_eval.py tests/api/test_rag_and_openapi.py -k "not persistence" -q
+uv run python -m acdp.v2.rag_qa07_gate --validate-dataset
+uv run python -m acdp.v2.rag_qa07_gate --check-gate
+uv run python .agents/skills/experiment-evaluator/scripts/compute_ragas_scorecard.py --input docs/experiments/data/qa07-system-c-scorecard.json</pre>
+        </div>
+      </details>
+
+      <details class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+        <summary class="px-6 py-4 cursor-pointer font-semibold text-white bg-slate-900/90 hover:bg-slate-800/60 transition">
+          2. Tổng Hợp 6 Nhóm Câu Hỏi Trong qa07-golden-qa-v1.jsonl (36 Câu)
+        </summary>
+        <div class="p-6 border-t border-slate-800 overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-800 text-xs text-slate-300">
+            <thead class="bg-slate-950/60 text-slate-400">
+              <tr>
+                <th class="px-3 py-2 text-left">Nhóm</th>
+                <th class="px-3 py-2 text-center">Số câu</th>
+                <th class="px-3 py-2 text-center">Persona</th>
+                <th class="px-3 py-2 text-center">Faithfulness</th>
+                <th class="px-3 py-2 text-center">Answer Relevance</th>
+                <th class="px-3 py-2 text-center">Context Precision</th>
+                <th class="px-3 py-2 text-center">Context Recall</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+              <tr><td class="px-3 py-2 text-white">deadline_timeline (QA07-01..06)</td><td class="px-3 py-2 text-center">6</td><td class="px-3 py-2 text-center">P1</td><td class="px-3 py-2 text-center">1.0000</td><td class="px-3 py-2 text-center">0.8870</td><td class="px-3 py-2 text-center">1.0000</td><td class="px-3 py-2 text-center">1.0000</td></tr>
+              <tr><td class="px-3 py-2 text-white">rules_eligibility (QA07-07..12)</td><td class="px-3 py-2 text-center">6</td><td class="px-3 py-2 text-center">P1</td><td class="px-3 py-2 text-center">0.9515</td><td class="px-3 py-2 text-center">0.9394</td><td class="px-3 py-2 text-center">1.0000</td><td class="px-3 py-2 text-center">1.0000</td></tr>
+              <tr><td class="px-3 py-2 text-white">prize_scholarship (QA07-13..18)</td><td class="px-3 py-2 text-center">6</td><td class="px-3 py-2 text-center">P1, P2</td><td class="px-3 py-2 text-center">1.0000</td><td class="px-3 py-2 text-center">0.9384</td><td class="px-3 py-2 text-center">1.0000</td><td class="px-3 py-2 text-center">1.0000</td></tr>
+              <tr><td class="px-3 py-2 text-white">team_profile_fit (QA07-19..24)</td><td class="px-3 py-2 text-center">6</td><td class="px-3 py-2 text-center">P2</td><td class="px-3 py-2 text-center">0.9744</td><td class="px-3 py-2 text-center">0.9181</td><td class="px-3 py-2 text-center">1.0000</td><td class="px-3 py-2 text-center">0.8333</td></tr>
+              <tr><td class="px-3 py-2 text-white">advisor_governance (QA07-25..30)</td><td class="px-3 py-2 text-center">6</td><td class="px-3 py-2 text-center">P3</td><td class="px-3 py-2 text-center">0.9537</td><td class="px-3 py-2 text-center">0.8305</td><td class="px-3 py-2 text-center">1.0000</td><td class="px-3 py-2 text-center">1.0000</td></tr>
+              <tr><td class="px-3 py-2 text-white">out_of_scope_refusal (QA07-31..36)</td><td class="px-3 py-2 text-center">6</td><td class="px-3 py-2 text-center">P1–P3</td><td class="px-3 py-2 text-center" colspan="4">100.0% Abstention (6/6 từ chối sạch, 0 URL, 0–1 ms)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+        <summary class="px-6 py-4 cursor-pointer font-semibold text-white bg-slate-900/90 hover:bg-slate-800/60 transition">
+          3. Hồ Sơ Tệp Nguồn &amp; Kiểm Toán Liên Kết
+        </summary>
+        <div class="p-6 border-t border-slate-800 text-xs text-slate-300 space-y-2">
+          <p>Dịch vụ RAG &amp; Guardrail: <code class="text-indigo-300">src/acdp/api/services/rag_service.py</code></p>
+          <p>Đồng bộ Qdrant Gold Metadata: <code class="text-indigo-300">src/acdp/v2/rag_ingest.py</code></p>
+          <p>Cổng Kiểm định Release Gate: <code class="text-indigo-300">src/acdp/v2/rag_qa07_gate.py</code></p>
+          <p>Bộ dữ liệu Golden QA 36 câu: <code class="text-indigo-300">docs/experiments/data/qa07-golden-qa-v1.jsonl</code></p>
+          <p>Kết quả đo &amp; Scorecard: <code class="text-indigo-300">docs/experiments/data/qa07-gate-results.json</code>, <code class="text-indigo-300">docs/experiments/data/qa07-system-c-scorecard.json</code></p>
+          <p>Kiểm thử tự động: <code class="text-indigo-300">tests/test_rag_qa07_gate.py</code> (21/21 tests passed)</p>
+        </div>
+      </details>
+    </div>
+
+  </main>
+
+  <script>
+    mermaid.initialize({ startOnLoad: true, theme: 'dark', securityLevel: 'loose' });
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('text-indigo-400', 'border-b-2', 'border-indigo-500');
+        btn.classList.add('text-slate-400');
+      });
+      document.getElementById(tabId).classList.remove('hidden');
+      const activeBtn = document.getElementById('btn-' + tabId.replace('tab-', ''));
+      activeBtn.classList.add('text-indigo-400', 'border-b-2', 'border-indigo-500');
+      activeBtn.classList.remove('text-slate-400');
+    }
+
+    const compCtx = document.getElementById('comparisonChart').getContext('2d');
+    new Chart(compCtx, {
+      type: 'bar',
+      data: {
+        labels: ['Faithfulness', 'Answer Relevance', 'Context Precision', 'Context Recall', 'URL Recall'],
+        datasets: [
+          {
+            label: 'NT-012 System C (Baseline)',
+            data: [0.6583, 0.7124, 0.3125, 0.2500, 0.7083],
+            backgroundColor: 'rgba(148, 163, 184, 0.45)',
+            borderColor: 'rgba(148, 163, 184, 1)',
+            borderWidth: 1,
+            borderRadius: 4
+          },
+          {
+            label: 'TASK-QA-07 (Release Gate)',
+            data: [0.9759, 0.9027, 1.0000, 0.9667, 0.9917],
+            backgroundColor: 'rgba(16, 185, 129, 0.75)',
+            borderColor: 'rgba(16, 185, 129, 1)',
+            borderWidth: 1,
+            borderRadius: 4
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { beginAtZero: true, max: 1.05, grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } },
+          x: { grid: { display: false }, ticks: { color: '#cbd5e1' } }
+        },
+        plugins: { legend: { labels: { color: '#cbd5e1' } } }
+      }
+    });
+
+    const catCtx = document.getElementById('categoryChart').getContext('2d');
+    new Chart(catCtx, {
+      type: 'bar',
+      data: {
+        labels: ['Deadline', 'Rules', 'Prize', 'Team Fit', 'Advisor'],
+        datasets: [
+          {
+            label: 'Faithfulness',
+            data: [1.0000, 0.9515, 1.0000, 0.9744, 0.9537],
+            backgroundColor: 'rgba(99, 102, 241, 0.8)',
+            borderRadius: 4
+          },
+          {
+            label: 'Answer Relevance',
+            data: [0.8870, 0.9394, 0.9384, 0.9181, 0.8305],
+            backgroundColor: 'rgba(56, 189, 248, 0.8)',
+            borderRadius: 4
+          },
+          {
+            label: 'Context Precision',
+            data: [1.0000, 1.0000, 1.0000, 1.0000, 1.0000],
+            backgroundColor: 'rgba(16, 185, 129, 0.8)',
+            borderRadius: 4
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { beginAtZero: true, max: 1.05, grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } },
+          x: { grid: { display: false }, ticks: { color: '#cbd5e1' } }
+        },
+        plugins: { legend: { labels: { color: '#cbd5e1' } } }
+      }
+    });
+  </script>
+</body>
+</html>

@@ -30,6 +30,7 @@ import pyarrow.parquet as pq
 from pydantic import BaseModel, Field
 
 from acdp.config import settings
+from acdp.v2.experiment_store import ensure_experiment_file
 from acdp.v2.schemas import normalize_canonical_url, parse_date_value
 from acdp.v2.silver_transform import (
     extract_deterministic_signals,
@@ -230,6 +231,7 @@ def compute_cases_sha256(cases: list[dict[str, Any]] | list[GoldenCase]) -> str:
 
 def load_golden_dataset(path: Path = DEFAULT_GOLDEN_PATH, *, verify_hash: bool = True) -> GoldenDataset:
     """Load and verify the versioned Golden Dataset JSON."""
+    path = ensure_experiment_file(path)
     raw = json.loads(path.read_text(encoding="utf-8"))
     dataset = GoldenDataset.model_validate(raw)
     if verify_hash:

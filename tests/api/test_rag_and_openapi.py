@@ -165,6 +165,8 @@ def test_cloudflare_bge_m3_rag_pipeline_and_config(monkeypatch: pytest.MonkeyPat
         text="Giải nhất là $10,000 (Nguồn: https://www.vietnamaichallenge.com)."
     )
 
+    rag_service.invalidate_rag_cache()
+    monkeypatch.setattr(rag_service, "_load_gold_catalog", lambda: [])
     monkeypatch.setattr(rag_service, "_get_embeddings", lambda: embedder)
     monkeypatch.setattr(rag_service, "_get_qdrant", lambda: fake_qdrant)
     monkeypatch.setattr(rag_service, "_get_genai", lambda: fake_genai)
@@ -246,6 +248,7 @@ def test_rag_llm_fallback_chain_and_ttl_cache(monkeypatch: pytest.MonkeyPatch) -
     failing_genai = MagicMock()
     failing_genai.models.generate_content.side_effect = RuntimeError("429 RESOURCE_EXHAUSTED")
 
+    monkeypatch.setattr(rag_service, "_load_gold_catalog", lambda: [])
     monkeypatch.setattr(rag_service, "_get_embeddings", lambda: fake_embedder)
     monkeypatch.setattr(rag_service, "_get_qdrant", lambda: fake_qdrant)
     monkeypatch.setattr(rag_service, "_get_genai", lambda: failing_genai)

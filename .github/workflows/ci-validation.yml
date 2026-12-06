@@ -45,6 +45,23 @@ jobs:
       - name: Install locked workspace dependencies
         run: uv sync --frozen --all-extras
 
+      - name: Restore Experiment Data Cache (SHA-256 Lockfile)
+        id: exp-cache
+        uses: actions/cache@v4
+        with:
+          path: docs/experiments/data
+          key: exp-data-${{ hashFiles('docs/experiments/data-manifest.lock.json') }}
+
+      - name: Hydrate Experiment Datasets & Audit Artifacts from Cloudflare R2
+        if: steps.exp-cache.outputs.cache-hit != 'true'
+        env:
+          BUCKET_NAME: ${{ secrets.BUCKET_NAME || 'acdp-lakehouse' }}
+          AWS_ENDPOINT_URL: ${{ secrets.AWS_ENDPOINT_URL }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: auto
+        run: uv run python -m acdp.v2.experiment_store pull --verify
+
       - name: Run Ruff lint (src & tests)
         run: uv run ruff check src tests
 

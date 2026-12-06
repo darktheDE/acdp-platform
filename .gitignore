@@ -48,7 +48,8 @@ htmlcov/
 _delta_log/
 
 # Data Directory Tracking Policy:
-data/
+/data/
+docs/experiments/data/
 
 
 # Vector Store local mounts
