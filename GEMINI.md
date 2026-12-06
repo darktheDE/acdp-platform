@@ -96,6 +96,8 @@ All agents operating in this workspace must strictly abide by the rules and adap
     - Maintain dedicated CI/CD Data Validation Gate separate from `keep-alive.yml`, and require full BA, CNPM/System, BE, FE, and Data/AI Pipeline diagrams in reports (`TASK-DOC-01`, `TASK-DOC-02`).
 25. **7-Pillar Standard Delivery & Demo-Ready Gate (DIR-024)**:
     - Every finalized task deliverable package must pass `check_delivery_package.py` across 7 pillars: `.md` deliverable + registry sync, measured benchmark table, `*-visual-dossier.html`, verified Search Provenance URLs, automated `pytest` tests, step-by-step manual test & CLI demo runbook with captured real outputs, and zero-drift/anti-slop checks.
+26. **Main-Only CI/CD & FE/BE Deployment Rule (DIR-025)**:
+    - All GitHub Actions workflows (`.github/workflows/ci-validation.yml`, `keep-alive.yml`, `deploy-production.yml`) and FE/BE deployment configs (`apps/web/vercel.json`, `render.yaml`) execute strictly when code is merged into `main` (`refs/heads/main`); never run CI/CD jobs or Preview Deployments on `develop`, `*-dev`, or unmerged Pull Requests.
 
 
 

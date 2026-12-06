@@ -1,0 +1,177 @@
+name: CI Validation & Automated Data Quality Gate
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-validation-main
+  cancel-in-progress: false
+
+jobs:
+  python-lint-api-security:
+    name: "Job 1: Python Lint, Security G1-G8 & Full Pytest"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.ref == 'refs/heads/main'
+    services:
+      postgres:
+        image: postgres:18.7-alpine3.23
+        env:
+          POSTGRES_USER: acdp
+          POSTGRES_PASSWORD: acdp_ci_test_only
+          POSTGRES_DB: acdp_app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U acdp -d acdp_app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Install locked workspace dependencies
+        run: uv sync --frozen --all-extras
+
+      - name: Run Ruff lint (src & tests)
+        run: uv run ruff check src tests
+
+      - name: Run TASK-SEC-03 Security Gate (G1-G8)
+        env:
+          ENVIRONMENT: development
+        run: uv run python -m acdp.v2.security_audit --out /tmp/sec03-ci-report.json
+
+      - name: Seed deterministic offline Gold fixture for API integration tests
+        run: uv run python -m acdp.v2.ci_data_gate --seed-ci-gold-dir /tmp/acdp-ci-gold
+
+      - name: Run full Pytest suite (Unit, DQ, Pipeline, API & OWASP)
+        env:
+          ENVIRONMENT: development
+          POSTGRES_MODE: local
+          POSTGRES_HOST: 127.0.0.1
+          POSTGRES_PORT: "5432"
+          POSTGRES_USER: acdp
+          POSTGRES_PASSWORD: acdp_ci_test_only
+          POSTGRES_DB: acdp_app
+          ACDP_GOLD_LOCAL_DIR: /tmp/acdp-ci-gold
+        run: uv run pytest --junitxml=/tmp/pytest-results.xml -q
+
+      - name: Run Documentation Drift & Directive Sync Audit
+        run: uv run python .agents/skills/doc-decision-sync/scripts/audit_doc_drift.py --strict
+
+      - name: Publish Job 1 Summary to GitHub Step Summary
+        if: always()
+        shell: bash
+        run: |
+          uv run python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          print("### Job 1: Python Lint, Security G1-G8 & Full Pytest\n")
+          sec_path = Path("/tmp/sec03-ci-report.json")
+          if sec_path.exists():
+              sec = json.loads(sec_path.read_text(encoding="utf-8"))
+              print(f"- **Security Gate (`G1-G8`)**: {'PASS' if sec.get('passed') else 'FAIL'} "
+                    f"({sec.get('gates_passed')}/{sec.get('gates_total')}, {sec.get('elapsed_ms')} ms)")
+          xml_path = Path("/tmp/pytest-results.xml")
+          if xml_path.exists():
+              suite = ET.parse(xml_path).getroot().find("testsuite") or ET.parse(xml_path).getroot()
+              tests = int(suite.attrib.get("tests", 0))
+              failures = int(suite.attrib.get("failures", 0))
+              errors = int(suite.attrib.get("errors", 0))
+              skipped = int(suite.attrib.get("skipped", 0))
+              passed = tests - failures - errors - skipped
+              print(f"- **Pytest Suite**: {passed}/{tests} passed (failures={failures}, errors={errors}, skipped={skipped})")
+          print("")
+          PY
+
+  data-validation-gate:
+    name: "Job 2: Automated Medallion Data Validation Gate"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Install locked Medallion & Data Quality dependencies
+        run: uv sync --frozen --no-dev --extra ingest --extra rag-ui
+
+      - name: Execute 4-Stage Offline Medallion Data Validation Gate
+        run: |
+          uv run python -m acdp.v2.ci_data_gate \
+            --run-all \
+            --json-out /tmp/ci-data-gate-report.json \
+            --summary-file "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Data Validation Gate Report Artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ci-data-validation-report-${{ github.run_id }}
+          path: /tmp/ci-data-gate-report.json
+          retention-days: 14
+          if-no-files-found: warn
+
+  frontend-typecheck-build:
+    name: "Job 3: Frontend TypeScript Check & Next.js 16 Build"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.ref == 'refs/heads/main'
+    defaults:
+      run:
+        working-directory: apps/web
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:8000
+      NEXT_PUBLIC_USE_REWRITE_PROXY: "true"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install Frontend dependencies (npm ci)
+        run: npm ci
+
+      - name: Run TypeScript typecheck (tsc --noEmit)
+        run: npm run typecheck
+
+      - name: Run Next.js 16 production build
+        run: npm run build
+
+      - name: Publish Job 3 Summary to GitHub Step Summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### Job 3: Frontend Typecheck & Next.js 16 Build"
+            echo ""
+            echo "- **Working Directory**: \`apps/web\`"
+            echo "- **Node.js Runtime**: \`24\`"
+            echo "- **Outcome**: \`${{ job.status }}\`"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"

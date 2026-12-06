@@ -22,11 +22,16 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: keep-alive-ops
+  cancel-in-progress: false
+
 jobs:
   keep-alive-and-dq-audit:
     name: Keep-Alive Ping & Data Quality Audit
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    if: github.ref == 'refs/heads/main'
     env:
       POSTGRES_MODE: auto
       QDRANT_MODE: auto
@@ -43,10 +48,10 @@ jobs:
       PUBLIC_API_URL: ${{ inputs.public_api_url || secrets.PUBLIC_API_URL }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
 
@@ -65,8 +70,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     if: >-
-      github.event.schedule == '30 2 * * 0' ||
-      (github.event_name == 'workflow_dispatch' && inputs.run_pg_dump == true)
+      github.ref == 'refs/heads/main' && (
+        github.event.schedule == '30 2 * * 0' ||
+        (github.event_name == 'workflow_dispatch' && inputs.run_pg_dump == true)
+      )
     env:
       POSTGRES_MODE: auto
       SUPABASE_DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
@@ -80,15 +87,19 @@ jobs:
       OLTP_BACKUP_RETENTION_DAYS: "30"
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Install PostgreSQL client (pg_dump)
+      - name: Install PostgreSQL 17 client (pg_dump)
         run: |
           sudo apt-get update
-          sudo apt-get install -y postgresql-client
+          sudo apt-get install -y curl ca-certificates gnupg lsb-release
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /usr/share/keyrings/postgresql.gpg
+          echo "deb [signed-by=/usr/share/keyrings/postgresql.gpg] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-17
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
 
@@ -103,7 +114,7 @@ jobs:
             --summary-file "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Private Backup Artifact (30-day retention)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: supabase-oltp-pg-dump-${{ github.run_id }}
           path: backups/*

@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "project": "ACDP (Academic Competition Discovery Platform)",
-  "last_updated": "2026-12-05",
+  "last_updated": "2026-12-06",
   "cycles": [
     {"id": "Cycle 01", "name": "Foundation, R&D & Governance (W1-W3)", "scope": "TLCN (Phase 1)", "goal": "Establish academic grounding, competitor benchmarks, ADR-0001, and multi-agent harness."},
     {"id": "Cycle 02", "name": "Bronze & Silver Ingestion MVP (W4-W9)", "scope": "TLCN (Phase 1)", "goal": "Validate Crawl4AI to Cloudflare R2 Bronze and Instructor Pydantic v2 Silver extraction."},
@@ -1225,7 +1225,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Vấn đề: Hiện tại thư mục .github/workflows/ mới chỉ có keep-alive.yml (chạy cron đánh thức dịch vụ Cloud và kiểm đếm bảng/vector cơ bản), hoàn toàn chưa có workflow CI/CD chạy khi push/pull_request để kiểm tra Data Contracts, chất lượng dữ liệu Bronze/Silver/Gold, test API và build Frontend. Kiểm chứng 3 trục — Lý thuyết: Continuous Integration / Continuous Data Testing (DataOps CI/CD Gates); Thực tiễn: tách biệt Cron Ops (keep-alive.yml) với CI Validation Pipeline (ci-validation.yml) chạy ruff, pytest, Pydantic/DuckDB Data Validation trên fixture offline và Next.js typecheck/build; Người dùng & Nhóm phát triển: ngăn chặn triệt để mã lỗi hoặc schema sai lọt lên nhánh chính và môi trường Demo. Phương pháp: xây dựng .github/workflows/ci-validation.yml gồm 3 job song song: (1) Python Lint & Unit/API/Security Tests, (2) Automated Data Validation Gate (Bronze provenance + Silver Pydantic Contracts DIR-022 + Gold DuckDB grain/FK/reconciliation trên fixture), (3) Frontend Typecheck & Build Check. Tiêu chí chấp nhận: workflow chạy xanh trên GitHub Actions không cần LLM/R2 secret trả phí, xuất summary kiểm định rõ ràng. Phụ thuộc: sau TASK-DQ-03, TASK-DQ-05 và TASK-SEC-03.",
       "research_questions": [
@@ -1237,10 +1237,16 @@
       ],
       "deliverables": [
         ".github/workflows/ci-validation.yml",
-        "docs/deliverables/TASK-QA-08-ci-pipeline-and-dq-tests.md"
+        "src/acdp/v2/ci_data_gate.py",
+        "src/acdp/api/db/duckdb_client.py",
+        "tests/test_ci_validation_qa08.py",
+        "docs/experiments/data/qa08-ci-data-gate-report.json",
+        "docs/experiments/data/qa08-benchmark-results.json",
+        "docs/deliverables/TASK-QA-08-ci-pipeline-and-dq-tests.md",
+        "docs/deliverables/TASK-QA-08-ci-pipeline-and-dq-tests-visual-dossier.html"
       ],
-      "notes": "Phụ thuộc TASK-DQ-03, TASK-DQ-05 và TASK-SEC-03; khắc phục khoảng trống hiện tại khi .github/workflows/ mới chỉ có keep-alive.yml.",
-      "updated_at": "2026-11-25"
+      "notes": "Hoàn tất CI/CD 3 job song song zero-secret (.github/workflows/ci-validation.yml) tách biệt khỏi keep-alive.yml: (1) Ruff 0 lỗi + Security G1-G8 (8/8 PASS, 1046.76 ms) + seed 20 cuộc thi qua ACDP_GOLD_LOCAL_DIR cho Pytest trên postgres:18.7-alpine3.23; (2) Offline Medallion Data Gate 4/4 PASS (Bronze DQ-01 + 412 + TamperTrap, Silver ODCS 19 rules DIR-022, Gold 50/50 + 19/19 BQ + 0.0 VND drift, 2-Pass Gold SHA-256 15/15 khớp 04e287aa...) với mean 2714.44 ms qua 3 lượt; (3) Next.js 16.4.6 tsc + build (12 routes). Kiểm chứng 5/5 pytest QA-08, 149/149 non-API pytest, và 6/6 offline API unit tests PASSED.",
+      "updated_at": "2026-12-06"
     },
     {
       "id": "TASK-QA-09",

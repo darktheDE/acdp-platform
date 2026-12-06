@@ -39,6 +39,10 @@ Quy tắc bắt buộc:
 _qdrant_client: QdrantClient | None = None
 _embeddings: CloudflareBgeM3Embedder | None = None
 _genai_client: Any = None
+_genai_clients_by_key: dict[str, Any] = {}
+_gemini_key_cooldowns: dict[str, float] = {}
+_gemini_key_cursor: int = 0
+_gemini_key_lock = threading.Lock()
 
 
 class RagUnavailableError(RuntimeError):
@@ -293,6 +297,49 @@ def _get_genai():
         api_key = settings.gemini_api_key or settings.google_api_key or os.getenv("GOOGLE_API_KEY") or None
         _genai_client = genai.Client(api_key=api_key)
     return _genai_client
+
+
+def reset_gemini_key_pool() -> None:
+    """Reset cached Gemini key clients, cooldowns, and round-robin cursor."""
+    global _gemini_key_cursor
+    with _gemini_key_lock:
+        _genai_clients_by_key.clear()
+        _gemini_key_cooldowns.clear()
+        _gemini_key_cursor = 0
+
+
+def _get_genai_client_for_key(api_key: str, primary_key: str) -> Any:
+    """Return cached genai.Client for api_key, preserving 0-arg _get_genai() for primary key."""
+    if not api_key or api_key == primary_key:
+        return _get_genai()
+    with _gemini_key_lock:
+        cached = _genai_clients_by_key.get(api_key)
+        if cached is None:
+            from google import genai
+
+            cached = genai.Client(api_key=api_key)
+            _genai_clients_by_key[api_key] = cached
+        return cached
+
+
+def _ordered_gemini_keys() -> tuple[list[str], str]:
+    """Return (rotated_keys, primary_key) prioritizing keys not currently in rate-limit cooldown."""
+    global _gemini_key_cursor
+    keys = settings.get_gemini_api_keys()
+    if not keys:
+        return [""], ""
+    primary_key = keys[0]
+    now = time.monotonic()
+    with _gemini_key_lock:
+        start = _gemini_key_cursor % len(keys)
+        _gemini_key_cursor += 1
+        rotated = keys[start:] + keys[:start]
+        ready = [k for k in rotated if _gemini_key_cooldowns.get(k, 0.0) <= now]
+        cooling = sorted(
+            [k for k in rotated if _gemini_key_cooldowns.get(k, 0.0) > now],
+            key=lambda k: _gemini_key_cooldowns.get(k, 0.0),
+        )
+    return ready + cooling, primary_key
 
 
 def check_qdrant_health() -> str:
@@ -728,37 +775,49 @@ def _generate_answer_with_fallback(
         provider = tier["provider"]
         model_name = tier["model"]
         if provider == "gemini":
-            try:
-                from google.genai import types as genai_types
+            from google.genai import types as genai_types
 
-                client = _get_genai()
-                contents = []
-                for turn in (history or [])[-12:]:
-                    role = "model" if turn.get("role") == "assistant" else "user"
-                    contents.append(genai_types.Content(role=role, parts=[genai_types.Part(text=turn["content"])]))
-                contents.append(
-                    genai_types.Content(
-                        role="user",
-                        parts=[genai_types.Part(text=user_prompt)],
+            ordered_keys, primary_key = _ordered_gemini_keys()
+            contents = []
+            for turn in (history or [])[-12:]:
+                role = "model" if turn.get("role") == "assistant" else "user"
+                contents.append(genai_types.Content(role=role, parts=[genai_types.Part(text=turn["content"])]))
+            contents.append(
+                genai_types.Content(
+                    role="user",
+                    parts=[genai_types.Part(text=user_prompt)],
+                )
+            )
+            gen_config = genai_types.GenerateContentConfig(
+                system_instruction=SYSTEM_PROMPT,
+                temperature=0.2,
+                max_output_tokens=settings.rag_max_output_tokens,
+            )
+
+            for key_idx, api_key in enumerate(ordered_keys, 1):
+                try:
+                    client = _get_genai_client_for_key(api_key, primary_key)
+                    response = client.models.generate_content(
+                        model=model_name,
+                        contents=contents,
+                        config=gen_config,
                     )
-                )
-                response = client.models.generate_content(
-                    model=model_name,
-                    contents=contents,
-                    config=genai_types.GenerateContentConfig(
-                        system_instruction=SYSTEM_PROMPT,
-                        temperature=0.2,
-                        max_output_tokens=settings.rag_max_output_tokens,
-                    ),
-                )
-                answer = (response.text or "").strip() or "Xin lỗi, tôi chưa tạo được câu trả lời."
-                return answer, "gemini"
-            except Exception as exc:
-                errors.append(f"gemini({model_name}): {exc}")
-                logger.warning("LLM Tier-1 Gemini failed (%s); evaluating fallback chain...", exc)
-                if not settings.llm_fallback_enabled:
-                    break
-                continue
+                    answer = (response.text or "").strip() or "Xin lỗi, tôi chưa tạo được câu trả lời."
+                    return answer, "gemini"
+                except Exception as exc:
+                    if _is_recoverable_rate_or_server_error(exc) and api_key:
+                        with _gemini_key_lock:
+                            _gemini_key_cooldowns[api_key] = time.monotonic() + 35.0
+                    errors.append(f"gemini[{key_idx}]({model_name}): {exc}")
+                    logger.warning(
+                        "LLM Tier-1 Gemini key #%d failed (%s); trying next key or fallback...",
+                        key_idx,
+                        exc,
+                    )
+
+            if not settings.llm_fallback_enabled:
+                break
+            continue
 
         # Tier 2 (Groq) & Tier 3 (OpenRouter :free)
         try:
