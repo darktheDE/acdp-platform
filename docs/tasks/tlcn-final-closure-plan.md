@@ -46,8 +46,8 @@ flowchart LR
 1. **Bước 1 (`TASK-OPS-05`): Nâng cấp luồng điều phối Prefect 3 sang nhánh `v2/flow/` *(Đã hoàn thành)***
    Giữ nguyên bản `v1` tại [`src/acdp/flows/medallion_pipeline.py`](../../src/acdp/flows/medallion_pipeline.py) theo `DIR-022`, đồng thời triển khai luồng điều phối `v2` mới tại [`src/acdp/v2/flow/medallion_pipeline.py`](../../src/acdp/v2/flow/medallion_pipeline.py) với 5 tác vụ gọi thẳng `src/acdp/v2/` (`discovery`, `bronze_crawl`/`bronze_validate`, `silver_transform`/`data_contracts`, `gold_star_schema`/`gold_validate`, `rag_ingest`), phát hành `PipelineRunManifest`, hỗ trợ chạy thử ngoại tuyến (`--dry-run --direct` và `--ephemeral`), đồng bộ mục 3.8.1 của [`FINAL-REPORT.MD`](../../FINAL-REPORT.MD), và vượt qua `pytest` + `ruff` 100%.
 
-2. **Bước 2 (`NT-012`): Hoàn tất chấm điểm định lượng Ragas từ checkpoint**
-   Tiến trình đánh giá tại [`rag_eval.py`](../../src/acdp/v2/rag_eval.py) trước đó tạm dừng khi chạm trần hạn mức API miễn phí trong lúc chấm chéo 240 lượt. Sau khi hạn mức làm mới, chạy lại với cờ `--from-checkpoint` để hoàn tất bảng điểm 4 chỉ số (`Faithfulness`, `Answer Relevance`, `Context Precision`, `Context Recall`) cho 3 cấu hình đối sánh (Vector thuần, BM25, Dual-Layer RAG) và cập nhật vào báo cáo thực nghiệm `docs/experiments/0001-rag-baseline-evaluation.md` cùng tài liệu `NT-012` (`docs/deliverables/`).
+2. **Bước 2 (`NT-012`): Hoàn tất chấm điểm định lượng Ragas từ checkpoint *(Đã hoàn thành)***
+   Đã bổ sung cơ chế xoay vòng multi-key Gemini (`GEMINI_API_KEY` + `GEMINI_API_KEY_2..4`) cùng Groq fallback (`RotatingRagasLLM`) và chấm điểm đầy đủ `36/36` bản ghi (`0/144` ô trống) trên tập phân tầng 12 câu hỏi (`--per-category 3`, `top_k=4`, `warmup=2`). Đã xuất kết quả vào [`0001-results.json`](../experiments/data/0001-results.json), [`0001-system-c-scorecard.json`](../experiments/data/0001-system-c-scorecard.json), cập nhật [`0001-rag-baseline-evaluation.md`](../experiments/0001-rag-baseline-evaluation.md), [`NT-012-dual-layer-rag-and-ragas-harness.md`](../deliverables/NT-012-dual-layer-rag-and-ragas-harness.md) và [`NT-012-dual-layer-rag-and-ragas-harness-visual-dossier.html`](../deliverables/NT-012-dual-layer-rag-and-ragas-harness-visual-dossier.html).
 
 3. **Bước 3 (`TASK-QA-07`): Chuẩn hóa Golden QA Set theo Persona và ngưỡng chống bịa đặt**
    Mở rộng bộ câu hỏi đánh giá bám sát các kịch bản của 4 nhóm người dùng (`P1`–`P4`) và yêu cầu thẩm định từ Giảng viên hướng dẫn, bổ sung tập câu hỏi ngoài phạm vi (`negative queries`) để kiểm chứng tỷ lệ trích dẫn URL chính thức đạt `100%` theo quy tắc không suy diễn của hệ thống. Đầu ra lưu tại `docs/deliverables/TASK-QA-07-rag-golden-qa-and-citation-gate.md` làm căn cứ số liệu chính thức cho Bảng 4.9 trong báo cáo.
@@ -119,9 +119,9 @@ flowchart LR
 | Thứ tự | Mã Task | Trụ cột | Trạng thái | Phụ thuộc chính | Đầu ra mục tiêu |
 | :-: | :--- | :--- | :---: | :--- | :--- |
 | 1 | `TASK-OPS-05` | Production | `done` | Không | [`medallion_pipeline.py`](../../src/acdp/v2/flow/medallion_pipeline.py) |
-| 2 | `NT-012` | Production | `in_progress` | Không | [`0001-rag-baseline-evaluation.md`](../experiments/0001-rag-baseline-evaluation.md) |
+| 2 | `NT-012` | Production | `done` | Không | [`0001-rag-baseline-evaluation.md`](../experiments/0001-rag-baseline-evaluation.md) |
 | 3 | `TASK-QA-07` | Production | `todo` | `NT-012` | `docs/deliverables/TASK-QA-07-rag-golden-qa-and-citation-gate.md` |
-| 4 | `TASK-QA-08` | Production | `todo` | Không | `.github/workflows/ci-validation.yml`, `docs/deliverables/TASK-QA-08-ci-pipeline-and-dq-tests.md` |
+| 4 | `TASK-QA-08` | Production | `done` | Không | `.github/workflows/ci-validation.yml`, `docs/deliverables/TASK-QA-08-ci-pipeline-and-dq-tests.md` |
 | 5 | `TASK-CLD-08` | Production | `todo` | `TASK-OPS-05`, `TASK-QA-08` | `docs/deliverables/TASK-CLD-08-production-cloud-deployment-verification.md` |
 | 6 | `TASK-TST-01` | Production | `todo` | `TASK-CLD-08`, `TASK-QA-07` | `tests/api` |
 | 7 | `TASK-DOC-03` | Docs | `todo` | `TASK-OPS-05` | [`FINAL-REPORT.MD`](../../FINAL-REPORT.MD) |
