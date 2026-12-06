@@ -125,10 +125,12 @@ All agents operating in this repository must strictly adhere to the continuous d
    - Implement Cycle 06 pipeline upgrades under `src/acdp/v2/` to keep legacy `src/acdp/` intact.
 16. 🧭 **TLCN vs KLTN Tiering, Club Survey, Multi-Provider Free AI & Complete Report Diagrams (DIR-023)**:
    - Validate TLCN schema via Personas, competitor benchmarking, and advisor review; defer live community/student club surveys (SUS) to KLTN (`TASK-USR-01`) once production-ready.
-   - Keep TLCN FE clean and demo-focused (`TASK-FE-01`), reserving full UI/UX Design System tokens and Mobile-First polish for KLTN (`TASK-FE-02`); optimize FastAPI/DuckDB/RAG (`TASK-BE-01`) and build a quota-aware Multi-Provider Free AI Gateway (`TASK-AI-01`) for KLTN.
+   - Keep TLCN FE clean and demo-focused (`TASK-HF-01`), reserving FE polish (`TASK-FE-01`), full UI/UX Design System tokens & Mobile-First (`TASK-FE-02`), FastAPI/DuckDB/RAG optimization (`TASK-BE-01`), and the quota-aware Multi-Provider Free AI Gateway (`TASK-AI-01`) for KLTN.
    - Enforce CI/CD Data Validation separately from `keep-alive.yml`, and include full BA, CNPM/System (C4/UML), BE (OLTP ERD), FE, and Data/AI Pipeline diagrams in academic reports (`TASK-DOC-01`, `TASK-DOC-02`).
 17. 📦 **7-Pillar Standard Delivery & Demo-Ready Gate (DIR-024)**:
    - Every completed task must include: primary `.md` deliverable + registry sync, measured benchmark table, interactive `*-visual-dossier.html`, verified Search Provenance URLs (`verify_links.py`), automated `pytest` suite, step-by-step manual test & CLI demo runbook with verbatim captured outputs, and zero-drift/anti-slop closure validated via `check_delivery_package.py`.
+18. 🔒 **Main-Only CI/CD & FE/BE Deployment Rule (DIR-025)**:
+   - All GitHub Actions workflows (`.github/workflows/ci-validation.yml`, `keep-alive.yml`, `deploy-production.yml`) and FE/BE deployment configs (`apps/web/vercel.json`, `render.yaml`) run exclusively when code is merged into `main` (`refs/heads/main`); never run CI/CD jobs or Preview Deployments on `develop`, `*-dev`, or unmerged Pull Requests.
 
 
 

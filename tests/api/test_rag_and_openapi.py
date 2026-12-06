@@ -200,12 +200,18 @@ def test_rag_llm_fallback_chain_and_ttl_cache(monkeypatch: pytest.MonkeyPatch) -
     from acdp.config import AppConfig
 
     rag_service.invalidate_rag_cache()
+    rag_service.reset_gemini_key_pool()
 
     cfg = AppConfig(
         _env_file=None,
         aws_endpoint_url="https://acc999.r2.cloudflarestorage.com",
         cloudflare_api_token="cf-test-token",
         gemini_api_key="gem-key",
+        gemini_api_key_2="",
+        gemini_api_key_3="",
+        gemini_api_key_4="",
+        gemini_api_keys="",
+        google_api_key="",
         groq_api_key="gsk-test-key",
         openrouter_api_key="or-test-key",
         llm_fallback_enabled=True,
@@ -323,3 +329,53 @@ def test_rag_litellm_router_fallback_mode(monkeypatch: pytest.MonkeyPatch) -> No
         "groq/qwen/qwen3.8-27b",
         "openrouter/google/gemma-4-31b-it:free",
     ]
+
+
+def test_rag_multi_gemini_key_rotation_on_429(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify Tier-1 Gemini rotates from GEMINI_API_KEY to GEMINI_API_KEY_2 on 429 before hitting Groq."""
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    import google.genai as google_genai
+
+    from acdp.api.services import rag_service
+    from acdp.config import AppConfig
+
+    rag_service.reset_gemini_key_pool()
+    cfg = AppConfig(
+        _env_file=None,
+        gemini_api_key="gem-key-1",
+        gemini_api_key_2="gem-key-2",
+        gemini_api_key_3="",
+        gemini_api_key_4="",
+        gemini_api_keys="",
+        google_api_key="",
+        groq_api_key="gsk-test-key",
+        llm_fallback_enabled=True,
+        use_litellm_router=False,
+    )
+    monkeypatch.setattr(rag_service, "settings", cfg)
+
+    failing_primary = MagicMock()
+    failing_primary.models.generate_content.side_effect = RuntimeError("429 RESOURCE_EXHAUSTED")
+    monkeypatch.setattr(rag_service, "_get_genai", lambda: failing_primary)
+
+    backup_client = MagicMock()
+    backup_client.models.generate_content.return_value = SimpleNamespace(
+        text="Zalo AI Challenge có giải thưởng $12,000 (Nguồn: https://challenge.zalo.ai)."
+    )
+    created_keys: list[str | None] = []
+
+    def fake_client_factory(api_key=None):
+        created_keys.append(api_key)
+        return backup_client
+
+    monkeypatch.setattr(google_genai, "Client", fake_client_factory)
+
+    answer, provider = rag_service._generate_answer_with_fallback("Giải thưởng?", "Ngữ cảnh mẫu")
+    assert provider == "gemini"
+    assert "12,000" in answer
+    assert created_keys == ["gem-key-2"]
+    assert failing_primary.models.generate_content.call_count == 1
+    assert backup_client.models.generate_content.call_count == 1
+    rag_service.reset_gemini_key_pool()

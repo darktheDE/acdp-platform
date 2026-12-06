@@ -1,0 +1,840 @@
+metadata:
+  task_id: TASK-QA-03
+  version: "1.0.0"
+  scope: "TLCN (Phase 1)"
+  institution: "Khoa CNTT, Trường ĐH Công nghệ Kỹ thuật TP.HCM (HCM-UTE)"
+  authors:
+    - "Đỗ Kiến Hưng (@darktheDE)"
+    - "Nguyễn Văn Quang Duy (@QuangDuyReal)"
+  advisor: "ThS. Trần Quang Khải"
+  reference_year: 2026
+  kltn_survey_handoff: TASK-USR-01
+  downstream_tasks:
+    - TASK-QA-02
+    - TASK-DQ-02
+    - TASK-DQ-05
+    - TASK-QA-07
+
+personas:
+  - persona_id: P1
+    name: "Sinh viên tìm thi"
+    representative_profile: "Minh — Sinh viên năm 2–3 ngành Kỹ thuật Dữ liệu / CNTT, HCM-UTE"
+    role_tag: student_explorer
+    primary_goals:
+      - "Tìm nhanh các cuộc thi CNTT, AI, Khoa học Dữ liệu, An toàn Thông tin và Lập trình còn hạn mở đơn và miễn phí."
+      - "Nắm bắt ngay hạn chót đăng ký, quy mô giải thưởng quy đổi VNĐ và hình thức thi đấu mà không phải đọc bài đăng rời rạc trên mạng xã hội."
+      - "Hỏi đáp điều khoản thể lệ chi tiết với AI Copilot có trích dẫn URL chính thức từ Ban tổ chức để tránh hiểu nhầm quy chế."
+    pain_points:
+      - "Bỏ lỡ thời hạn đăng ký do bài đăng trôi trên Facebook hoặc tin gia hạn nằm ẩn ở bình luận (NT-014)."
+      - "Thể lệ PDF 10–30 trang gây quá tải, dễ hiểu nhầm đối tượng dự thi hoặc số lượng thành viên."
+      - "Nhiều bài tổng hợp trên YBox hoặc fanpage khoa không dẫn trực tiếp tới microsite chính thức hoặc bị lẫn bài hết hạn từ các năm trước."
+    key_filters_needed:
+      - "domain (AI & Data Science, Software/Web/Mobile, Security/IoT, Web3, Startup)"
+      - "registration_status (open, upcoming, closed)"
+      - "is_free (miễn phí tham gia)"
+      - "mode_canonical (Online, Offline, Hybrid)"
+      - "total_prize_vnd & registration_deadline"
+    required_schema_attributes:
+      - "silver.competitions.name"
+      - "silver.competitions.url"
+      - "silver.competitions.registration_status"
+      - "silver.competitions.registration_deadline_date"
+      - "silver.competitions.mode"
+      - "silver.competitions.participation_fee"
+      - "silver.competitions.total_prize_vnd"
+      - "gold.mart_competition_explorer.domain_slugs"
+      - "gold.fact_prize_tiers.estimated_value_vnd"
+      - "gold.fact_timeline_stages.stage_name"
+      - "oltp.saved_competitions.competition_key"
+      - "oltp.chat_messages.citations_json"
+    user_journey:
+      - step: 1
+        screen: "/competitions"
+        action: "Lọc danh sách theo lĩnh vực AI/Data, miễn phí, trạng thái đang mở và sắp xếp theo hạn đăng ký hoặc giải thưởng."
+        expected_outcome: "Nhận danh sách cuộc thi chuẩn hóa đã khử trùng đa nguồn và trỏ đúng trang chính thức."
+      - step: 2
+        screen: "/competitions/[key]"
+        action: "Xem chi tiết cơ cấu từng hạng giải, lịch trình các vòng thi và liên kết trang chủ BTC."
+        expected_outcome: "Nắm trọn bộ thông tin trong 1 màn hình mà không phải tự ghép từ nhiều nguồn."
+      - step: 3
+        screen: "/copilot"
+        action: "Đặt câu hỏi cụ thể về điều kiện dự thi, thể lệ chấm điểm và gợi ý cuộc thi phù hợp với kỹ năng."
+        expected_outcome: "Nhận câu trả lời bám sát Silver Clean Markdown kèm trích dẫn URL chính thức."
+      - step: 4
+        screen: "/bookmarks"
+        action: "Lưu cuộc thi quan tâm kèm ghi chú cá nhân và cờ nhắc hạn."
+        expected_outcome: "Theo dõi danh sách rút gọn liên kết an toàn qua competition_key SHA-256."
+      - step: 5
+        screen: "/dashboard"
+        action: "Xem bức tranh phân bổ giải thưởng theo ngành và tháng cao điểm trong năm học."
+        expected_outcome: "Chủ động chọn thời điểm thi phù hợp với lịch học kỳ HCM-UTE."
+    scenarios:
+      - "SC-P1-01: Sinh viên tìm cuộc thi AI miễn phí đang mở tổ chức Online hoặc Hybrid và hỏi Copilot về tiêu chí chấm điểm vòng loại."
+      - "SC-P1-02: Sinh viên đánh dấu 2 cuộc thi mục tiêu và theo dõi lịch vòng loại để không bị trùng tuần thi cuối kỳ."
+    success_metrics:
+      - "Thời gian tìm được cuộc thi phù hợp và xác nhận hạn nộp dưới 60 giây."
+      - "100% câu trả lời RAG hợp lệ kèm ít nhất 1 trích dẫn URL chính thức."
+
+  - persona_id: P2
+    name: "Trưởng nhóm ghép đội"
+    representative_profile: "Lan — Sinh viên năm 3–4, Trưởng nhóm dự thi Hackathon / Datathon / NCKH tại HCM-UTE"
+    role_tag: team_lead
+    primary_goals:
+      - "Kiểm tra chính xác giới hạn thành viên tối thiểu/tối đa, điều kiện bậc học, ngành học và kỹ năng yêu cầu trước khi lập đội."
+      - "Chuẩn hóa hồ sơ năng lực cá nhân (Mini-CV) để tìm đồng đội có kỹ năng bổ trợ (AI/Backend/Frontend/Pitching)."
+      - "Tổng hợp nhanh bản tóm tắt cuộc thi, danh sách thành viên và thể lệ gốc để gửi xin giảng viên hướng dẫn."
+    pain_points:
+      - "Phải đăng bài rời rạc lên các nhóm Facebook để tìm người cùng nhóm mà không kiểm chứng được kỹ năng thực tế."
+      - "Thiếu thông tin rõ ràng về hạn đăng ký theo đội, yêu cầu có giảng viên hướng dẫn hay không và link thể lệ gốc."
+      - "Tốn nhiều thời gian gom link thể lệ, thông tin từng bạn và CV rời rạc vào email gửi thầy cô."
+    key_filters_needed:
+      - "team_profile (Individual 1, Small Team 2-4, Large Team 5+)"
+      - "eligibility_level & allowed_majors"
+      - "required_skills"
+      - "team_registration_deadline"
+      - "requires_advisor & official_rules_url"
+    required_schema_attributes:
+      - "silver.competitions.team_size_min"
+      - "silver.competitions.team_size_max"
+      - "silver.competitions.is_individual_allowed"
+      - "silver.competitions.eligibility_level"
+      - "silver.competitions.allowed_majors"
+      - "silver.competitions.required_skills"
+      - "silver.competitions.team_registration_deadline_date"
+      - "silver.competitions.official_rules_url"
+      - "silver.competitions.organizer_contact"
+      - "silver.competitions.requires_advisor"
+      - "gold.dim_competition.team_profile"
+      - "oltp.user_profiles.skills_json"
+      - "oltp.user_profiles.preferred_roles_json"
+      - "oltp.user_profiles.cv_url"
+    user_journey:
+      - step: 1
+        screen: "/profile"
+        action: "Cập nhật Mini-CV gồm MSSV, chuyên ngành, kỹ năng, vai trò mong muốn, GitHub và tải lên CV PDF."
+        expected_outcome: "Đạt độ hoàn thiện hồ sơ >= 80% và bật trạng thái sẵn sàng ghép đội."
+      - step: 2
+        screen: "/competitions/[key]"
+        action: "Đối chiếu quy mô đội cho phép, hạn đăng ký và yêu cầu kỹ năng của cuộc thi mục tiêu."
+        expected_outcome: "Xác định chính xác cần tuyển thêm bao nhiêu thành viên và vị trí nào."
+      - step: 3
+        screen: "/competitions/[key]#teams (TASK-SRV-02)"
+        action: "Tạo đội thi theo ràng buộc team_size_max từ Gold hoặc duyệt yêu cầu tham gia trên OLTP."
+        expected_outcome: "Chốt danh sách thành viên hợp lệ không vượt sĩ số quy định."
+      - step: 4
+        screen: "/teams/[teamId] (TASK-SRV-03)"
+        action: "Xuất màn hình tổng hợp thông tin cuộc thi, link thể lệ gốc, danh sách thành viên và CV để gửi GVHD."
+        expected_outcome: "Có bản tóm tắt chuẩn chỉ trong 1 trang hỗ trợ in/sao chép gửi giảng viên."
+      - step: 5
+        screen: "/competitions/[key]#timeline"
+        action: "Theo dõi các mốc thời gian vòng sơ loại, nộp sản phẩm và chung kết."
+        expected_outcome: "Điều phối tiến độ cả đội khớp với mốc fact_timeline_stages."
+    scenarios:
+      - "SC-P2-01: Trưởng nhóm lập đội 4 người dự Datathon, kiểm tra giới hạn team_size_max=4 và kỹ năng Python/SQL/BI."
+      - "SC-P2-02: Trưởng nhóm mở trang tổng hợp đội để gửi email mời GVHD xem xét trong dưới 30 giây."
+    success_metrics:
+      - "100% ràng buộc sĩ số đội và điều kiện dự thi được ánh xạ rõ từ Silver/Gold tới luồng tạo đội."
+      - "Màn hình tổng hợp đội chứa đủ thông tin cuộc thi, thể lệ gốc và hồ sơ thành viên không cần tìm kiếm thủ công ngoài."
+
+  - persona_id: P3
+    name: "Giảng viên duyệt đội / Lãnh đạo Khoa"
+    representative_profile: "ThS. Trần Quang Khải — Giảng viên Hướng dẫn & Phụ trách chuyên môn, Khoa CNTT, HCM-UTE"
+    role_tag: faculty_advisor
+    primary_goals:
+      - "Thẩm định nhanh tính hợp lệ, độ uy tín của cuộc thi và năng lực nhóm sinh viên trong vòng 30 giây từ bản tổng hợp."
+      - "Theo dõi bức tranh mùa vụ các cuộc thi theo học kỳ HCM-UTE (HK1, HK2, Hè) để bố trí kế hoạch bồi dưỡng đội tuyển Khoa."
+      - "Nhận diện các doanh nghiệp và trường đại học tổ chức đều đặn nhằm kết nối tài trợ, đồng hành học thuật, đồng thời bảo vệ quyền riêng tư thông tin cá nhân giảng viên."
+    pain_points:
+      - "Không có thời gian đăng nhập hệ thống mới để thao tác quản trị phức tạp hay duyệt từng yêu cầu rời rạc (NT-013)."
+      - "Rủi ro quyền riêng tư nếu nền tảng công khai email/SĐT cá nhân giảng viên khi chưa được phép."
+      - "Thiếu báo cáo tổng hợp phân tách doanh nghiệp tổ chức với nhà tài trợ và thiếu chỉ số chất lượng dữ liệu trước khi sử dụng số liệu báo cáo Khoa."
+    key_filters_needed:
+      - "academic_year & academic_term (HK1, HK2, Hè)"
+      - "organizer_tier (University, Enterprise, Government/Agency, Community) & role_type"
+      - "domain_group (5 nhóm ngành chuẩn hóa)"
+      - "official_rules_url & organizer_contact"
+      - "DataOps quality scorecard (unknown dates -1, bridge drift)"
+    required_schema_attributes:
+      - "gold.mart_kpi_overview.total_competitions"
+      - "gold.mart_domain_analytics.allocated_prize_vnd"
+      - "gold.mart_seasonality_academic.academic_year"
+      - "gold.mart_seasonality_academic.academic_term"
+      - "gold.mart_organizer_ecosystem.organizer_tier"
+      - "gold.mart_organizer_ecosystem.role_type"
+      - "gold.mart_team_and_mode_matrix.team_profile"
+      - "silver.competitions.official_rules_url"
+      - "silver.competitions.organizer_contact"
+      - "silver.competitions.requires_advisor"
+      - "oltp.user_profiles.achievements_summary"
+      - "oltp.user_profiles.cv_url"
+    user_journey:
+      - step: 1
+        screen: "/teams/[teamId] (One-Pager qua link chia sẻ)"
+        action: "Đọc nhanh bản tổng hợp 1 trang do trưởng nhóm gửi gồm tên cuộc thi, official_rules_url, hạn nộp và năng lực từng thành viên."
+        expected_outcome: "Ra quyết định nhận hướng dẫn hoặc góp ý chỉnh sửa trong dưới 30 giây mà không cần đăng nhập phức tạp."
+      - step: 2
+        screen: "/dashboard"
+        action: "Xem phân bổ mùa vụ học kỳ HK1/HK2/Hè và bảng xếp hạng BTC/Nhà tài trợ theo từng tier."
+        expected_outcome: "Lên lịch tuyển chọn đội tuyển Khoa tránh cao điểm thi cuối kỳ và nhắm đúng sân chơi trọng điểm."
+      - step: 3
+        screen: "/competitions/[key]"
+        action: "Đối chiếu cơ cấu giải thưởng, học bổng và tiến độ các vòng thi chi tiết."
+        expected_outcome: "Đánh giá mức độ phù hợp chuyên môn cho sinh viên năm 2–4."
+      - step: 4
+        screen: "/admin & MotherDuck BI"
+        action: "Kiểm tra thẻ điểm DataOps (tỷ lệ thiếu hạn chót date_sk=-1, sai số phân bổ 0.00 VND) khi cần báo cáo khoa học."
+        expected_outcome: "Tin cậy 100% số liệu tổng hợp phục vụ báo cáo Bộ môn/Khoa."
+    scenarios:
+      - "SC-P3-01: Giảng viên kiểm tra trang tổng hợp của một nhóm sinh viên trước hạn đăng ký vòng sơ loại."
+      - "SC-P3-02: Giảng viên xem biểu đồ mùa vụ HK1/HK2/Hè và đối tác doanh nghiệp tích cực nhất để định hướng đội tuyển năm học mới."
+    success_metrics:
+      - "0 thông tin liên hệ cá nhân giảng viên bị thu thập hay phơi bày trái quy chế trong TLCN."
+      - "100% số liệu tổng hợp giải thưởng theo ngành bảo toàn 0.00 VND sai số qua Bridge Weighting."
+
+competitor_field_benchmark:
+  - field_id: CF-01
+    category: identity_and_source
+    label: "Tên cuộc thi & khẩu hiệu ngắn"
+    devpost: "supported (Title + Tagline)"
+    unstop: "supported (Opportunity Title)"
+    ybox: "supported (Tiêu đề bài đăng)"
+    acdp_status: covered_live
+    acdp_targets:
+      - "silver.competitions.name"
+      - "silver.competitions.tagline"
+      - "gold.dim_competition.name"
+      - "gold.mart_competition_explorer.name"
+    persona_ids: [P1, P2, P3]
+
+  - field_id: CF-02
+    category: identity_and_source
+    label: "Trang web chính thức & khóa định danh bền vững"
+    devpost: "supported (Canonical URL)"
+    unstop: "supported (Official URL)"
+    ybox: "partial (Thường gắn bài tin trung gian/link rút gọn)"
+    acdp_status: covered_live
+    acdp_targets:
+      - "silver.competitions.url"
+      - "silver.competitions.competition_key"
+      - "silver.competitions.natural_key"
+      - "silver.competitions.merged_source_urls"
+      - "gold.dim_competition.canonical_url"
+      - "gold.dim_competition.competition_key"
+    persona_ids: [P1, P2, P3]
+
+  - field_id: CF-03
+    category: identity_and_source
+    label: "Tóm tắt nội dung & đề bài thử thách"
+    devpost: "supported (Overview + Themes)"
+    unstop: "supported (About / Problem Statement)"
+    ybox: "supported (Nội dung bài viết)"
+    acdp_status: covered_live
+    acdp_targets:
+      - "silver.competitions.summary"
+      - "silver.competitions.challenge_overview"
+      - "gold.dim_competition.summary"
+      - "gold.mart_competition_explorer.challenge_overview"
+    persona_ids: [P1, P2]
+
+  - field_id: CF-04
+    category: identity_and_source
+    label: "Đơn vị tổ chức & nhà tài trợ phân tách vai trò"
+    devpost: "supported (Host + Managed by)"
+    unstop: "supported (Organizer)"
+    ybox: "partial (Nhắc trong văn bản)"
+    acdp_status: covered_live
+    acdp_targets:
+      - "silver.competitions.organizers"
+      - "silver.competitions.partners_and_sponsors"
+      - "gold.dim_organizer.organizer_name"
+      - "gold.dim_organizer.organizer_tier"
+      - "gold.bridge_competition_organizer.role_type"
+      - "gold.mart_organizer_ecosystem.organizer_name"
+    persona_ids: [P1, P3]
+
+  - field_id: CF-05
+    category: identity_and_source
+    label: "Truy vết nguồn gốc & lịch sử trích xuất (Lineage)"
+    devpost: "absent"
+    unstop: "absent"
+    ybox: "absent"
+    acdp_status: acdp_differentiator
+    acdp_targets:
+      - "silver.competitions.source_url"
+      - "silver.competitions.bronze_key"
+      - "silver.competitions.extracted_at"
+      - "silver.competitions.extractor_model"
+      - "silver.competitions.schema_version"
+      - "gold.dim_competition.source_batch_file"
+    persona_ids: [P3]
+
+  - field_id: CF-06
+    category: domain_and_skills
+    label: "Nhóm lĩnh vực / chủ đề chuẩn hóa (Themes / Categories)"
+    devpost: "supported (Interest tags)"
+    unstop: "supported (Category + Type)"
+    ybox: "supported (Thể loại: Lập trình, Kinh doanh, Thiết kế...)"
+    acdp_status: covered_live
+    acdp_targets:
+      - "silver.competitions.category"
+      - "gold.dim_domain.domain_slug"
+      - "gold.dim_domain.domain_group"
+      - "gold.bridge_competition_domain.allocation_weight"
+      - "gold.mart_domain_analytics.competition_count"
+      - "gold.mart_competition_explorer.domain_slugs"
+    persona_ids: [P1, P3]
+
+  - field_id: CF-07
+    category: domain_and_skills
+    label: "Kỹ năng & công nghệ yêu cầu (Required Skills)"
+    devpost: "partial (Interest tags / Sponsor APIs)"
+    unstop: "partial (Skills tags)"
+    ybox: "absent"
+    acdp_status: covered_silver_v2
+    acdp_targets:
+      - "silver.competitions.required_skills"
+      - "oltp.user_profiles.skills_json"
+    persona_ids: [P1, P2]
+
+  - field_id: CF-08
+    category: timeline_and_stages
+    label: "Trạng thái đăng ký (Open / Upcoming / Closed)"
+    devpost: "supported (Status: Open / Upcoming / Ended)"
+    unstop: "supported (Status: Live / Closed)"
+    ybox: "partial (Chỉ báo hết hạn thủ công)"
+    acdp_status: covered_live
+    acdp_targets:
+      - "silver.competitions.registration_status"
+      - "gold.dim_competition.registration_status"
+      - "gold.mart_competition_explorer.registration_status"
+    persona_ids: [P1, P2, P3]
+
+  - field_id: CF-09
+    category: timeline_and_stages
+    label: "Mốc thời gian mở/đóng đăng ký & diễn ra sự kiện (Raw + ISO Date)"
+    devpost: "supported (Dates & Schedule)"
+    unstop: "supported (Registration Deadline & Event Dates)"
+    ybox: "supported (Hạn nộp bài)"
+    acdp_status: covered_live
+    acdp_targets:
+      - "silver.competitions.registration_start_date"
+      - "silver.competitions.registration_deadline_date"
+      - "silver.competitions.event_start_date"
+      - "silver.competitions.event_end_date"
+      - "gold.fact_competitions.reg_deadline_date_sk"
+      - "gold.fact_competitions.event_start_date_sk"
+      - "gold.mart_competition_explorer.registration_deadline_raw"
+    persona_ids: [P1, P2, P3]
+
+  - field_id: CF-10
+    category: timeline_and_stages
+    label: "Thời lượng cuộc thi & mùa giải năm (Length / Season)"
+    devpost: "supported (Length: 1-6 days, 1-4 weeks, 1+ month)"
+    unstop: "partial (Round duration)"
+    ybox: "absent"
+    acdp_status: covered_live
+    acdp_targets:
+      - "silver.competitions.season_year"
+      - "gold.fact_competitions.duration_days"
+    persona_ids: [P1, P3]
+
+  - field_id: CF-11
+    category: timeline_and_stages
+    label: "Chi tiết các vòng thi 1:N (Timeline Stages / Rounds)"
+    devpost: "supported (Schedule phases)"
+    unstop: "supported (Rounds & Milestones)"
+    ybox: "partial (Ghi trong đoạn văn)"
+    acdp_status: covered_live
+    acdp_targets:
+      - "silver.timeline_stages.stage_order"
+      - "silver.timeline_stages.stage_name"
+      - "silver.timeline_stages.start_date_iso"
+      - "silver.timeline_stages.end_date_iso"
+      - "gold.fact_timeline_stages.stage_name"
+      - "gold.fact_competitions.stage_count"
+    persona_ids: [P1, P2, P3]
+
+  - field_id: CF-12
+    category: timeline_and_stages
+    label: "Hạn đăng ký riêng theo đội (Team Registration Deadline)"
+    devpost: "partial (Team formation deadline)"
+    unstop: "supported (Team modification deadline)"
+    ybox: "absent"
+    acdp_status: covered_silver_v2
+    acdp_targets:
+      - "silver.competitions.team_registration_deadline"
+      - "silver.competitions.team_registration_deadline_date"
+    persona_ids: [P2]
+
+  - field_id: CF-13
+    category: team_and_collaboration
+    label: "Quy mô đội tối thiểu / tối đa & hồ sơ đội (Team Size)"
+    devpost: "supported (Team size limits)"
+    unstop: "supported (Team Size filter: Individual / Team)"
+    ybox: "partial (Nêu trong thể lệ)"
+    acdp_status: covered_live
+    acdp_targets:
+      - "silver.competitions.team_size_min"
+      - "silver.competitions.team_size_max"
+      - "silver.competitions.team_description"
+      - "gold.dim_competition.team_profile"
+      - "gold.mart_team_and_mode_matrix.team_profile"
+    persona_ids: [P1, P2, P3]
+
+  - field_id: CF-14
+    category: team_and_collaboration
+    label: "Cho phép thi cá nhân hay bắt buộc theo đội"
+    devpost: "supported (Individuals / Teams)"
+    unstop: "supported (Individual vs Team filter)"
+    ybox: "absent"
+    acdp_status: covered_silver_v2
+    acdp_targets:
+      - "silver.competitions.is_team_required"
+      - "silver.competitions.is_individual_allowed"
+    persona_ids: [P1, P2]
+
+  - field_id: CF-15
+    category: team_and_collaboration
+    label: "Hồ sơ Mini-CV & năng lực thí sinh để ghép đội"
+    devpost: "supported (User profile + skills)"
+    unstop: "supported (Candidate profile)"
+    ybox: "absent"
+    acdp_status: covered_live
+    acdp_targets:
+      - "oltp.user_profiles.faculty"
+      - "oltp.user_profiles.major"
+      - "oltp.user_profiles.academic_year"
+      - "oltp.user_profiles.skills_json"
+      - "oltp.user_profiles.preferred_roles_json"
+      - "oltp.user_profiles.cv_url"
+      - "oltp.user_profiles.is_open_to_team"
+    persona_ids: [P2, P3]
+
+  - field_id: CF-16
+    category: eligibility_and_scope
+    label: "Đối tượng dự thi tổng quát (Target Audience / Open to)"
+    devpost: "supported (Open to: Students, Region, Age)"
+    unstop: "supported (Eligibility: Engineering, MBA, UG, PG)"
+    ybox: "supported (Đối tượng tham gia)"
+    acdp_status: covered_live
+    acdp_targets:
+      - "silver.competitions.target_audience"
+      - "gold.dim_competition.target_audience"
+      - "gold.mart_competition_explorer.target_audience"
+    persona_ids: [P1, P2, P3]
+
+  - field_id: CF-17
+    category: eligibility_and_scope
+    label: "Cấp bậc học vấn & chuyên ngành được phép (Structured Eligibility)"
+    devpost: "partial (Student verification)"
+    unstop: "supported (UG / PG / Engineering)"
+    ybox: "partial (Văn bản tự do)"
+    acdp_status: covered_silver_v2
+    acdp_targets:
+      - "silver.competitions.eligibility_level"
+      - "silver.competitions.allowed_majors"
+    persona_ids: [P1, P2]
+
+  - field_id: CF-18
+    category: prizes_and_fees
+    label: "Tổng quỹ giải thưởng & chuẩn hóa giá trị VNĐ"
+    devpost: "supported (Prize total USD)"
+    unstop: "supported (Prize pool INR/USD)"
+    ybox: "partial (Ghi trong bài đăng)"
+    acdp_status: covered_live
+    acdp_targets:
+      - "silver.competitions.total_prize_pool"
+      - "silver.competitions.total_prize_vnd"
+      - "gold.fact_competitions.total_prize_vnd"
+      - "gold.mart_kpi_overview.total_prize_pool_vnd"
+    persona_ids: [P1, P3]
+
+  - field_id: CF-19
+    category: prizes_and_fees
+    label: "Cơ cấu từng hạng giải thưởng 1:N & học bổng"
+    devpost: "supported (Prizes breakdown)"
+    unstop: "supported (Rewards & Certificates)"
+    ybox: "partial (Liệt kê văn bản)"
+    acdp_status: covered_live
+    acdp_targets:
+      - "silver.prizes.tier_rank"
+      - "silver.prizes.tier"
+      - "silver.prizes.reward"
+      - "silver.prizes.quantity"
+      - "silver.prizes.currency"
+      - "silver.prizes.prize_type"
+      - "silver.prizes.estimated_value_vnd"
+      - "silver.prizes.is_scholarship"
+      - "gold.fact_prize_tiers.tier_name"
+      - "gold.fact_prize_tiers.estimated_value_vnd"
+      - "gold.fact_competitions.has_scholarship"
+    persona_ids: [P1, P3]
+
+  - field_id: CF-20
+    category: prizes_and_fees
+    label: "Lệ phí tham dự & bộ lọc Miễn phí (Payment / Free)"
+    devpost: "supported (Free by default)"
+    unstop: "supported (Payment: Free vs Paid)"
+    ybox: "partial (Thường ghi miễn phí nếu có)"
+    acdp_status: covered_live
+    acdp_targets:
+      - "silver.competitions.participation_fee"
+      - "gold.dim_competition.is_free"
+      - "gold.mart_competition_explorer.is_free"
+    persona_ids: [P1]
+
+  - field_id: CF-21
+    category: format_and_location
+    label: "Hình thức tổ chức & địa điểm (Online / Offline / Hybrid)"
+    devpost: "supported (Location: Online vs In-person)"
+    unstop: "supported (Mode / Region)"
+    ybox: "supported (Địa điểm: TP.HCM, Hà Nội, Online)"
+    acdp_status: covered_live
+    acdp_targets:
+      - "silver.competitions.mode"
+      - "silver.competitions.location"
+      - "gold.dim_competition.mode_canonical"
+      - "gold.dim_competition.location"
+      - "gold.mart_team_and_mode_matrix.mode_canonical"
+    persona_ids: [P1, P2, P3]
+
+  - field_id: CF-22
+    category: format_and_location
+    label: "Nền tảng nộp bài & thi đấu (Submission Platform)"
+    devpost: "supported (Devpost native submission)"
+    unstop: "supported (Unstop native submission)"
+    ybox: "absent"
+    acdp_status: covered_live
+    acdp_targets:
+      - "silver.competitions.submission_platform"
+      - "gold.dim_competition.submission_platform"
+      - "gold.mart_competition_explorer.submission_platform"
+    persona_ids: [P1, P2]
+
+  - field_id: CF-23
+    category: advisor_and_academic_analytics
+    label: "Link thể lệ gốc, liên hệ BTC & cờ yêu cầu GVHD (One-Pager)"
+    devpost: "partial (Official Rules link)"
+    unstop: "partial (Organizer contact)"
+    ybox: "absent"
+    acdp_status: acdp_differentiator
+    acdp_targets:
+      - "silver.competitions.official_rules_url"
+      - "silver.competitions.organizer_contact"
+      - "silver.competitions.requires_advisor"
+    persona_ids: [P2, P3]
+
+  - field_id: CF-24
+    category: advisor_and_academic_analytics
+    label: "Lịch mùa vụ theo học kỳ đại học (HK1 / HK2 / Hè HCM-UTE)"
+    devpost: "absent"
+    unstop: "absent"
+    ybox: "absent"
+    acdp_status: acdp_differentiator
+    acdp_targets:
+      - "gold.dim_date.academic_year"
+      - "gold.dim_date.academic_term"
+      - "gold.mart_seasonality_academic.academic_term"
+    persona_ids: [P1, P3]
+
+  - field_id: CF-25
+    category: advisor_and_academic_analytics
+    label: "Hỏi đáp thể lệ cuộc thi kèm trích dẫn URL chính thức (RAG Citations)"
+    devpost: "absent"
+    unstop: "absent"
+    ybox: "absent"
+    acdp_status: acdp_differentiator
+    acdp_targets:
+      - "oltp.chat_sessions.title"
+      - "oltp.chat_messages.content"
+      - "oltp.chat_messages.citations_json"
+    persona_ids: [P1, P2]
+
+  - field_id: CF-26
+    category: advisor_and_academic_analytics
+    label: "Tín hiệu phổ biến thực tế (Lượt xem / đăng ký / theo dõi cộng đồng)"
+    devpost: "supported (Participants count)"
+    unstop: "supported (Registered count & Impressions)"
+    ybox: "partial (Lượt xem)"
+    acdp_status: deferred_kltn
+    acdp_targets: []
+    persona_ids: [P1, P3]
+
+advisor_consultation_log:
+  - consult_id: ADV-01
+    topic: "Đồng bộ kiến trúc Cloud Free-Tier (Loại bỏ Hybrid Local vs Cloud)"
+    source_ref: "TASK-CLD-03 / ADR-0002"
+    feedback_summary: "Dữ liệu cuộc thi học thuật mang tính công khai, không đòi hỏi cô lập bảo mật nội bộ như dữ liệu doanh nghiệp; việc chạy song song local DuckDB/Metabase với Cloud gây phân mảnh vận hành."
+    schema_and_architecture_impact:
+      - "Chốt toàn bộ Bronze/Silver/Gold Parquet chạy thuần trên Cloudflare R2 (DIR-021) và Serving API/FE trên Cloud Free-Tier (ADR-0002)."
+      - "Loại bỏ Metabase local mặc định, thay bằng Web Dashboard Next.js Recharts + MotherDuck Lite cho DataOps."
+    status: applied
+
+  - consult_id: ADV-02
+    topic: "Khoanh vùng phạm vi CNTT/AI sinh viên & chuẩn hóa trang chính thức"
+    source_ref: "DIR-022 / TASK-DQ-02 / TASK-DQ-03"
+    feedback_summary: "Nền tảng tập trung đúng tệp cuộc thi CNTT, AI, Khoa học Dữ liệu, An toàn Thông tin và Lập trình dành cho sinh viên đại học trong khung năm hiện tại ± 1; các bài báo/aggregator phải quy chiếu về trang chủ chính thức."
+    schema_and_architecture_impact:
+      - "Áp dụng bộ lọc scope DIR-022 tại Silver Transform và chốt chặn ODCS C02/C03/C05/C08 (TASK-DQ-03)."
+      - "Chuẩn hóa natural_key và competition_key gắn mùa giải #season=YYYY tại TASK-DQ-04."
+    status: applied
+
+  - consult_id: ADV-03
+    topic: "Giới hạn quyền riêng tư Giảng viên & Màn hình One-Pager 30 giây"
+    source_ref: "NT-013 / TASK-SLV-02 (G4) / TASK-SRV-01 / TASK-SRV-03"
+    feedback_summary: "Không thu thập hay phơi bày email/SĐT cá nhân giảng viên trái quy chế ở Phase 1 và không ép giảng viên đăng nhập quy trình phức tạp; thay bằng một màn hình tổng hợp ngắn gọn để GVHD xem xét đội trong 30 giây."
+    schema_and_architecture_impact:
+      - "Bổ sung 4 trường G4 vào Silver Schema v2: official_rules_url, organizer_contact, requires_advisor, team_registration_deadline_date."
+      - "Triển khai Mini-CV /profile (oltp.user_profiles) với quy tắc ẩn SĐT khỏi bạn cùng lớp nhưng hiển thị cho mục đích duyệt đội (TASK-SRV-01), làm đầu vào cho /teams/[teamId] (TASK-SRV-03)."
+    status: partially_applied_pending_srv03
+
+  - consult_id: ADV-04
+    topic: "Phân tầng xác thực người dùng: Persona + GVHD (TLCN) vs Khảo sát CLB (KLTN)"
+    source_ref: "DIR-023 / TASK-QA-00"
+    feedback_summary: "Giai đoạn TLCN chưa hoàn thiện ở mức production nên dùng bộ Persona chuẩn hóa, đối chuẩn Devpost/Unstop/YBox và tham vấn GVHD để khóa schema & câu hỏi nghiệp vụ; khảo sát thực tế trên cộng đồng CLB sinh viên (SUS) thực hiện tại KLTN."
+    schema_and_architecture_impact:
+      - "Khóa phạm vi TASK-QA-03 trong TLCN và dời khảo sát thực tế N >= 30–50 sang TASK-USR-01 (Cycle 10 KLTN)."
+    status: applied
+
+sign_off_checklist:
+  - item_id: SO-01
+    statement: "Xác nhận bộ 3 Persona (P1 Sinh viên tìm thi, P2 Trưởng nhóm ghép đội, P3 Giảng viên duyệt đội) đại diện đủ đối tượng mục tiêu tại FIT-HCM-UTE trong kỳ TLCN."
+    target_artifacts: ["docs/contracts/qa03-personas-and-business-questions.yaml"]
+    status: ready_for_advisor_review
+  - item_id: SO-02
+    statement: "Xác nhận giữ 5 nhóm lĩnh vực chuẩn hóa trong dim_domain và cấu trúc học kỳ HK1/HK2/Hè trong dim_date."
+    target_artifacts: ["gold.dim_domain", "gold.dim_date"]
+    status: ready_for_advisor_review
+  - item_id: SO-03
+    statement: "Xác nhận danh sách 4 trường G4 (official_rules_url, organizer_contact, requires_advisor, team_registration_deadline_date) đủ thông tin cho GVHD duyệt đội trong 30 giây."
+    target_artifacts: ["silver.competitions"]
+    status: ready_for_advisor_review
+  - item_id: SO-04
+    statement: "Xác nhận đưa official_rules_url, organizer_contact, requires_advisor và required_skills từ Silver lên Gold/API trước khi hoàn thiện TASK-SRV-02/03."
+    target_artifacts: ["gold.mart_competition_explorer"]
+    status: pending_rtm_audit_qa02
+  - item_id: SO-05
+    statement: "Xác nhận chốt 24 câu hỏi nghiệp vụ (BQ-01..BQ-24) làm chuẩn kiểm thử cho TASK-QA-02, TASK-DQ-05 và TASK-QA-07."
+    target_artifacts: ["docs/contracts/qa03-personas-and-business-questions.yaml"]
+    status: ready_for_advisor_review
+  - item_id: SO-06
+    statement: "Xác nhận hoãn trường tín hiệu phổ biến cộng đồng (CF-26) và khảo sát cộng đồng CLB (SUS) sang giai đoạn KLTN (TASK-USR-01)."
+    target_artifacts: ["TASK-USR-01"]
+    status: ready_for_advisor_review
+
+business_questions:
+  - bq_id: BQ-01
+    persona_id: P1
+    priority: P0
+    question_vi: "Hiện có bao nhiêu cuộc thi CNTT/AI đang mở đăng ký, tỷ lệ miễn phí và tổng quỹ giải thưởng toàn hệ thống là bao nhiêu?"
+    target_layers: [gold]
+    target_tables: [gold.mart_kpi_overview]
+    downstream_tasks: [TASK-QA-02, TASK-DQ-05]
+    acceptance_signal: "Trả về 1 dòng KPI với total_competitions khớp 100% Silver."
+
+  - bq_id: BQ-02
+    persona_id: P1
+    priority: P0
+    question_vi: "Những cuộc thi nào thuộc lĩnh vực AI & Khoa học Dữ liệu (ai-data-science) đang mở hoặc sắp diễn ra?"
+    target_layers: [gold]
+    target_tables: [gold.mart_competition_explorer, gold.bridge_competition_domain, gold.dim_domain]
+    downstream_tasks: [TASK-QA-02, TASK-DQ-05, TASK-QA-07]
+    acceptance_signal: "Lọc theo domain_slugs trả đúng tập cuộc thi thuộc nhóm ai-data-science."
+
+  - bq_id: BQ-03
+    persona_id: P1
+    priority: P0
+    question_vi: "Các cuộc thi miễn phí tham gia và tổ chức theo hình thức Online hoặc Hybrid gồm những cuộc thi nào?"
+    target_layers: [gold]
+    target_tables: [gold.mart_competition_explorer, gold.dim_competition]
+    downstream_tasks: [TASK-QA-02, TASK-DQ-05]
+    acceptance_signal: "is_free = TRUE AND mode_canonical IN ('Online', 'Hybrid') trả tập hợp lệ."
+
+  - bq_id: BQ-04
+    persona_id: P1
+    priority: P0
+    question_vi: "Những cuộc thi nào sắp đóng đăng ký gần nhất để sinh viên ưu tiên nộp hồ sơ?"
+    target_layers: [gold, silver]
+    target_tables: [gold.mart_competition_explorer, gold.fact_competitions, gold.dim_date]
+    downstream_tasks: [TASK-QA-02, TASK-DQ-05]
+    acceptance_signal: "Truy vấn theo reg_deadline_date_sk != -1 và registration_deadline_raw sắp đúng thứ tự."
+
+  - bq_id: BQ-05
+    persona_id: P1
+    priority: P1
+    question_vi: "Top cuộc thi có tổng giá trị giải thưởng cao nhất hoặc có hỗ trợ học bổng là những cuộc thi nào?"
+    target_layers: [gold]
+    target_tables: [gold.mart_competition_explorer, gold.fact_competitions]
+    downstream_tasks: [TASK-QA-02, TASK-DQ-05]
+    acceptance_signal: "Sắp xếp total_prize_vnd DESC và lọc has_scholarship = TRUE chính xác."
+
+  - bq_id: BQ-06
+    persona_id: P1
+    priority: P0
+    question_vi: "Chi tiết cơ cấu từng hạng giải (Quán quân, Á quân, Học bổng) của một cuộc thi cụ thể gồm những gì?"
+    target_layers: [gold]
+    target_tables: [gold.fact_prize_tiers, gold.dim_competition]
+    downstream_tasks: [TASK-QA-02, TASK-DQ-05]
+    acceptance_signal: "Join fact_prize_tiers theo competition_sk trả đúng số tier khớp silver.prizes."
+
+  - bq_id: BQ-07
+    persona_id: P1
+    priority: P0
+    question_vi: "Lịch trình các vòng thi (Sơ loại, Bán kết, Chung kết) của một cuộc thi diễn ra vào các mốc ngày nào?"
+    target_layers: [gold]
+    target_tables: [gold.fact_timeline_stages, gold.dim_date, gold.dim_competition]
+    downstream_tasks: [TASK-QA-02, TASK-DQ-05]
+    acceptance_signal: "Join fact_timeline_stages khớp 100% stage_count và silver.timeline_stages."
+
+  - bq_id: BQ-08
+    persona_id: P1
+    priority: P0
+    question_vi: "Điều kiện dự thi, quy chế chấm điểm và cách nộp bài chính thức của một cuộc thi cụ thể được quy định thế nào?"
+    target_layers: [rag, gold]
+    target_tables: [gold.mart_competition_explorer, oltp.chat_messages]
+    downstream_tasks: [TASK-QA-02, TASK-QA-07]
+    acceptance_signal: "RAG Copilot trả lời trung thực theo Silver Clean Markdown kèm >= 1 trích dẫn URL chính thức."
+
+  - bq_id: BQ-09
+    persona_id: P1
+    priority: P1
+    question_vi: "Những cuộc thi An toàn Thông tin hoặc IoT & Hệ thống nhúng nào phù hợp cho sinh viên đại học?"
+    target_layers: [gold, rag]
+    target_tables: [gold.mart_competition_explorer, gold.dim_domain]
+    downstream_tasks: [TASK-QA-02, TASK-DQ-05, TASK-QA-07]
+    acceptance_signal: "Lọc domain_slug = 'security-iot-embedded' và eligibility_level trả kết quả đúng."
+
+  - bq_id: BQ-10
+    persona_id: P1
+    priority: P1
+    question_vi: "Danh sách cuộc thi tôi đã đánh dấu (bookmark) có còn mở đăng ký và tổng giải thưởng hiện tại là bao nhiêu?"
+    target_layers: [oltp, gold]
+    target_tables: [oltp.saved_competitions, gold.mart_competition_explorer]
+    downstream_tasks: [TASK-QA-02, TASK-DQ-05]
+    acceptance_signal: "Đối chiếu competition_key từ saved_competitions sang Gold metadata_map không lệch khóa."
+
+  - bq_id: BQ-11
+    persona_id: P2
+    priority: P0
+    question_vi: "Cuộc thi mục tiêu yêu cầu đội tối thiểu và tối đa bao nhiêu thành viên, có cho phép thi cá nhân không?"
+    target_layers: [gold, silver]
+    target_tables: [gold.dim_competition, gold.mart_competition_explorer, silver.competitions]
+    downstream_tasks: [TASK-QA-02, TASK-DQ-05, TASK-QA-07]
+    acceptance_signal: "Đọc đủ team_size_min, team_size_max, team_profile và is_individual_allowed."
+
+  - bq_id: BQ-12
+    persona_id: P2
+    priority: P0
+    question_vi: "Cuộc thi nào phù hợp với nhóm nhỏ 2–4 sinh viên ngành Kỹ thuật Dữ liệu / CNTT?"
+    target_layers: [gold, silver]
+    target_tables: [gold.mart_competition_explorer, silver.competitions]
+    downstream_tasks: [TASK-QA-02, TASK-DQ-05, TASK-QA-07]
+    acceptance_signal: "Lọc team_profile = 'Small Team (2-4)' và đối chiếu allowed_majors/target_audience."
+
+  - bq_id: BQ-13
+    persona_id: P2
+    priority: P0
+    question_vi: "Hồ sơ Mini-CV của sinh viên cần những trường nào để đồng đội kiểm tra kỹ năng và tải CV trước khi ghép đội?"
+    target_layers: [oltp]
+    target_tables: [oltp.user_profiles, oltp.users]
+    downstream_tasks: [TASK-QA-02]
+    acceptance_signal: "PublicStudentProfileDTO trả đủ skills, preferred_roles, major, academic_year, cv_download_path và ẩn phone."
+
+  - bq_id: BQ-14
+    persona_id: P2
+    priority: P1
+    question_vi: "Cuộc thi đòi hỏi các kỹ năng chuyên môn (required_skills) gì để đối chiếu với hồ sơ năng lực của thành viên trong nhóm?"
+    target_layers: [silver, oltp, rag]
+    target_tables: [silver.competitions, oltp.user_profiles]
+    downstream_tasks: [TASK-QA-02, TASK-QA-07]
+    acceptance_signal: "Truy vết được required_skills ở Silver tới kịch bản tư vấn ghép đội / RAG cá nhân hóa."
+
+  - bq_id: BQ-15
+    persona_id: P2
+    priority: P1
+    question_vi: "Hạn chốt đăng ký danh sách đội thi (team_registration_deadline) có khác với hạn đăng ký chung không?"
+    target_layers: [silver]
+    target_tables: [silver.competitions]
+    downstream_tasks: [TASK-QA-02, TASK-DQ-02]
+    acceptance_signal: "Silver schema lưu tách biệt team_registration_deadline_date và giải trình lộ trình đưa lên UI."
+
+  - bq_id: BQ-16
+    persona_id: P2
+    priority: P0
+    question_vi: "Khi kiểm tra tính hợp lệ của competition_key trước lúc tạo đội hoặc lưu bookmark, khóa có khớp 1-1 với Gold không?"
+    target_layers: [gold, oltp]
+    target_tables: [gold.dim_competition, oltp.saved_competitions]
+    downstream_tasks: [TASK-QA-02, TASK-DQ-05]
+    acceptance_signal: "check_competition_name() khớp 100% tập competition_key trong dim_competition."
+
+  - bq_id: BQ-17
+    persona_id: P2
+    priority: P0
+    question_vi: "Bản tổng hợp gửi Giảng viên hướng dẫn có hiển thị đủ link thể lệ gốc, email BTC và cờ yêu cầu GVHD không?"
+    target_layers: [silver, gold, oltp]
+    target_tables: [silver.competitions, gold.mart_competition_explorer, oltp.user_profiles]
+    downstream_tasks: [TASK-QA-02, TASK-DQ-02]
+    acceptance_signal: "Truy vết đủ 3 trường G4 (official_rules_url, organizer_contact, requires_advisor) phục vụ TASK-SRV-03."
+
+  - bq_id: BQ-18
+    persona_id: P3
+    priority: P0
+    question_vi: "Tổng quỹ giải thưởng và số lượng cuộc thi phân bổ theo 5 nhóm lĩnh vực có bị cộng trùng đối với cuộc thi đa ngành không?"
+    target_layers: [gold]
+    target_tables: [gold.mart_domain_analytics, gold.bridge_competition_domain, gold.mart_kpi_overview]
+    downstream_tasks: [TASK-QA-02, TASK-DQ-05]
+    acceptance_signal: "SUM(allocated_prize_vnd) khớp total_prize_pool_vnd với độ lệch <= 1.0 VND."
+
+  - bq_id: BQ-19
+    persona_id: P3
+    priority: P0
+    question_vi: "Các cuộc thi học thuật tập trung vào tháng nào và học kỳ nào (HK1, HK2, Hè) theo lịch năm học HCM-UTE?"
+    target_layers: [gold]
+    target_tables: [gold.mart_seasonality_academic, gold.dim_date, gold.fact_competitions]
+    downstream_tasks: [TASK-QA-02, TASK-DQ-05]
+    acceptance_signal: "SUM(competition_count) trên mart_seasonality_academic khớp 100% tổng fact_competitions."
+
+  - bq_id: BQ-20
+    persona_id: P3
+    priority: P0
+    question_vi: "Doanh nghiệp, trường đại học hay tổ chức cộng đồng nào đang tổ chức và tài trợ nhiều cuộc thi nhất?"
+    target_layers: [gold]
+    target_tables: [gold.mart_organizer_ecosystem, gold.dim_organizer, gold.bridge_competition_organizer]
+    downstream_tasks: [TASK-QA-02, TASK-DQ-05]
+    acceptance_signal: "Tách bạch role_type='organizer' vs 'partner_sponsor' và phân tầng organizer_tier chính xác."
+
+  - bq_id: BQ-21
+    persona_id: P3
+    priority: P1
+    question_vi: "Phân bố cuộc thi theo hình thức tổ chức (Online/Offline/Hybrid) kết hợp quy mô đội hiện nay ra sao?"
+    target_layers: [gold]
+    target_tables: [gold.mart_team_and_mode_matrix, gold.dim_competition]
+    downstream_tasks: [TASK-QA-02, TASK-DQ-05]
+    acceptance_signal: "SUM(competition_count) và SUM(total_prize_vnd) khớp tuyệt đối với fact_competitions."
+
+  - bq_id: BQ-22
+    persona_id: P3
+    priority: P1
+    question_vi: "Thời lượng trung bình và số vòng thi của các cuộc thi hiện tại là bao nhiêu để cân đối thời gian sinh viên tham gia?"
+    target_layers: [gold]
+    target_tables: [gold.fact_competitions, gold.fact_timeline_stages]
+    downstream_tasks: [TASK-QA-02, TASK-DQ-05]
+    acceptance_signal: "duration_days >= 1 hoặc NULL và stage_count khớp số dòng fact_timeline_stages."
+
+  - bq_id: BQ-23
+    persona_id: P3
+    priority: P0
+    question_vi: "Có bao nhiêu cuộc thi bị thiếu hạn chót (date_sk = -1), thiếu quy mô đội hoặc thiếu bảng giải chi tiết trong batch Gold hiện tại?"
+    target_layers: [gold]
+    target_tables: [gold.fact_competitions, gold.dim_competition, gold.dim_date]
+    downstream_tasks: [TASK-QA-02, TASK-DQ-05]
+    acceptance_signal: "Truy vấn DataOps Scorecard trả đủ bộ đếm phục vụ kiểm soát chất lượng."
+
+  - bq_id: BQ-24
+    persona_id: P3
+    priority: P1
+    question_vi: "Bốn bảng tổng hợp tương thích BI (gold_category_summary, gold_mode_distribution, gold_seasonality, gold_top_prizes) có nhất quán với 6 mart mới không?"
+    target_layers: [gold]
+    target_tables: [gold.mart_domain_analytics, gold.mart_team_and_mode_matrix, gold.mart_seasonality_academic, gold.mart_competition_explorer]
+    downstream_tasks: [TASK-QA-02, TASK-DQ-05]
+    acceptance_signal: "4 virtual legacy views trả kết quả khớp hoàn toàn với các Gold Mart nguồn."

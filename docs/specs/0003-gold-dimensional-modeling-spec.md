@@ -276,3 +276,13 @@ Sprint 02 chỉ được phép đánh dấu hoàn thành phần Gold Layer khi �
 3. **Tính toàn vẹn khóa ngoại:** Mọi dòng trong `fact_competitions`, `fact_prize_tiers`, `fact_timeline_stages`, `bridge_competition_domain`, `bridge_competition_organizer` đều tham chiếu hợp lệ đến `dim_*` (bao gồm `date_sk = -1` và `domain_sk = -1`).
 4. **Xuất đủ Gold Parquet trên R2:** Toàn bộ 9 bảng Core và 6 `mart_*.parquet` (đúng `15` tệp) được xuất lên `s3://{BUCKET_NAME}/gold/` và đọc thành công qua DuckDB `httpfs` dưới `50 ms` cho mỗi truy vấn dashboard (khi warm cache `< 20 ms`).
 5. **Tương thích ngược BI:** Bốn view `gold_category_summary`, `gold_mode_distribution`, `gold_seasonality`, `gold_top_prizes` trả về dữ liệu hợp lệ khi Metabase kết nối trực tiếp.
+
+### 5.2 Cổng Kiểm Chứng Toàn Vẹn Tự Động (`TASK-DQ-05`)
+
+Sau khi build Gold (`build_gold_star_schema`), toàn bộ 15 tệp Parquet (`9` Core + `6` Mart) và 3 tệp Silver tương ứng phải vượt qua động cơ kiểm chứng 5 bộ (`src/acdp/v2/gold_validate.py`) hoặc cờ `uv run python src/acdp/v2/gold_star_schema.py --verify-integrity`:
+
+1. **Suite 1 (`G01`–`G15`, Grain & Uniqueness):** Không có bản ghi trùng khóa chính/khóa tự nhiên tại grain khai báo của tất cả 15 bảng Gold.
+2. **Suite 2 (`K01`–`K10`, Surrogate Keys & Kimball Invariants):** Khóa thay thế và khóa ngoại 100% không `NULL`, nằm trong miền hợp lệ (`SK > 0` hoặc `YYYYMMDD` / Unknown Member `-1`), tuân thủ A1 (không nhân bản `team_size_*` sang `fact_competitions`), A2 (1NF trên `dim_competition`), A4 (đúng 15 tệp Gold, 0 tệp `gold_*.parquet` thừa) và tổng `allocation_weight = 1.0` trên từng cuộc thi ở hai bảng Bridge.
+3. **Suite 3 (`R01`–`R13`, Referential Integrity):** 0 khóa ngoại mồ côi trên toàn bộ 13 cạnh tham chiếu giữa Fact/Bridge và Dimension (`dim_competition`, `dim_date`, `dim_domain`, `dim_organizer`).
+4. **Suite 4 (`X01`–`X12`, Silver-to-Gold Reconciliation & API Parity):** Khớp 100% số dòng cuộc thi/giải thưởng/vòng thi giữa Silver và Gold (`0` sai lệch tập khóa `competition_key` qua `EXCEPT`), bảo toàn tuyệt đối tổng giải thưởng (`0.00 VND` ở `fact_competitions` và `mart_kpi_overview`, `<= 1.0 VND` sai số làm tròn float ở bridge/mart theo `EC-G1`), và đối chiếu khớp với `src/acdp/api/services/gold_queries.py`.
+5. **Suite 5 (`BQ-01`..`BQ-24` Gold Subset):** Thực thi thành công `19/19` truy vấn SQL nghiệp vụ Gold trong `docs/contracts/rtm-registry.yaml` (`TASK-QA-02`) cùng 4 view tương thích BI cũ.

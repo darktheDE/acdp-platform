@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TASK-SRV-03 Visual Dossier — Team Summary &amp; Print Page</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+  <header class="border-b border-slate-200 bg-white">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-5">
+      <div>
+        <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-700">
+          <span>Task ID: TASK-SRV-03</span>
+          <span>•</span>
+          <span>Cycle 08 · Serving &amp; Web</span>
+        </div>
+        <h1 class="mt-1 text-2xl font-bold text-slate-900">
+          Trang Thông tin Đội thi &amp; In Tổng hợp gửi Giảng viên
+        </h1>
+        <p class="mt-1 text-sm text-slate-600">
+          <code>/teams</code> &amp; <code>/teams/[teamId]</code> · <code>GET /api/v1/teams/{team_id}/summary</code> · A4 Print CSS &amp; Clipboard Summary
+        </p>
+      </div>
+      <span class="inline-flex items-center rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
+        9/9 Tests Passed · Next.js 16 Verified
+      </span>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl space-y-8 px-6 py-8">
+    <!-- Tier 1: Executive Summary KPI Cards -->
+    <section aria-label="Executive Summary KPIs" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">New UI Routes</p>
+        <p class="mt-2 text-3xl font-bold text-slate-900">2</p>
+        <p class="mt-1 text-xs text-slate-600">/teams (directory) &amp; /teams/[teamId] (print sheet)</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Warm API Latency (p50)</p>
+        <p class="mt-2 text-3xl font-bold text-sky-700">661.7 ms</p>
+        <p class="mt-1 text-xs text-slate-600">min=618.2 ms · max=1044.4 ms (Cloud PG + R2 Gold)</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Automated Checks</p>
+        <p class="mt-2 text-3xl font-bold text-emerald-700">9 / 9</p>
+        <p class="mt-1 text-xs text-slate-600">test_teams.py (5) + UI/OpenAPI hygiene (4)</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">RTM Coverage</p>
+        <p class="mt-2 text-3xl font-bold text-slate-900">40 / 40</p>
+        <p class="mt-1 text-xs text-slate-600">11/11 Next.js pages · US-17 implemented_e2e</p>
+      </div>
+    </section>
+
+    <!-- Tier 2: Mermaid Architecture & Chart.js Verification Metrics -->
+    <section class="grid gap-6 lg:grid-cols-12">
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
+        <h2 class="text-base font-bold text-slate-900">Team Summary Aggregation &amp; Print/Copy Flow</h2>
+        <p class="mt-1 text-xs text-slate-600">
+          Gộp dữ liệu đội từ PostgreSQL OLTP và chi tiết cuộc thi từ DuckDB Gold qua 1 endpoint duy nhất trước khi kết xuất bản in A4.
+        </p>
+        <div class="mt-4 overflow-x-auto">
+          <pre class="mermaid">
+flowchart LR
+    U["Sinh viên / Giảng viên"] --> DIR["/teams (Đội thi của tôi)"]
+    U --> COMP["/competitions/[key] (Thẻ đội)"]
+    DIR --> PAGE["/teams/[teamId] (TeamSummarySheet)"]
+    COMP --> PAGE
+    PAGE -->|"GET /api/v1/teams/{id}/summary"| API["FastAPI teams.py"]
+    API -->|"Privacy-filtered Mini-CV"| PG[("PostgreSQL OLTP")]
+    API -->|"TTL-cached detail"| GOLD[("DuckDB Gold")]
+    PAGE -->|"window.print() + @page A4"| PDF["In giấy / Lưu PDF"]
+    PAGE -->|"buildTeamEmailSummaryText()"| MAIL["Sao chép dán Email"]
+          </pre>
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-5">
+        <h2 class="text-base font-bold text-slate-900">GET /teams/{id}/summary Warm Latency (ms)</h2>
+        <p class="mt-1 text-xs text-slate-600">
+          Độ trễ 4 chỉ số đo thực nghiệm qua 5 lần gọi liên tiếp trên Supabase Cloud PG + R2 Gold TTL Cache.
+        </p>
+        <div class="mt-4 h-64">
+          <canvas id="latencyChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tier 3: Collapsible Technical Specs & Privacy Matrix -->
+    <section class="space-y-3">
+      <details open class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <summary class="cursor-pointer text-sm font-bold text-slate-900">
+          Ma trận Quyền riêng tư &amp; Khả năng Hiển thị trên /teams/[teamId]
+        </summary>
+        <div class="mt-4 overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr>
+                <th class="px-3 py-2">Trường dữ liệu</th>
+                <th class="px-3 py-2">Khách / Ngoài đội</th>
+                <th class="px-3 py-2">Thành viên / Đội trưởng</th>
+                <th class="px-3 py-2">Giảng viên / Admin</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <tr>
+                <td class="px-3 py-2 font-medium">Thông tin cuộc thi, tên đội, kỹ năng, bio, thành tích</td>
+                <td class="px-3 py-2 text-emerald-700">Hiển thị</td>
+                <td class="px-3 py-2 text-emerald-700">Hiển thị</td>
+                <td class="px-3 py-2 text-emerald-700">Hiển thị</td>
+              </tr>
+              <tr>
+                <td class="px-3 py-2 font-medium">Email thành viên &amp; Ghi chú liên hệ của đội</td>
+                <td class="px-3 py-2 text-rose-700">Ẩn (null)</td>
+                <td class="px-3 py-2 text-emerald-700">Hiển thị</td>
+                <td class="px-3 py-2 text-emerald-700">Hiển thị</td>
+              </tr>
+              <tr>
+                <td class="px-3 py-2 font-medium">Số điện thoại cá nhân thành viên</td>
+                <td class="px-3 py-2 text-rose-700">Ẩn (null)</td>
+                <td class="px-3 py-2 text-amber-700">Chỉ chính chủ</td>
+                <td class="px-3 py-2 text-emerald-700">Hiển thị</td>
+              </tr>
+              <tr>
+                <td class="px-3 py-2 font-medium">Yêu cầu chờ duyệt (pending_requests)</td>
+                <td class="px-3 py-2 text-slate-600">Không đưa vào bản in</td>
+                <td class="px-3 py-2 text-slate-600">Không đưa vào bản in</td>
+                <td class="px-3 py-2 text-slate-600">Không đưa vào bản in</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <summary class="cursor-pointer text-sm font-bold text-slate-900">
+          Cấu hình In Khổ A4 (@media print) &amp; Mở rộng DTO
+        </summary>
+        <div class="mt-3 space-y-2 text-xs text-slate-700">
+          <p><code>apps/web/app/globals.css</code> thiết lập <code>@page { size: A4 portrait; margin: 14mm; }</code> và ép các biến màu trên <code>:root, .dark</code> về bảng màu nền trắng chữ đen khi in.</p>
+          <p><code>src/acdp/api/schemas/teams.py</code> mở rộng <code>TeamMemberDTO</code> thêm <code>bio</code>, <code>achievements_summary</code>, <code>linkedin_url</code>, <code>cv_filename</code> và định nghĩa <code>TeamSummaryResponse</code>.</p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <script>
+    mermaid.initialize({ startOnLoad: true, theme: "neutral" });
+    const ctx = document.getElementById("latencyChart");
+    new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: ["Min", "Median (p50)", "Mean", "Max"],
+        datasets: [{
+          label: "Latency (ms)",
+          data: [618.2, 661.7, 728.0, 1044.4],
+          backgroundColor: ["#0284c7", "#0369a1", "#0f766e", "#d97706"],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, title: { display: true, text: "Milliseconds (ms)" } } }
+      }
+    });
+  </script>
+</body>
+</html>

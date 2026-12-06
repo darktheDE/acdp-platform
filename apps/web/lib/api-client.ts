@@ -28,6 +28,15 @@ export type AdminUsersSummaryDTO = components["schemas"]["AdminUsersSummaryDTO"]
 export type AdminTelemetryDTO = components["schemas"]["AdminTelemetryDTO"];
 export type AdminCacheRefreshRequest = components["schemas"]["AdminCacheRefreshRequest"];
 export type AdminCacheRefreshDTO = components["schemas"]["AdminCacheRefreshDTO"];
+export type TeamMemberDTO = components["schemas"]["TeamMemberDTO"];
+export type CompetitionTeamDTO = components["schemas"]["CompetitionTeamDTO"];
+export type CompetitionTeamsResponse = components["schemas"]["CompetitionTeamsResponse"];
+export type TeamCreateRequest = components["schemas"]["TeamCreateRequest"];
+export type TeamUpdateRequest = components["schemas"]["TeamUpdateRequest"];
+export type TeamJoinRequest = components["schemas"]["TeamJoinRequest"];
+export type TeamMemberActionRequest = components["schemas"]["TeamMemberActionRequest"];
+export type MyTeamSummaryDTO = components["schemas"]["MyTeamSummaryDTO"];
+export type TeamSummaryResponse = components["schemas"]["TeamSummaryResponse"];
 
 export function getApiBaseUrl(): string {
   if (typeof window === "undefined") {

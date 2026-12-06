@@ -176,6 +176,22 @@ class AppConfig(BaseSettings):
     llm_provider: str = Field(default="")
     openai_api_key: str = Field(default="")
     gemini_api_key: str = Field(default="")
+    gemini_api_key_2: str = Field(
+        default="",
+        description="Backup Gemini API key #2 (separate Google Cloud project)",
+    )
+    gemini_api_key_3: str = Field(
+        default="",
+        description="Backup Gemini API key #3 (separate Google Cloud project)",
+    )
+    gemini_api_key_4: str = Field(
+        default="",
+        description="Backup Gemini API key #4 (separate Google Cloud project)",
+    )
+    gemini_api_keys: str = Field(
+        default="",
+        description="Optional comma-separated backup Gemini API keys",
+    )
     google_api_key: str = Field(default="")
     groq_api_key: str = Field(
         default="",
@@ -366,10 +382,35 @@ class AppConfig(BaseSettings):
             return "gemini-3.5-flash-lite"
         return raw
 
+    def get_gemini_api_keys(self) -> list[str]:
+        """Return deduplicated, non-placeholder Gemini API keys in priority order."""
+        placeholders = {
+            "your_gemini_api_key_here",
+            "changeme",
+            "replace_me",
+        }
+        candidates: list[str] = [
+            self.gemini_api_key or self.google_api_key,
+            self.gemini_api_key_2,
+            self.gemini_api_key_3,
+            self.gemini_api_key_4,
+            *[part.strip() for part in (self.gemini_api_keys or "").split(",")],
+        ]
+        keys: list[str] = []
+        seen: set[str] = set()
+        for raw in candidates:
+            val = (raw or "").strip()
+            if not val or val.lower() in placeholders or val in seen:
+                continue
+            seen.add(val)
+            keys.append(val)
+        return keys
+
     def get_llm_fallback_chain(self) -> list[dict[str, str]]:
         """Return ordered multi-provider LLM fallback chain (Gemini -> Groq -> OpenRouter :free)."""
         gemini_model = self.get_chat_model()
-        gemini_key = (self.gemini_api_key or self.google_api_key).strip()
+        gemini_keys = self.get_gemini_api_keys()
+        gemini_key = gemini_keys[0] if gemini_keys else ""
         chain: list[dict[str, str]] = [
             {
                 "provider": "gemini",

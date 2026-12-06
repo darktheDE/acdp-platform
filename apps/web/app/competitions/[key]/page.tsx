@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Bot, Calendar, ExternalLink, MapPin, Trophy, Users } from "lucide-react";
 import { BookmarkButton } from "@/components/competitions/BookmarkButton";
+import { CompetitionTeamsSection } from "@/components/competitions/CompetitionTeamsSection";
 import { apiFetch, ApiError, type CompetitionDetailDTO } from "@/lib/api-client";
 import { formatCompetitionPrizeLabel, formatStatusLabel, formatVndFull } from "@/lib/formatters";
 
@@ -123,6 +124,13 @@ export default async function CompetitionDetailPage({
             <Bot className="h-4 w-4" aria-hidden="true" />
             <span>Hỏi trợ lý về thể lệ cuộc thi này</span>
           </Link>
+          <a
+            href="#competition-teams"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--color-brand-primary)]/40 bg-[var(--color-brand-primary)]/5 px-4 py-2 text-sm font-semibold text-[var(--color-brand-primary)] hover:bg-[var(--color-brand-primary)]/10"
+          >
+            <Users className="h-4 w-4" aria-hidden="true" />
+            <span>Tìm &amp; Lập đội thi</span>
+          </a>
         </div>
       </section>
 
@@ -200,6 +208,11 @@ export default async function CompetitionDetailPage({
               </ol>
             )}
           </section>
+
+          <CompetitionTeamsSection
+            competitionKey={comp.competition_key}
+            competitionName={comp.name}
+          />
         </div>
 
         <aside className="space-y-4">

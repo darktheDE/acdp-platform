@@ -7,6 +7,7 @@ import threading
 import time
 from collections import OrderedDict
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any, TypeVar
 
 import duckdb
@@ -493,3 +494,52 @@ def fetch_gold_metadata_map(
         return {str(r[0]): (str(r[1]), int(r[2] or 0)) for r in rows}
 
     return _gold_mart_cache.get_or_set(("metadata_map", sorted_keys), _load)
+
+
+@dataclass(frozen=True)
+class CompetitionTeamConstraint:
+    """Canonical Gold layer competition constraints for team formation (TASK-SRV-02)."""
+
+    competition_key: str
+    name: str
+    team_size_min: int | None
+    team_size_max: int | None
+    team_profile: str | None
+    registration_status: str | None
+    canonical_url: str | None
+
+
+def fetch_competition_team_constraints(
+    con: duckdb.DuckDBPyConnection, competition_key: str
+) -> CompetitionTeamConstraint | None:
+    """Fetch team size rules and canonical metadata for a competition from mart_competition_explorer."""
+
+    def _load() -> CompetitionTeamConstraint | None:
+        row = con.execute(
+            """
+            SELECT
+                competition_key,
+                name,
+                team_size_min,
+                team_size_max,
+                team_profile,
+                registration_status,
+                canonical_url
+            FROM mart_competition_explorer
+            WHERE competition_key = ?
+            """,
+            [competition_key],
+        ).fetchone()
+        if row is None:
+            return None
+        return CompetitionTeamConstraint(
+            competition_key=str(row[0]),
+            name=str(row[1]),
+            team_size_min=int(row[2]) if row[2] is not None else None,
+            team_size_max=int(row[3]) if row[3] is not None else None,
+            team_profile=str(row[4]) if row[4] is not None else None,
+            registration_status=str(row[5]) if row[5] is not None else None,
+            canonical_url=str(row[6]) if row[6] is not None else None,
+        )
+
+    return _gold_mart_cache.get_or_set(("team_constraints", competition_key), _load)

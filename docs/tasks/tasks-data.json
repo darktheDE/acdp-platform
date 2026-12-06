@@ -1,47 +1,548 @@
 {
   "version": "1.0.0",
   "project": "ACDP (Academic Competition Discovery Platform)",
-  "last_updated": "2026-11-25",
+  "last_updated": "2026-12-06",
   "cycles": [
-    {"id": "Cycle 01", "name": "Foundation, R&D & Governance (W1-W3)", "scope": "TLCN (Phase 1)", "goal": "Establish academic grounding, competitor benchmarks, ADR-0001, and multi-agent harness."},
-    {"id": "Cycle 02", "name": "Bronze & Silver Ingestion MVP (W4-W9)", "scope": "TLCN (Phase 1)", "goal": "Validate Crawl4AI to Cloudflare R2 Bronze and Instructor Pydantic v2 Silver extraction."},
-    {"id": "Cycle 03", "name": "Gold Analytics & RAG Baseline (W10-W11)", "scope": "TLCN (Phase 1)", "goal": "Materialize DuckDB analytics and Gradio RAG chatbot MVP."},
-    {"id": "Cycle 04", "name": "Web & Gold Architecture Inception (W11-W12)", "scope": "TLCN (Phase 1)", "goal": "Benchmark 2026-2027 stack and author SPEC-0003..0006."},
-    {"id": "Cycle 05", "name": "Full-Stack Web & Serving API (W12-W13)", "scope": "TLCN (Phase 1)", "goal": "Implement Docker core profile, FastAPI + PG18 OLTP, DuckDB RO, and Next.js 16 portal."},
-    {"id": "Cycle 06", "name": "Medallion Theory & Justification Audit", "scope": "TLCN (Phase 1)", "goal": "Establish rigorous theoretical justification for Search/Crawl, Bronze purity, Silver DE vs LLM, and Gold Kimball Star Schema."},
-    {"id": "Cycle 07", "name": "Cloud-Native Free-Tier Unification", "scope": "TLCN -> KLTN", "goal": "Eliminate hybrid local/cloud friction: unify Qdrant Cloud, clarify Metabase role, and design 100% Cloud Free-Tier architecture."},
-    {"id": "Cycle 08", "name": "Student Profile, Non-AI Team Builder & RAG Fit", "scope": "TLCN (Phase 1)", "goal": "Deliver /profile Mini-CV, OLTP team creation/joining, Advisor Pitch One-Pager screen, and personalized RAG."},
-    {"id": "Cycle 09", "name": "KLTN Automation & Notification", "scope": "KLTN (Phase 2)", "goal": "Automate discovery/crawling via GitHub Actions and deploy new-contest email notifications."},
-    {"id": "Cycle 10", "name": "KLTN Branding, Community & No-Code Ops", "scope": "KLTN (Phase 2)", "goal": "Roll out media branding, Fanpage, and external No-Code feedback/ticketing platform."}
+    {
+      "id": "Cycle 01",
+      "name": "Foundation, R&D & Governance (W1-W3)",
+      "scope": "TLCN (Phase 1)",
+      "goal": "Establish academic grounding, competitor benchmarks, ADR-0001, and multi-agent harness."
+    },
+    {
+      "id": "Cycle 02",
+      "name": "Bronze & Silver Ingestion MVP (W4-W9)",
+      "scope": "TLCN (Phase 1)",
+      "goal": "Validate Crawl4AI to Cloudflare R2 Bronze and Instructor Pydantic v2 Silver extraction."
+    },
+    {
+      "id": "Cycle 03",
+      "name": "Gold Analytics & RAG Baseline (W10-W11)",
+      "scope": "TLCN (Phase 1)",
+      "goal": "Materialize DuckDB analytics and Gradio RAG chatbot MVP."
+    },
+    {
+      "id": "Cycle 04",
+      "name": "Web & Gold Architecture Inception (W11-W12)",
+      "scope": "TLCN (Phase 1)",
+      "goal": "Benchmark 2026-2027 stack and author SPEC-0003..0006."
+    },
+    {
+      "id": "Cycle 05",
+      "name": "Full-Stack Web & Serving API (W12-W13)",
+      "scope": "TLCN (Phase 1)",
+      "goal": "Implement Docker core profile, FastAPI + PG18 OLTP, DuckDB RO, and Next.js 16 portal."
+    },
+    {
+      "id": "Cycle 06",
+      "name": "Medallion Theory & Justification Audit",
+      "scope": "TLCN (Phase 1)",
+      "goal": "Establish rigorous theoretical justification for Search/Crawl, Bronze purity, Silver DE vs LLM, and Gold Kimball Star Schema."
+    },
+    {
+      "id": "Cycle 07",
+      "name": "Cloud-Native Free-Tier Unification",
+      "scope": "TLCN -> KLTN",
+      "goal": "Eliminate hybrid local/cloud friction: unify Qdrant Cloud, clarify Metabase role, and design 100% Cloud Free-Tier architecture."
+    },
+    {
+      "id": "Cycle 08",
+      "name": "Student Profile, Non-AI Team Builder & RAG Fit",
+      "scope": "TLCN (Phase 1)",
+      "goal": "Deliver /profile Mini-CV, OLTP team creation/joining, Advisor Pitch One-Pager screen, and personalized RAG."
+    },
+    {
+      "id": "Cycle 09",
+      "name": "KLTN Automation & Notification",
+      "scope": "KLTN (Phase 2)",
+      "goal": "Automate discovery/crawling via GitHub Actions and deploy new-contest email notifications."
+    },
+    {
+      "id": "Cycle 10",
+      "name": "KLTN Branding, Community & No-Code Ops",
+      "scope": "KLTN (Phase 2)",
+      "goal": "Roll out media branding, Fanpage, and external No-Code feedback/ticketing platform."
+    }
   ],
   "tasks": [
-    {"id": "NT-001", "title": "Thesis Registration Form & Topic Proposal Formulation", "cycle": "Cycle 01", "scope": "TLCN (Phase 1)", "layer": "Academic & Ops", "task_type": "Academic", "is_no_code": false, "owner": "Hung & Duy", "status": "done", "priority": "high", "problem_statement": "Formalize TLCN topic registration.", "deliverables": ["docs/academic/DangKy_DeTai_TLCN.md"], "updated_at": "2026-09-15"},
-    {"id": "NT-002", "title": "Scientific Research Proposal (NCKH) Manuscript Drafting", "cycle": "Cycle 01", "scope": "TLCN (Phase 1)", "layer": "Academic & Ops", "task_type": "Academic", "is_no_code": false, "owner": "Hung & Duy", "status": "done", "priority": "high", "problem_statement": "Draft NCKH scientific proposal.", "deliverables": ["docs/academic/Proposal_NCKH_TLCN.md"], "updated_at": "2026-09-15"},
-    {"id": "NT-003", "title": "Proposal Defense Presentation Deck Construction", "cycle": "Cycle 01", "scope": "TLCN (Phase 1)", "layer": "Academic & Ops", "task_type": "Academic", "is_no_code": false, "owner": "Hung & Duy", "status": "done", "priority": "high", "problem_statement": "Build HTML defense slides.", "deliverables": ["docs/academic/Slide_Proposal_TLCN.html"], "updated_at": "2026-09-15"},
-    {"id": "NT-004", "title": "Literature Review & SOTA Matrix Synthesis", "cycle": "Cycle 01", "scope": "TLCN (Phase 1)", "layer": "Academic & Ops", "task_type": "Research & Theory", "is_no_code": false, "owner": "Hung", "status": "done", "priority": "high", "problem_statement": "Synthesize SOTA literature.", "deliverables": ["docs/academic/literature-review.md"], "updated_at": "2026-09-15"},
-    {"id": "NT-005", "title": "BibTeX Citation Library Setup", "cycle": "Cycle 01", "scope": "TLCN (Phase 1)", "layer": "Academic & Ops", "task_type": "Academic", "is_no_code": false, "owner": "Duy", "status": "done", "priority": "medium", "problem_statement": "Establish central BibTeX library.", "deliverables": ["docs/academic/references.bib"], "updated_at": "2026-09-15"},
-    {"id": "NT-006", "title": "Platform Competitor Benchmarking (Devpost, Unstop)", "cycle": "Cycle 01", "scope": "TLCN (Phase 1)", "layer": "Academic & Ops", "task_type": "Research & Theory", "is_no_code": false, "owner": "Hung", "status": "done", "priority": "medium", "problem_statement": "Benchmark global competition platforms.", "deliverables": ["docs/research/competitor-benchmarks.md"], "updated_at": "2026-09-15"},
-    {"id": "NT-007", "title": "Foundational Architecture Decision Formulation (ADR-0001)", "cycle": "Cycle 01", "scope": "TLCN (Phase 1)", "layer": "Cloud & Infra", "task_type": "Architecture", "is_no_code": false, "owner": "Hung & Duy", "status": "done", "priority": "high", "problem_statement": "Lock foundational Medallion + RAG stack.", "deliverables": ["docs/adr/0001-medallion-lakehouse-and-rag-stack.md"], "updated_at": "2026-09-15"},
-    {"id": "NT-008", "title": "Multi-Agent Harness & Skills Suite Deployment", "cycle": "Cycle 01", "scope": "TLCN (Phase 1)", "layer": "Academic & Ops", "task_type": "Engineering", "is_no_code": false, "owner": "Hung & Duy", "status": "done", "priority": "high", "problem_statement": "Deploy AGENTS.md and modular skills.", "deliverables": ["AGENTS.md", ".agents/skills/README.md"], "updated_at": "2026-09-15"},
-    {"id": "NT-009", "title": "On-Demand Crawl4AI Feasibility Spike on Curated Competitions & R2 Upload", "cycle": "Cycle 02", "scope": "TLCN (Phase 1)", "layer": "Bronze", "task_type": "Engineering", "is_no_code": false, "owner": "Hung & Duy", "status": "done", "priority": "high", "problem_statement": "Prove Crawl4AI + R2 ingestion feasibility.", "deliverables": ["src/acdp/1_crawl_to_bronze.py", "data/raw/markdown"], "updated_at": "2026-10-15"},
-    {"id": "NT-010", "title": "Pydantic Event Schema & Lean Extraction Spec (SPEC-0002)", "cycle": "Cycle 02", "scope": "TLCN (Phase 1)", "layer": "Silver", "task_type": "Architecture", "is_no_code": false, "owner": "Hung & Duy", "status": "done", "priority": "high", "problem_statement": "Define Silver Pydantic v2 contracts.", "deliverables": ["docs/specs/0002-data-ingestion-and-schema-spec.md", "src/acdp/schemas.py"], "updated_at": "2026-10-15"},
-    {"id": "NT-011", "title": "Bronze-to-Silver LLM Extraction & DuckDB Gold OLAP Querying", "cycle": "Cycle 03", "scope": "TLCN (Phase 1)", "layer": "Silver", "task_type": "Engineering", "is_no_code": false, "owner": "Hung & Duy", "status": "done", "priority": "high", "problem_statement": "Implement Instructor extraction and DuckDB queries.", "deliverables": ["src/acdp/2_instruction.py", "src/acdp/4_analytics_gold.py"], "updated_at": "2026-11-08"},
-    {"id": "NT-012", "title": "Dual-Layer RAG (v2) & Ragas Baseline Scorecard", "cycle": "Cycle 03", "scope": "TLCN (Phase 1)", "layer": "Serving & Web", "task_type": "Engineering", "is_no_code": false, "owner": "Hung & Duy", "status": "in_progress", "priority": "high", "problem_statement": "Evaluate Dual-Layer RAG (Silver Clean Markdown + Gold OBT metadata pre-filtering on Qdrant Cloud with @cf/baai/bge-m3 and gemini-3.5-flash-lite) via Ragas.", "deliverables": ["src/acdp/v2/rag_ingest.py", "src/acdp/v2/rag_eval.py", "src/acdp/api/services/rag_service.py", "docs/experiments/0001-rag-baseline-evaluation.md", "docs/deliverables/NT-012-dual-layer-rag-and-ragas-harness.md", "docs/deliverables/NT-012-dual-layer-rag-and-ragas-harness-visual-dossier.html"], "updated_at": "2026-11-24"},
-    {"id": "NT-013", "title": "Business Requirements, Technical Feasibility & Architectural Review (T01)", "cycle": "Cycle 01", "scope": "TLCN (Phase 1)", "layer": "Discovery", "task_type": "Research & Theory", "is_no_code": false, "owner": "Hung & Duy", "status": "done", "priority": "high", "problem_statement": "Resolve 5 business dilemmas.", "deliverables": ["docs/deliverables/NT-013-business-technical-feasibility-review.md"], "updated_at": "2026-09-11"},
-    {"id": "NT-014", "title": "Academic Competition Landscape Survey & Ingestion Scaling Roadmap (T02)", "cycle": "Cycle 01", "scope": "TLCN (Phase 1)", "layer": "Discovery", "task_type": "Research & Theory", "is_no_code": false, "owner": "Hung & Duy", "status": "done", "priority": "high", "problem_statement": "Survey competition landscape and 4-pillar ingestion.", "deliverables": ["docs/deliverables/NT-014-competition-landscape-survey.md"], "updated_at": "2026-09-11"},
-    {"id": "NT-017", "title": "Problem Formulation & Thesis Introduction Drafting (T08_v2)", "cycle": "Cycle 01", "scope": "TLCN (Phase 1)", "layer": "Academic & Ops", "task_type": "Academic", "is_no_code": false, "owner": "Hung & Duy", "status": "done", "priority": "medium", "problem_statement": "Draft Chapter 1 thesis introduction.", "deliverables": ["docs/rd-tasks/T08_v2.md"], "updated_at": "2026-09-20"},
-    {"id": "NT-018", "title": "Bronze Layer Storage & Open Table Format Tech Stack Evaluation (T13)", "cycle": "Cycle 02", "scope": "TLCN (Phase 1)", "layer": "Bronze", "task_type": "Research & Theory", "is_no_code": false, "owner": "Hung & Duy", "status": "done", "priority": "high", "problem_statement": "Evaluate Object Storage & Open Table Formats.", "deliverables": ["docs/deliverables/NT-018-bronze-storage-and-table-format-evaluation.md"], "updated_at": "2026-09-27"},
-    {"id": "NT-019", "title": "Bronze Lakehouse Engine Implementation & Lean Refactoring", "cycle": "Cycle 02", "scope": "TLCN (Phase 1)", "layer": "Bronze", "task_type": "Engineering", "is_no_code": false, "owner": "Hung & Duy", "status": "done", "priority": "high", "problem_statement": "Remove zstandard and legacy lakehouse/.", "deliverables": ["src/acdp/1_crawl_to_bronze.py"], "updated_at": "2026-10-31"},
-    {"id": "NT-020", "title": "Silver Layer Competition Schema & Data Contracts Implementation", "cycle": "Cycle 02", "scope": "TLCN (Phase 1)", "layer": "Silver", "task_type": "Engineering", "is_no_code": false, "owner": "Hung & Duy", "status": "done", "priority": "high", "problem_statement": "Implement Pydantic v2 Silver schema.", "deliverables": ["src/acdp/schemas.py"], "updated_at": "2026-10-31"},
-    {"id": "NT-021", "title": "Comprehensive FIT-HCMUTE Specialized Topic Project Report Manuscript", "cycle": "Cycle 03", "scope": "TLCN (Phase 1)", "layer": "Academic & Ops", "task_type": "Academic", "is_no_code": false, "owner": "Hung & Duy", "status": "in_progress", "priority": "high", "problem_statement": "Write complete TLCN thesis manuscript.", "deliverables": ["docs/academic/BaoCao_TieuLuan_ChuyenNganh_KTDL.md"], "updated_at": "2026-11-15"},
-    {"id": "NT-022", "title": "Lakehouse Cloudflare R2 Sync Technical Guide", "cycle": "Cycle 02", "scope": "TLCN (Phase 1)", "layer": "Bronze", "task_type": "Engineering", "is_no_code": false, "owner": "Hung & Duy", "status": "done", "priority": "medium", "problem_statement": "Document Cloudflare R2 sync setup.", "deliverables": ["docs/deliverables/HUONG_DAN_MIGRATE_R2_LAKEHOUSE.md"], "updated_at": "2026-10-20"},
-    {"id": "NT-023", "title": "Web & Gold Tech Stack Benchmarking (2026-2027 LTS Matrix)", "cycle": "Cycle 04", "scope": "TLCN (Phase 1)", "layer": "Serving & Web", "task_type": "Research & Theory", "is_no_code": false, "owner": "Hung & Duy", "status": "done", "priority": "high", "problem_statement": "Benchmark Next.js 16, FastAPI, PG18, DuckDB.", "deliverables": ["docs/rd-tasks/T14_web_and_gold_stack_evaluation.md"], "updated_at": "2026-11-15"},
-    {"id": "NT-024", "title": "Gold Layer Kimball Star Schema & Analytical Data Marts Design", "cycle": "Cycle 04", "scope": "TLCN (Phase 1)", "layer": "Gold", "task_type": "Architecture", "is_no_code": false, "owner": "Hung & Duy", "status": "done", "priority": "high", "problem_statement": "Design 4 dim, 3 fact, 2 bridge, 6 mart.", "deliverables": ["docs/specs/0003-gold-dimensional-modeling-spec.md"], "updated_at": "2026-11-15"},
-    {"id": "NT-025", "title": "FastAPI Serving Gateway, PostgreSQL 18 OLTP & Spec-Driven OpenAPI Contract", "cycle": "Cycle 04", "scope": "TLCN (Phase 1)", "layer": "Serving & Web", "task_type": "Architecture", "is_no_code": false, "owner": "Hung & Duy", "status": "done", "priority": "high", "problem_statement": "Specify FastAPI + PG18 OLTP + OpenAPI 3.1.", "deliverables": ["docs/specs/0004-serving-api-and-oltp-spec.md"], "updated_at": "2026-11-15"},
-    {"id": "NT-026", "title": "Frontend Brand Identity (SVG Logo), WCAG 2.2 Color Tokens & UI/UX Spec", "cycle": "Cycle 04", "scope": "TLCN (Phase 1)", "layer": "Serving & Web", "task_type": "Architecture", "is_no_code": false, "owner": "Hung & Duy", "status": "done", "priority": "high", "problem_statement": "Design SVG Logo and Tailwind v4 tokens.", "deliverables": ["docs/specs/0005-frontend-design-system-and-ux-spec.md"], "updated_at": "2026-11-15"},
-    {"id": "NT-027", "title": "Docker Infrastructure, Version Pinning & 16GB RAM Resource Budget", "cycle": "Cycle 04", "scope": "TLCN (Phase 1)", "layer": "Cloud & Infra", "task_type": "Architecture", "is_no_code": false, "owner": "Hung & Duy", "status": "done", "priority": "high", "problem_statement": "Pin Docker tags and cap core RAM <= 2.0 GB.", "deliverables": ["docs/specs/0006-docker-infrastructure-and-resource-spec.md"], "updated_at": "2026-11-15"},
-    {"id": "NT-028", "title": "4-Tier Testing Strategy, 8 Edge Cases & Manual Test / CLI Playbook", "cycle": "Cycle 04", "scope": "TLCN (Phase 1)", "layer": "Serving & Web", "task_type": "Architecture", "is_no_code": false, "owner": "Hung & Duy", "status": "done", "priority": "high", "problem_statement": "Standardize 4-tier testing and 8 edge cases.", "deliverables": ["docs/tasks/sprint-web-01-research-plan.md"], "updated_at": "2026-11-15"},
-    {"id": "NT-029", "title": "Web Sprint 02 Full-Stack Implementation (Docker, FastAPI + PG18, Next.js 16)", "cycle": "Cycle 05", "scope": "TLCN (Phase 1)", "layer": "Serving & Web", "task_type": "Engineering", "is_no_code": false, "owner": "Hung", "status": "done", "priority": "high", "problem_statement": "Implement full-stack Web Portal & Serving API.", "deliverables": ["src/acdp/api", "apps/web", "docker-compose.yml"], "updated_at": "2026-11-21"},
+    {
+      "id": "NT-001",
+      "title": "Thesis Registration Form & Topic Proposal Formulation",
+      "cycle": "Cycle 01",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Academic & Ops",
+      "task_type": "Academic",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Formalize TLCN topic registration.",
+      "deliverables": [
+        "docs/academic/DangKy_DeTai_TLCN.md"
+      ],
+      "updated_at": "2026-09-15"
+    },
+    {
+      "id": "NT-002",
+      "title": "Scientific Research Proposal (NCKH) Manuscript Drafting",
+      "cycle": "Cycle 01",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Academic & Ops",
+      "task_type": "Academic",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Draft NCKH scientific proposal.",
+      "deliverables": [
+        "docs/academic/Proposal_NCKH_TLCN.md"
+      ],
+      "updated_at": "2026-09-15"
+    },
+    {
+      "id": "NT-003",
+      "title": "Proposal Defense Presentation Deck Construction",
+      "cycle": "Cycle 01",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Academic & Ops",
+      "task_type": "Academic",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Build HTML defense slides.",
+      "deliverables": [
+        "docs/academic/Slide_Proposal_TLCN.html"
+      ],
+      "updated_at": "2026-09-15"
+    },
+    {
+      "id": "NT-004",
+      "title": "Literature Review & SOTA Matrix Synthesis",
+      "cycle": "Cycle 01",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Academic & Ops",
+      "task_type": "Research & Theory",
+      "is_no_code": false,
+      "owner": "Hung",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Synthesize SOTA literature.",
+      "deliverables": [
+        "docs/academic/literature-review.md"
+      ],
+      "updated_at": "2026-09-15"
+    },
+    {
+      "id": "NT-005",
+      "title": "BibTeX Citation Library Setup",
+      "cycle": "Cycle 01",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Academic & Ops",
+      "task_type": "Academic",
+      "is_no_code": false,
+      "owner": "Duy",
+      "status": "done",
+      "priority": "medium",
+      "problem_statement": "Establish central BibTeX library.",
+      "deliverables": [
+        "docs/academic/references.bib"
+      ],
+      "updated_at": "2026-09-15"
+    },
+    {
+      "id": "NT-006",
+      "title": "Platform Competitor Benchmarking (Devpost, Unstop)",
+      "cycle": "Cycle 01",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Academic & Ops",
+      "task_type": "Research & Theory",
+      "is_no_code": false,
+      "owner": "Hung",
+      "status": "done",
+      "priority": "medium",
+      "problem_statement": "Benchmark global competition platforms.",
+      "deliverables": [
+        "docs/research/competitor-benchmarks.md"
+      ],
+      "updated_at": "2026-09-15"
+    },
+    {
+      "id": "NT-007",
+      "title": "Foundational Architecture Decision Formulation (ADR-0001)",
+      "cycle": "Cycle 01",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Cloud & Infra",
+      "task_type": "Architecture",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Lock foundational Medallion + RAG stack.",
+      "deliverables": [
+        "docs/adr/0001-medallion-lakehouse-and-rag-stack.md"
+      ],
+      "updated_at": "2026-09-15"
+    },
+    {
+      "id": "NT-008",
+      "title": "Multi-Agent Harness & Skills Suite Deployment",
+      "cycle": "Cycle 01",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Academic & Ops",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Deploy AGENTS.md and modular skills.",
+      "deliverables": [
+        "AGENTS.md",
+        ".agents/skills/README.md"
+      ],
+      "updated_at": "2026-09-15"
+    },
+    {
+      "id": "NT-009",
+      "title": "On-Demand Crawl4AI Feasibility Spike on Curated Competitions & R2 Upload",
+      "cycle": "Cycle 02",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Bronze",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Prove Crawl4AI + R2 ingestion feasibility.",
+      "deliverables": [
+        "src/acdp/1_crawl_to_bronze.py",
+        "data/raw/markdown"
+      ],
+      "updated_at": "2026-10-15"
+    },
+    {
+      "id": "NT-010",
+      "title": "Pydantic Event Schema & Lean Extraction Spec (SPEC-0002)",
+      "cycle": "Cycle 02",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Silver",
+      "task_type": "Architecture",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Define Silver Pydantic v2 contracts.",
+      "deliverables": [
+        "docs/specs/0002-data-ingestion-and-schema-spec.md",
+        "src/acdp/schemas.py"
+      ],
+      "updated_at": "2026-10-15"
+    },
+    {
+      "id": "NT-011",
+      "title": "Bronze-to-Silver LLM Extraction & DuckDB Gold OLAP Querying",
+      "cycle": "Cycle 03",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Silver",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Implement Instructor extraction and DuckDB queries.",
+      "deliverables": [
+        "src/acdp/2_instruction.py",
+        "src/acdp/4_analytics_gold.py"
+      ],
+      "updated_at": "2026-11-08"
+    },
+    {
+      "id": "NT-012",
+      "title": "Dual-Layer RAG (v2) & Ragas Baseline Scorecard",
+      "cycle": "Cycle 03",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Evaluate Dual-Layer RAG (Silver Clean Markdown + Gold OBT metadata pre-filtering on Qdrant Cloud with @cf/baai/bge-m3 and gemini-3.5-flash-lite) via Ragas.",
+      "deliverables": [
+        "src/acdp/v2/rag_ingest.py",
+        "src/acdp/v2/rag_eval.py",
+        "src/acdp/api/services/rag_service.py",
+        "docs/experiments/0001-rag-baseline-evaluation.md",
+        "docs/deliverables/NT-012-dual-layer-rag-and-ragas-harness.md",
+        "docs/deliverables/NT-012-dual-layer-rag-and-ragas-harness-visual-dossier.html",
+        "docs/tasks/tlcn-final-closure-plan.md"
+      ],
+      "notes": "Đầu vào số liệu định lượng cho Bảng 4.9 trong FINAL-REPORT.MD (NT-021), TASK-QA-07 và TASK-ACD-01. Xem lộ trình tổng thể tại docs/tasks/tlcn-final-closure-plan.md.",
+      "updated_at": "2026-12-06"
+    },
+    {
+      "id": "NT-013",
+      "title": "Business Requirements, Technical Feasibility & Architectural Review (T01)",
+      "cycle": "Cycle 01",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Discovery",
+      "task_type": "Research & Theory",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Resolve 5 business dilemmas.",
+      "deliverables": [
+        "docs/deliverables/NT-013-business-technical-feasibility-review.md"
+      ],
+      "updated_at": "2026-09-11"
+    },
+    {
+      "id": "NT-014",
+      "title": "Academic Competition Landscape Survey & Ingestion Scaling Roadmap (T02)",
+      "cycle": "Cycle 01",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Discovery",
+      "task_type": "Research & Theory",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Survey competition landscape and 4-pillar ingestion.",
+      "deliverables": [
+        "docs/deliverables/NT-014-competition-landscape-survey.md"
+      ],
+      "updated_at": "2026-09-11"
+    },
+    {
+      "id": "NT-017",
+      "title": "Problem Formulation & Thesis Introduction Drafting (T08_v2)",
+      "cycle": "Cycle 01",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Academic & Ops",
+      "task_type": "Academic",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "medium",
+      "problem_statement": "Draft Chapter 1 thesis introduction.",
+      "deliverables": [
+        "docs/rd-tasks/T08_v2.md"
+      ],
+      "updated_at": "2026-09-20"
+    },
+    {
+      "id": "NT-018",
+      "title": "Bronze Layer Storage & Open Table Format Tech Stack Evaluation (T13)",
+      "cycle": "Cycle 02",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Bronze",
+      "task_type": "Research & Theory",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Evaluate Object Storage & Open Table Formats.",
+      "deliverables": [
+        "docs/deliverables/NT-018-bronze-storage-and-table-format-evaluation.md"
+      ],
+      "updated_at": "2026-09-27"
+    },
+    {
+      "id": "NT-019",
+      "title": "Bronze Lakehouse Engine Implementation & Lean Refactoring",
+      "cycle": "Cycle 02",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Bronze",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Remove zstandard and legacy lakehouse/.",
+      "deliverables": [
+        "src/acdp/1_crawl_to_bronze.py"
+      ],
+      "updated_at": "2026-10-31"
+    },
+    {
+      "id": "NT-020",
+      "title": "Silver Layer Competition Schema & Data Contracts Implementation",
+      "cycle": "Cycle 02",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Silver",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Implement Pydantic v2 Silver schema.",
+      "deliverables": [
+        "src/acdp/schemas.py"
+      ],
+      "updated_at": "2026-10-31"
+    },
+    {
+      "id": "NT-021",
+      "title": "Comprehensive FIT-HCMUTE Specialized Topic Project Report Manuscript",
+      "cycle": "Cycle 03",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Academic & Ops",
+      "task_type": "Academic",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "in_progress",
+      "priority": "high",
+      "problem_statement": "Hoàn thiện báo cáo Tiểu luận chuyên ngành Kỹ thuật Dữ liệu chuẩn FIT-HCMUTE với tệp chính thức là FINAL-REPORT.MD (thay thế bản nháp cũ docs/academic/BaoCao_TieuLuan_ChuyenNganh_KTDL.md). Khép kín các đầu mục P0/P1 từ TASK-DOC-01, TASK-DOC-03, TASK-DOC-04, TASK-DOC-05 và cập nhật số liệu Ragas từ NT-012/TASK-QA-07.",
+      "acceptance_criteria": [
+        "Hoàn tất toàn bộ TASK-DOC-01, TASK-DOC-03, TASK-DOC-04, TASK-DOC-05 và cập nhật số liệu Ragas từ NT-012/TASK-QA-07 vào Bảng 4.9.",
+        "FINAL-REPORT.MD vượt qua check_thesis_formatting.py, detect_ai_slop.py --strict và verify_links.py (0 BROKEN)."
+      ],
+      "deliverables": [
+        "FINAL-REPORT.MD",
+        "docs/tasks/tlcn-final-closure-plan.md"
+      ],
+      "notes": "Tệp báo cáo chính thức: FINAL-REPORT.MD (docs/academic/BaoCao_TieuLuan_ChuyenNganh_KTDL.md chỉ giữ làm bản lưu trữ lịch sử Tuần 10). Tham chiếu kế hoạch đóng TLCN tại docs/tasks/tlcn-final-closure-plan.md.",
+      "updated_at": "2026-12-05"
+    },
+    {
+      "id": "NT-022",
+      "title": "Lakehouse Cloudflare R2 Sync Technical Guide",
+      "cycle": "Cycle 02",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Bronze",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "medium",
+      "problem_statement": "Document Cloudflare R2 sync setup.",
+      "deliverables": [
+        "docs/deliverables/HUONG_DAN_MIGRATE_R2_LAKEHOUSE.md"
+      ],
+      "updated_at": "2026-10-20"
+    },
+    {
+      "id": "NT-023",
+      "title": "Web & Gold Tech Stack Benchmarking (2026-2027 LTS Matrix)",
+      "cycle": "Cycle 04",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Serving & Web",
+      "task_type": "Research & Theory",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Benchmark Next.js 16, FastAPI, PG18, DuckDB.",
+      "deliverables": [
+        "docs/rd-tasks/T14_web_and_gold_stack_evaluation.md"
+      ],
+      "updated_at": "2026-11-15"
+    },
+    {
+      "id": "NT-024",
+      "title": "Gold Layer Kimball Star Schema & Analytical Data Marts Design",
+      "cycle": "Cycle 04",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Gold",
+      "task_type": "Architecture",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Design 4 dim, 3 fact, 2 bridge, 6 mart.",
+      "deliverables": [
+        "docs/specs/0003-gold-dimensional-modeling-spec.md"
+      ],
+      "updated_at": "2026-11-15"
+    },
+    {
+      "id": "NT-025",
+      "title": "FastAPI Serving Gateway, PostgreSQL 18 OLTP & Spec-Driven OpenAPI Contract",
+      "cycle": "Cycle 04",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Serving & Web",
+      "task_type": "Architecture",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Specify FastAPI + PG18 OLTP + OpenAPI 3.1.",
+      "deliverables": [
+        "docs/specs/0004-serving-api-and-oltp-spec.md"
+      ],
+      "updated_at": "2026-11-15"
+    },
+    {
+      "id": "NT-026",
+      "title": "Frontend Brand Identity (SVG Logo), WCAG 2.2 Color Tokens & UI/UX Spec",
+      "cycle": "Cycle 04",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Serving & Web",
+      "task_type": "Architecture",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Design SVG Logo and Tailwind v4 tokens.",
+      "deliverables": [
+        "docs/specs/0005-frontend-design-system-and-ux-spec.md"
+      ],
+      "updated_at": "2026-11-15"
+    },
+    {
+      "id": "NT-027",
+      "title": "Docker Infrastructure, Version Pinning & 16GB RAM Resource Budget",
+      "cycle": "Cycle 04",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Cloud & Infra",
+      "task_type": "Architecture",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Pin Docker tags and cap core RAM <= 2.0 GB.",
+      "deliverables": [
+        "docs/specs/0006-docker-infrastructure-and-resource-spec.md"
+      ],
+      "updated_at": "2026-11-15"
+    },
+    {
+      "id": "NT-028",
+      "title": "4-Tier Testing Strategy, 8 Edge Cases & Manual Test / CLI Playbook",
+      "cycle": "Cycle 04",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Serving & Web",
+      "task_type": "Architecture",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Standardize 4-tier testing and 8 edge cases.",
+      "deliverables": [
+        "docs/tasks/sprint-web-01-research-plan.md"
+      ],
+      "updated_at": "2026-11-15"
+    },
+    {
+      "id": "NT-029",
+      "title": "Web Sprint 02 Full-Stack Implementation (Docker, FastAPI + PG18, Next.js 16)",
+      "cycle": "Cycle 05",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Implement full-stack Web Portal & Serving API.",
+      "deliverables": [
+        "src/acdp/api",
+        "apps/web",
+        "docker-compose.yml"
+      ],
+      "updated_at": "2026-11-21"
+    },
     {
       "id": "TASK-ING-01",
       "title": "Nghiên cứu Search Pattern & Kỹ thuật Cào Tối ưu trên Free Tier (Scale nhỏ)",
@@ -532,7 +1033,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Giải quyết nhu cầu sinh viên thường phải đăng bài lên group học tập để tìm đồng đội: cho phép tạo đội và tham gia đội trực tiếp trên từng cuộc thi, lưu trên OLTP và không dùng AI.",
       "research_questions": [
@@ -541,9 +1042,18 @@
       "acceptance_criteria": [
         "Sinh viên tạo đội và tham gia đội trên /competitions/[key], lưu dữ liệu chuẩn ACID trên OLTP."
       ],
-      "deliverables": ["apps/web/app/competitions", "src/acdp/api"],
-      "notes": "Không triển khai AI matchmaking ở tính năng này — thuần OLTP CRUD.",
-      "updated_at": "2026-11-22"
+      "deliverables": [
+        "apps/web/components/competitions/CompetitionTeamsSection.tsx",
+        "apps/web/app/competitions/[key]/page.tsx",
+        "src/acdp/api/db/models.py",
+        "src/acdp/api/schemas/teams.py",
+        "src/acdp/api/routers/teams.py",
+        "tests/api/test_teams.py",
+        "docs/deliverables/TASK-SRV-02-competition-team-formation-oltp.md",
+        "docs/deliverables/TASK-SRV-02-competition-team-formation-oltp-visual-dossier.html"
+      ],
+      "notes": "Completed pure OLTP team formation (competition_teams + team_memberships, FOR UPDATE + partial unique index, 9 endpoints, Gold team_size_max guard, Mini-CV applicant review). 25/25 tests passed on Supabase Cloud PG + R2 Gold + Next.js 16 build.",
+      "updated_at": "2026-11-29"
     },
     {
       "id": "TASK-SRV-03",
@@ -554,7 +1064,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Xuất ra 1 màn hình tổng hợp đầy đủ thông tin ngắn gọn về cuộc thi, danh sách thành viên và hồ sơ năng lực của họ để sinh viên đại diện dùng gửi mail xin giảng viên hướng dẫn hoặc tự liên hệ nhau.",
       "research_questions": [
@@ -563,15 +1073,25 @@
       "acceptance_criteria": [
         "Có route /teams/[teamId] hiển thị thông tin cuộc thi + danh sách thành viên + kỹ năng/CV, hỗ trợ in/copy."
       ],
-      "deliverables": ["apps/web/app/teams"],
-      "notes": "Việc gửi mail hoặc liên hệ trực tiếp do sinh viên tự thực hiện ngoài hệ thống.",
-      "updated_at": "2026-11-22"
+      "deliverables": [
+        "apps/web/app/teams/page.tsx",
+        "apps/web/app/teams/[teamId]/page.tsx",
+        "apps/web/components/teams/TeamSummarySheet.tsx",
+        "apps/web/lib/team-summary.ts",
+        "src/acdp/api/schemas/teams.py",
+        "src/acdp/api/routers/teams.py",
+        "tests/api/test_teams.py",
+        "docs/deliverables/TASK-SRV-03-team-summary-and-print-page.md",
+        "docs/deliverables/TASK-SRV-03-team-summary-and-print-page-visual-dossier.html"
+      ],
+      "notes": "Completed /teams and /teams/[teamId] print-ready Team + Competition summary sheet backed by GET /api/v1/teams/{team_id}/summary, A4 @media print CSS, clipboard email summary & link copy, privacy-aware contact/CV display. 9/9 tests passed + Next.js 16 build verified.",
+      "updated_at": "2026-11-29"
     },
     {
       "id": "TASK-SRV-04",
       "title": "Nâng cấp RAG Chatbot Tư vấn Cuộc thi Phù hợp theo Hồ sơ Sinh viên",
-      "cycle": "Cycle 08",
-      "scope": "TLCN (Phase 1)",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
       "layer": "Serving & Web",
       "task_type": "Engineering",
       "is_no_code": false,
@@ -585,9 +1105,11 @@
       "acceptance_criteria": [
         "Chatbot trả lời câu hỏi gợi ý cuộc thi phù hợp kèm trích dẫn URL chính thức."
       ],
-      "deliverables": ["src/acdp/api/services/rag_service.py"],
-      "notes": "",
-      "updated_at": "2026-11-22"
+      "deliverables": [
+        "src/acdp/api/services/rag_service.py"
+      ],
+      "notes": "Deferred from TLCN (Cycle 08) to KLTN (Phase 2 / Cycle 09) per user decision (2026-11-30).",
+      "updated_at": "2026-11-30"
     },
     {
       "id": "TASK-ING-02",
@@ -607,7 +1129,9 @@
       "acceptance_criteria": [
         "Workflow GitHub Actions chạy định kỳ thành công và cập nhật dữ liệu mới lên Cloud."
       ],
-      "deliverables": [".github/workflows"],
+      "deliverables": [
+        ".github/workflows"
+      ],
       "notes": "",
       "updated_at": "2026-11-22"
     },
@@ -629,7 +1153,9 @@
       "acceptance_criteria": [
         "Gửi email thông báo tự động khi có bản ghi cuộc thi mới khớp đăng ký."
       ],
-      "deliverables": ["src/acdp/api/services"],
+      "deliverables": [
+        "src/acdp/api/services"
+      ],
       "notes": "",
       "updated_at": "2026-11-22"
     },
@@ -649,7 +1175,9 @@
       "acceptance_criteria": [
         "Hoàn thiện bộ nhận diện truyền thông và kênh Fanpage chính thức."
       ],
-      "deliverables": ["docs/tasks/task-registry.md"],
+      "deliverables": [
+        "docs/tasks/task-registry.md"
+      ],
       "notes": "No-Code / Ops task.",
       "updated_at": "2026-11-22"
     },
@@ -671,7 +1199,9 @@
       "acceptance_criteria": [
         "Thiết lập biểu mẫu tiếp nhận phản hồi trên nền tảng ngoài và gắn liên kết trên giao diện Web."
       ],
-      "deliverables": ["docs/tasks/task-registry.md"],
+      "deliverables": [
+        "docs/tasks/task-registry.md"
+      ],
       "notes": "Marked as No-Code task: không viết code backend/frontend ticketing.",
       "updated_at": "2026-11-22"
     },
@@ -718,9 +1248,11 @@
         "Toàn bộ luồng E2E chạy thông suốt trên URL công khai không lỗi 500/CORS.",
         "Hoàn thành checklist Pre-warm T-15 phút và kiểm chứng fallback local-offline."
       ],
-      "deliverables": ["tests/api"],
-      "notes": "Phụ thuộc TASK-CLD-05, TASK-SEC-01..03, và TASK-SRV-01..04 (phải vượt qua Pre-Deployment Security Gate trước khi mở Public Demo Day).",
-      "updated_at": "2026-11-24"
+      "deliverables": [
+        "tests/api"
+      ],
+      "notes": "Phụ thuộc TASK-CLD-05, TASK-CLD-08 (Production Cloud live), TASK-SEC-01..03, TASK-QA-07 và TASK-SRV-01..03 (phải vượt qua Pre-Deployment Security Gate trước khi mở Public Demo Day). Xem lộ trình tại docs/tasks/tlcn-final-closure-plan.md.",
+      "updated_at": "2026-12-05"
     },
     {
       "id": "TASK-ACD-01",
@@ -738,9 +1270,11 @@
       "acceptance_criteria": [
         "Xuất bản docs/academic/Slide_BaoVe_TLCN.html và hoàn thiện kịch bản thuyết trình."
       ],
-      "deliverables": ["docs/academic/Slide_BaoVe_TLCN.html"],
-      "notes": "Bổ sung cho NT-021 (Báo cáo TLCN).",
-      "updated_at": "2026-11-23"
+      "deliverables": [
+        "docs/academic/Slide_BaoVe_TLCN.html"
+      ],
+      "notes": "Phụ thuộc TASK-ACD-02 (chốt công cụ Slide), NT-021 (FINAL-REPORT.MD), NT-012/TASK-QA-07 và TASK-TST-01. Xem lộ trình tại docs/tasks/tlcn-final-closure-plan.md.",
+      "updated_at": "2026-12-05"
     },
     {
       "id": "TASK-EVL-01",
@@ -758,7 +1292,9 @@
       "acceptance_criteria": [
         "Có bảng số liệu thực nghiệm đầy đủ (Ragas, Latency, Token Cost) phục vụ Chương 4 Luận văn KLTN."
       ],
-      "deliverables": ["docs/experiments/0002-kltn-quantitative-evaluation.md"],
+      "deliverables": [
+        "docs/experiments/0002-kltn-quantitative-evaluation.md"
+      ],
       "notes": "Mở rộng từ NT-012 cho quy mô KLTN.",
       "updated_at": "2026-11-23"
     },
@@ -778,7 +1314,9 @@
       "acceptance_criteria": [
         "Áp dụng Rate Limiting cho các endpoint AI và Auth; kiểm chứng chặn request spam trả về HTTP 429."
       ],
-      "deliverables": ["src/acdp/api/main.py"],
+      "deliverables": [
+        "src/acdp/api/main.py"
+      ],
       "notes": "Mở rộng từ TASK-SEC-01 cho quy mô KLTN (500–1.000 sinh viên): bổ sung Cloudflare Turnstile CAPTCHA và Distributed Redis/Upstash Rate Limiting.",
       "updated_at": "2026-11-24"
     },
@@ -798,7 +1336,10 @@
       "acceptance_criteria": [
         "Hoàn thiện bản thảo Luận văn KLTN và Slide bảo vệ KLTN."
       ],
-      "deliverables": ["docs/academic/KhoaLuan_TotNghiep_KTDL.md", "docs/academic/Slide_BaoVe_KLTN.html"],
+      "deliverables": [
+        "docs/academic/KhoaLuan_TotNghiep_KTDL.md",
+        "docs/academic/Slide_BaoVe_KLTN.html"
+      ],
       "notes": "",
       "updated_at": "2026-11-23"
     },
@@ -870,7 +1411,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Xây dựng script kiểm toán tự động 8 chốt Gate G1–G8 trước khi triển khai lên Vercel Hobby và HF Spaces / Render: kiểm tra không lộ secret trong NEXT_PUBLIC_*, kiểm tra JWT Secret Production, xác nhận /docs ẩn, /rag/chat yêu cầu JWT, và Rate Limiter hoạt động.",
       "research_questions": [],
@@ -879,11 +1420,13 @@
       ],
       "deliverables": [
         "src/acdp/v2/security_audit.py",
+        "tests/test_security_audit_sec03.py",
+        "docs/experiments/data/sec03-security-audit-report.json",
         "docs/deliverables/TASK-SEC-00-pre-deployment-security-and-owasp-report.md",
         "docs/deliverables/TASK-SEC-00-pre-deployment-security-and-owasp-report-visual-dossier.html"
       ],
-      "notes": "Cổng kiểm tra bắt buộc trước TASK-TST-01 (Demo Day Cloud).",
-      "updated_at": "2026-11-24"
+      "notes": "Hoàn tất CLI kiểm toán tự động 8 chốt G1–G8 (preflight 8/8 PASS trong 1309.86 ms trên 105 files; hỗ trợ --strict-prod, --env-file, --base-url, --probe-rate-limit, --out). Kiểm chứng 10/10 pytest PASSED (tests/test_security_audit_sec03.py), 0 lỗi ruff, mở đường cho TASK-QA-08 và TASK-TST-01.",
+      "updated_at": "2026-11-29"
     },
     {
       "id": "TASK-QA-01",
@@ -925,7 +1468,7 @@
       "task_type": "Architecture",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Vấn đề: NT-013 có danh sách yêu cầu nhưng chưa truy vết 1-1 tới schema Silver/Gold, API và UI, dẫn đến nguy cơ tồn tại field thừa hoặc thiếu câu hỏi nghiệp vụ cốt lõi. Kiểm chứng 3 trục — Lý thuyết: áp dụng Requirements Traceability Matrix (RTM) và Kimball Bus Matrix; Thực tiễn: quy trình schema-first / domain-driven analytics tại các đội ngũ dữ liệu sản phẩm; Người dùng: đảm bảo mọi user story của các Persona sinh viên/giảng viên (chốt ở TASK-QA-03) đều có dữ liệu đầu ra chính xác. Phương pháp: ánh xạ từng user story -> field Silver -> bảng/cột Gold -> endpoint FastAPI -> màn hình Next.js; rà soát field 'mồ côi' để loại bỏ hoặc ghi rõ lý do giữ. Tiêu chí chấp nhận: 100% user story từ bộ Persona & GVHD có đường dẫn end-to-end tới Gold/OLTP; 0 field mồ côi không có giải trình. Phụ thuộc: sau TASK-QA-03; làm đầu vào cho TASK-DQ-02, TASK-DQ-05 và TASK-QA-07.",
       "research_questions": [
@@ -936,10 +1479,15 @@
         "Xác định và xử lý (loại bỏ hoặc giải trình) toàn bộ field không có consumer."
       ],
       "deliverables": [
-        "docs/deliverables/TASK-QA-02-requirements-traceability-matrix.md"
+        "docs/contracts/rtm-registry.yaml",
+        "src/acdp/v2/rtm_audit.py",
+        "tests/test_rtm_qa02.py",
+        "docs/experiments/data/qa02-rtm-audit-report.json",
+        "docs/deliverables/TASK-QA-02-requirements-traceability-matrix.md",
+        "docs/deliverables/TASK-QA-02-requirements-traceability-matrix-visual-dossier.html"
       ],
-      "notes": "Phụ thuộc TASK-QA-03; cung cấp bộ câu hỏi nghiệp vụ chuẩn cho TASK-DQ-02, TASK-DQ-05 và TASK-QA-07.",
-      "updated_at": "2026-11-25"
+      "notes": "Hoàn tất sau TASK-QA-03: truy vết 100% (24/24 câu hỏi QA-03 + 2 story vận hành) tới 266 cột thực tế (Silver=65, Gold=146, OLTP=55) với 0 trường mồ côi thiếu giải trình (185 ACTIVE_E2E, 53 GOVERNANCE_RETAIN, 24 PLANNED_CYCLE_08_09, 4 DEPRECATE_OR_FIX), phủ 30/30 FastAPI endpoints và 9/9 Next.js pages; dry-run 19/19 câu SQL Gold đạt 0 lỗi cho TASK-DQ-05; 13/13 pytest PASSED & 0 lỗi ruff.",
+      "updated_at": "2026-11-29"
     },
     {
       "id": "TASK-QA-03",
@@ -950,7 +1498,7 @@
       "task_type": "Research & Theory",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Vấn đề: Ở giai đoạn TLCN, sản phẩm chưa hoàn thiện ở mức production nên khó tổ chức khảo sát diện rộng với sinh viên thật; cần cơ chế xác thực schema và bộ câu hỏi nghiệp vụ khả thi ngay trong kỳ TLCN (còn khảo sát cộng đồng CLB thật chuyển sang TASK-USR-01 ở KLTN). Kiểm chứng 3 trục — Lý thuyết: kỹ thuật Persona-based Requirements Validation và Domain-Driven Requirements Engineering; Thực tiễn: product discovery đối chuẩn trực tiếp các trường dữ liệu cốt lõi trên Devpost, Unstop, YBox kết hợp chuyên gia miền (GVHD); Người dùng: chuẩn hóa 3 Persona đại diện (Sinh viên tìm thi, Trưởng nhóm ghép đội, Giảng viên duyệt đội) sát nhu cầu thực tế tại HCM-UTE. Phương pháp: xây dựng 3 bộ Persona kèm kịch bản sử dụng, đối chiếu 100% trường lọc/thông tin của 3 nền tảng đối thủ và ghi nhận biên bản góp ý schema từ GVHD để chốt top-N câu hỏi nghiệp vụ. Tiêu chí chấp nhận: có hồ sơ 3 Persona chuẩn hóa, bảng đối chiếu trường dữ liệu Devpost/Unstop/YBox, biên bản tham vấn GVHD và danh sách >= 20 câu hỏi nghiệp vụ ưu tiên. Phụ thuộc: mở khóa trực tiếp TASK-QA-02, TASK-DQ-02, TASK-DQ-05 và TASK-QA-07.",
       "research_questions": [
@@ -962,10 +1510,15 @@
         "Chốt danh sách top-N (>= 20) câu hỏi nghiệp vụ đưa vào TASK-QA-02 và TASK-QA-07; tách phần khảo sát CLB thật sang TASK-USR-01 (KLTN)."
       ],
       "deliverables": [
-        "docs/deliverables/TASK-QA-03-persona-competitor-advisor-validation.md"
+        "docs/contracts/qa03-personas-and-business-questions.yaml",
+        "src/acdp/v2/qa03_validation.py",
+        "tests/test_qa03_persona_validation.py",
+        "docs/experiments/data/qa03-validation-summary.json",
+        "docs/deliverables/TASK-QA-03-persona-competitor-advisor-validation.md",
+        "docs/deliverables/TASK-QA-03-persona-competitor-advisor-validation-visual-dossier.html"
       ],
-      "notes": "Điều chỉnh theo DIR-023: không khảo sát diện rộng người dùng thật trong TLCN; chuyển sang khảo sát cộng đồng/CLB ở TASK-USR-01 (KLTN).",
-      "updated_at": "2026-11-25"
+      "notes": "Hoàn tất theo DIR-023 & DIR-024: chuẩn hóa 3 Persona (P1/P2/P3), đối chuẩn 26 trường trên 8 nhóm (Devpost 95.7%, Unstop 95.7%, YBox 93.8%, 0 cột bịa đặt trên Silver/Gold/OLTP, đo tỷ lệ điền trên 24 cuộc thi live R2), tổng hợp 4 chủ điểm tham vấn GVHD + 6 mục kiểm duyệt và chốt 24 câu hỏi nghiệp vụ (BQ-01..BQ-24) mở khóa cho TASK-QA-02, TASK-DQ-05 và TASK-QA-07; 6/6 pytest PASSED & 0 lỗi ruff.",
+      "updated_at": "2026-11-29"
     },
     {
       "id": "TASK-DQ-01",
@@ -1100,7 +1653,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Vấn đề: Gold Star Schema đã được phản biện mô hình (TASK-GLD-01) và hiệu chỉnh (TASK-GLD-02) nhưng chưa có bộ kiểm thử tự động chứng minh tính đúng đắn dữ liệu sau khi build. Kiểm chứng 3 trục — Lý thuyết: 4 bước thiết kế Kimball (chọn grain, xác định dimensions/facts, surrogate keys, referential integrity); Thực tiễn: dbt-style schema tests (unique, not_null, relationships, reconciliation Silver-Gold); Người dùng: dashboard giảng viên/sinh viên và API đọc Gold phải trả lời đúng 100% câu hỏi nghiệp vụ đã chốt ở TASK-QA-02. Phương pháp: viết bộ test SQL/DuckDB tự động kiểm tra tính duy nhất ở grain khai báo, phát hiện FK mồ côi, đối soát tổng số cuộc thi/giải thưởng với Silver và chạy truy vấn mẫu cho mọi câu hỏi nghiệp vụ. Tiêu chí chấp nhận: 0 bản ghi trùng grain, 0 FK mồ côi, số liệu khớp 100% với Silver và giải được 100% câu hỏi từ QA-02. Phụ thuộc: sau TASK-GLD-02 và TASK-QA-02.",
       "research_questions": [
@@ -1111,10 +1664,18 @@
         "Đối soát số liệu Gold vs Silver khớp 100% và thực thi thành công 100% truy vấn nghiệp vụ từ TASK-QA-02."
       ],
       "deliverables": [
-        "docs/deliverables/TASK-DQ-05-gold-integrity-and-reconciliation.md"
+        "src/acdp/v2/gold_validate.py",
+        "src/acdp/v2/gold_star_schema.py",
+        "tests/test_gold_integrity_dq05.py",
+        "docs/specs/0003-gold-dimensional-modeling-spec.md",
+        "docs/experiments/data/dq05-r2-live-audit-report.json",
+        "docs/experiments/data/dq05-e2e-fixture-report.json",
+        "docs/experiments/data/dq05-benchmark-results.json",
+        "docs/deliverables/TASK-DQ-05-gold-integrity-and-reconciliation.md",
+        "docs/deliverables/TASK-DQ-05-gold-integrity-and-reconciliation-visual-dossier.html"
       ],
-      "notes": "Phụ thuộc TASK-GLD-02 và TASK-QA-02.",
-      "updated_at": "2026-11-25"
+      "notes": "Hoàn tất động cơ kiểm chứng 5 bộ (0 gói pip mới) và tích hợp --verify-integrity vào gold_star_schema.py. Live Cloudflare R2 (read-only): 50/50 Core Checks (G01-G15, K01-K10, R01-R13, X01-X12), 19/19 SQL nghiệp vụ TASK-QA-02 và 4/4 Legacy BI Views PASSED (1475.15 ms; 24 cuộc thi, 90 giải, 89 mốc, bảo toàn 6,997,591,840 VND với sai số 0.00 VND tại Fact/KPI/Domain Bridge và 0.08 VND làm tròn trên Organizer Mart <= 1.0 VND). Fixture E2E 16->12 đạt 50/50 + 19/19 (601.01 ms); benchmark mở rộng 10->500 cuộc thi đạt < 640 ms validate; 8/8 pytest (bao gồm tiêm lỗi đột biến) PASSED & 0 lỗi ruff.",
+      "updated_at": "2026-11-29"
     },
     {
       "id": "TASK-DQ-06",
@@ -1125,7 +1686,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Vấn đề: Pipeline chạy on-demand từ Discovery -> Bronze -> Silver -> Gold -> Qdrant chưa ghi nhận run manifest thống nhất và chưa được kiểm thử chạy lại (idempotency). Kiểm chứng 3 trục — Lý thuyết: Data Lineage và Functional Data Engineering (idempotent, reproducible runs); Thực tiễn: lưu run_id, input content hash, schema version, model version, output row counts cho mỗi lần chạy để audit và debug; Người dùng: đảm bảo chạy lại pipeline khi cập nhật dữ liệu không làm nhân đôi bản ghi hay hỏng trạng thái web/RAG. Phương pháp: bổ sung run manifest JSON lưu kèm mỗi batch chạy, viết test chạy pipeline 2 lần liên tiếp trên cùng tập đầu vào cố định và so sánh snapshot Gold/Qdrant. Tiêu chí chấp nhận: mỗi lần chạy sinh manifest truy vết từ input hash tới output; chạy lại 2 lần cho output giống hệt nhau. Phụ thuộc: sau TASK-DQ-01, TASK-DQ-03, TASK-DQ-05.",
       "research_questions": [
@@ -1136,10 +1697,21 @@
         "Kiểm thử idempotency end-to-end: chạy 2 lần liên tiếp trên cùng input cho kết quả Gold và Qdrant đồng nhất."
       ],
       "deliverables": [
-        "docs/deliverables/TASK-DQ-06-lineage-manifest-and-idempotency.md"
+        "src/acdp/v2/run_manifest.py",
+        "src/acdp/v2/silver_transform.py",
+        "src/acdp/v2/gold_star_schema.py",
+        "src/acdp/v2/rag_ingest.py",
+        "tests/test_lineage_idempotency_dq06.py",
+        "docs/specs/0002-data-ingestion-and-schema-spec.md",
+        "docs/experiments/data/dq06-idempotency-report.json",
+        "docs/experiments/data/dq06-sample-run-manifest.json",
+        "docs/experiments/data/dq06-r2-live-lineage-audit.json",
+        "docs/experiments/data/dq06-benchmark-results.json",
+        "docs/deliverables/TASK-DQ-06-lineage-manifest-and-idempotency.md",
+        "docs/deliverables/TASK-DQ-06-lineage-manifest-and-idempotency-visual-dossier.html"
       ],
-      "notes": "Phụ thuộc TASK-DQ-01, TASK-DQ-03, TASK-DQ-05.",
-      "updated_at": "2026-11-25"
+      "notes": "Hoàn tất PipelineRunManifest (Pydantic v2 + OpenLineage) và kiểm thử 2 lượt E2E liên tiếp (0 gói pip mới). Sửa lỗi xóa đè đa mùa giải trên Qdrant (delete theo competition_key/source_key thay vì domain). Kiểm chứng 2x E2E (16->12): Bronze Run 2 skipped 16/16, 15/15 Gold Parquets khớp SHA-256 (6facbac1db073d0b...) + 50/50 & 19/19 DQ-05, Qdrant 12/12 points khớp SHA-256 (a387d913eff1abc5...), 12/12 truy vết ngược thành công. Live R2+Qdrant Cloud (chỉ đọc): 34/34 Bronze HTML có content_hash, 15 Gold tables audited, 778 Qdrant points. Benchmark 10->500 cuộc thi: hash Gold 112.73 ms. 6/6 pytest PASSED & 0 lỗi ruff.",
+      "updated_at": "2026-11-29"
     },
     {
       "id": "TASK-QA-07",
@@ -1175,7 +1747,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Vấn đề: Hiện tại thư mục .github/workflows/ mới chỉ có keep-alive.yml (chạy cron đánh thức dịch vụ Cloud và kiểm đếm bảng/vector cơ bản), hoàn toàn chưa có workflow CI/CD chạy khi push/pull_request để kiểm tra Data Contracts, chất lượng dữ liệu Bronze/Silver/Gold, test API và build Frontend. Kiểm chứng 3 trục — Lý thuyết: Continuous Integration / Continuous Data Testing (DataOps CI/CD Gates); Thực tiễn: tách biệt Cron Ops (keep-alive.yml) với CI Validation Pipeline (ci-validation.yml) chạy ruff, pytest, Pydantic/DuckDB Data Validation trên fixture offline và Next.js typecheck/build; Người dùng & Nhóm phát triển: ngăn chặn triệt để mã lỗi hoặc schema sai lọt lên nhánh chính và môi trường Demo. Phương pháp: xây dựng .github/workflows/ci-validation.yml gồm 3 job song song: (1) Python Lint & Unit/API/Security Tests, (2) Automated Data Validation Gate (Bronze provenance + Silver Pydantic Contracts DIR-022 + Gold DuckDB grain/FK/reconciliation trên fixture), (3) Frontend Typecheck & Build Check. Tiêu chí chấp nhận: workflow chạy xanh trên GitHub Actions không cần LLM/R2 secret trả phí, xuất summary kiểm định rõ ràng. Phụ thuộc: sau TASK-DQ-03, TASK-DQ-05 và TASK-SEC-03.",
       "research_questions": [
@@ -1187,23 +1759,29 @@
       ],
       "deliverables": [
         ".github/workflows/ci-validation.yml",
-        "docs/deliverables/TASK-QA-08-ci-pipeline-and-dq-tests.md"
+        "src/acdp/v2/ci_data_gate.py",
+        "src/acdp/api/db/duckdb_client.py",
+        "tests/test_ci_validation_qa08.py",
+        "docs/experiments/data/qa08-ci-data-gate-report.json",
+        "docs/experiments/data/qa08-benchmark-results.json",
+        "docs/deliverables/TASK-QA-08-ci-pipeline-and-dq-tests.md",
+        "docs/deliverables/TASK-QA-08-ci-pipeline-and-dq-tests-visual-dossier.html"
       ],
-      "notes": "Phụ thuộc TASK-DQ-03, TASK-DQ-05 và TASK-SEC-03; khắc phục khoảng trống hiện tại khi .github/workflows/ mới chỉ có keep-alive.yml.",
-      "updated_at": "2026-11-25"
+      "notes": "Hoàn tất CI/CD 3 job song song zero-secret (.github/workflows/ci-validation.yml) tách biệt khỏi keep-alive.yml: (1) Ruff 0 lỗi + Security G1-G8 (8/8 PASS, 1046.76 ms) + seed 20 cuộc thi qua ACDP_GOLD_LOCAL_DIR cho Pytest trên postgres:18.7-alpine3.23; (2) Offline Medallion Data Gate 4/4 PASS (Bronze DQ-01 + 412 + TamperTrap, Silver ODCS 19 rules DIR-022, Gold 50/50 + 19/19 BQ + 0.0 VND drift, 2-Pass Gold SHA-256 15/15 khớp 04e287aa...) với mean 2714.44 ms qua 3 lượt; (3) Next.js 16.4.6 tsc + build (12 routes). Kiểm chứng 5/5 pytest QA-08, 149/149 non-API pytest, và 6/6 offline API unit tests PASSED.",
+      "updated_at": "2026-12-06"
     },
     {
       "id": "TASK-QA-09",
       "title": "Quy trình Triage & Sửa lỗi (Bug Ledger, RCA, Regression Test)",
-      "cycle": "Cycle 08",
-      "scope": "TLCN (Phase 1)",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
       "layer": "Academic & Ops",
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
       "status": "todo",
       "priority": "high",
-      "problem_statement": "Vấn đề: Các lỗi phát sinh trong lúc crawl, trích xuất LLM, truy vấn Gold hay phục vụ Web chưa được ghi nhận có hệ thống, phân tích nguyên nhân gốc (RCA) và khóa bằng regression test. Kiểm chứng 3 trục — Lý thuyết: quản lý sự cố, Root Cause Analysis (5 Whys) và Regression Testing trong kỹ thuật phần mềm & dữ liệu; Thực tiễn: mọi bug được sửa trong đội ngũ chuyên nghiệp đều đi kèm ticket/RCA và một test case tái hiện lỗi trước khi đóng; Người dùng: giảm thiểu lặp lại lỗi cũ trước ngày bảo vệ Demo Day. Phương pháp: chuẩn hóa mẫu Bug Ledger + RCA trong repo, quy định mọi bug sửa xong phải đính kèm regression test vào bộ test CI và tổng hợp các lỗi điển hình đã xử lý. Tiêu chí chấp nhận: có mẫu RCA chuẩn hóa, sổ theo dõi lỗi hoạt động và 100% bug đã đóng có regression test kèm theo. Phụ thuộc: liên kết chặt với TASK-QA-08 và chạy xuyên suốt trước TASK-TST-01.",
+      "problem_statement": "Vấn đề: Các lỗi phát sinh trong lúc crawl, trích xuất LLM, truy vấn Gold hay phục vụ Web chưa được ghi nhận có hệ thống, phân tích nguyên nhân gốc (RCA) và khóa bằng regression test. Kiểm chứng 3 trục — Lý thuyết: quản lý sự cố, Root Cause Analysis (5 Whys) và Regression Testing trong kỹ thuật phần mềm & dữ liệu; Thực tiễn: mọi bug được sửa trong đội ngũ chuyên nghiệp đều đi kèm ticket/RCA và một test case tái hiện lỗi trước khi đóng; Người dùng: giảm thiểu lặp lại lỗi cũ trước ngày bảo vệ Demo Day. Phương pháp: chuẩn hóa mẫu Bug Ledger + RCA trong repo, quy định mọi bug sửa xong phải đính kèm regression test vào bộ test CI và tổng hợp các lỗi điển hình đã xử lý. Tiêu chí chấp nhận: có mẫu RCA chuẩn hóa, sổ theo dõi lỗi hoạt động và 100% bug đã đóng có regression test kèm theo. Phụ thuộc: liên kết chặt với TASK-QA-08 và chạy xuyên suốt ở KLTN.",
       "research_questions": [
         "Nhóm lỗi nào lặp lại nhiều nhất giữa các lớp Bronze/Silver/Gold/API và cần ưu tiên regression test?"
       ],
@@ -1214,8 +1792,8 @@
       "deliverables": [
         "docs/deliverables/TASK-QA-09-bug-triage-rca-and-regression.md"
       ],
-      "notes": "Gắn với TASK-QA-08; tổng hợp minh chứng thực tế cho TASK-TST-01 và TASK-ACD-01.",
-      "updated_at": "2026-11-25"
+      "notes": "Deferred from TLCN (Cycle 08) to KLTN (Phase 2 / Cycle 09) per user decision (2026-11-30) to keep TLCN focused on pipeline accuracy.",
+      "updated_at": "2026-11-30"
     },
     {
       "id": "TASK-DQ-11",
@@ -1345,17 +1923,17 @@
     {
       "id": "TASK-FE-01",
       "title": "Hoàn thiện FE Tiểu luận: Giao diện Tối giản, Dễ dùng & Mượt mà cho Demo Bảo vệ",
-      "cycle": "Cycle 08",
-      "scope": "TLCN (Phase 1)",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
       "layer": "Serving & Web",
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
       "status": "todo",
       "priority": "high",
-      "problem_statement": "Vấn đề: Giao diện TLCN cần phục vụ tốt kịch bản bảo vệ trong 15 phút trước Hội đồng, ưu tiên rõ ràng, ít thao tác thừa và ổn định thay vì dàn trải hiệu ứng phức tạp (phần Design System sâu dành cho KLTN ở TASK-FE-02). Kiểm chứng 3 trục — Lý thuyết: nguyên lý Usability Heuristics (Nielsen) về sự tối giản và khả năng nhận diện trạng thái hệ thống; Thực tiễn: chuẩn bị giao diện MVP demo-ready với đầy đủ loading skeleton, empty state, error boundary và thông báo rõ ràng; Người dùng: sinh viên và giảng viên (cũng như Hội đồng chấm thi) thao tác xuyên suốt từ trang chủ -> lọc cuộc thi -> /profile -> ghép đội -> One-Pager -> /copilot mà không bị vấp hay rối mắt. Phương pháp: rà soát toàn bộ luồng trang trong apps/web/app, tinh gọn bố cục, chuẩn hóa hiển thị link nguồn URL trích dẫn trên RAG Copilot và chạy thử kịch bản demo liên hoàn. Tiêu chí chấp nhận: 100% luồng demo chạy mượt không lỗi console/hydration, mọi màn hình có đủ trạng thái loading/empty/error và build Next.js thành công. Phụ thuộc: phối hợp TASK-SRV-01..04 và TASK-BE-01; hoàn thành trước TASK-TST-01.",
+      "problem_statement": "Vấn đề: Giao diện TLCN cần phục vụ tốt kịch bản bảo vệ trong 15 phút trước Hội đồng, ưu tiên rõ ràng, ít thao tác thừa và ổn định thay vì dàn trải hiệu ứng phức tạp (phần Design System sâu dành cho KLTN ở TASK-FE-02). Kiểm chứng 3 trục — Lý thuyết: nguyên lý Usability Heuristics (Nielsen) về sự tối giản và khả năng nhận diện trạng thái hệ thống; Thực tiễn: chuẩn bị giao diện MVP demo-ready với đầy đủ loading skeleton, empty state, error boundary và thông báo rõ ràng; Người dùng: sinh viên và giảng viên (cũng như Hội đồng chấm thi) thao tác xuyên suốt từ trang chủ -> lọc cuộc thi -> /profile -> ghép đội -> One-Pager -> /copilot mà không bị vấp hay rối mắt. Phương pháp: rà soát toàn bộ luồng trang trong apps/web/app, tinh gọn bố cục, chuẩn hóa hiển thị link nguồn URL trích dẫn trên RAG Copilot và chạy thử kịch bản demo liên hoàn. Tiêu chí chấp nhận: 100% luồng demo chạy mượt không lỗi console/hydration, mọi màn hình có đủ trạng thái loading/empty/error và build Next.js thành công. Phụ thuộc: phối hợp TASK-SRV-01..04 và TASK-BE-01; hoàn thành ở KLTN (TASK-HF-01 đã đáp ứng mức demo TLCN).",
       "research_questions": [
-        "Điểm nghẽn thao tác hoặc lỗi UI/trạng thái nào dễ gây vấp nhất trong 15 phút Demo bảo vệ TLCN?"
+        "Điểm nghẽn thao tác hoặc lỗi UI/trạng thái nào dễ gây vấp nhất trong 15 phút Demo bảo vệ?"
       ],
       "acceptance_criteria": [
         "Rà soát và tinh gọn luồng UI cho trang chủ, chi tiết cuộc thi, /profile, ghép đội, One-Pager, /copilot và /admin.",
@@ -1366,21 +1944,21 @@
         "apps/web/app",
         "docs/deliverables/TASK-FE-01-tlcn-clean-demo-ui.md"
       ],
-      "notes": "Phân tầng theo DIR-023: TLCN làm FE tối giản, dễ dùng, dễ demo; nâng cấp Design System toàn diện tại TASK-FE-02 (KLTN).",
-      "updated_at": "2026-11-25"
+      "notes": "Deferred from TLCN (Cycle 08) to KLTN (Phase 2 / Cycle 09) per user decision (2026-11-30); TASK-HF-01 already covers TLCN demo UI cleanup.",
+      "updated_at": "2026-11-30"
     },
     {
       "id": "TASK-BE-01",
       "title": "Hoàn thiện & Tối ưu Toàn diện Backend (Tối ưu API, Truy vấn OLTP/OLAP & Tối ưu Luồng AI)",
-      "cycle": "Cycle 08",
-      "scope": "TLCN -> KLTN",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
       "layer": "Serving & Web",
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
       "status": "todo",
       "priority": "high",
-      "problem_statement": "Vấn đề: FastAPI hiện đang phục vụ song song 3 kho dữ liệu (Supabase PostgreSQL 18 OLTP, DuckDB đọc Parquet trực tiếp trên R2, Qdrant Cloud + LLM) nhưng chưa được tối ưu toàn diện về connection pool, projection/predicate pushdown, caching, nén ngữ cảnh RAG và streaming. Kiểm chứng 3 trục — Lý thuyết: tối ưu hóa truy vấn phân tích (column pruning, predicate pushdown), nén ngữ cảnh RAG (context compression) và kiểm soát độ trễ đuôi (tail latency p95); Thực tiễn: chuẩn hóa async SQLAlchemy pooling cho Supabase Session Pooler, TTL cache cho Gold Parquet queries, loại bỏ N+1 queries, dùng streaming SSE và circuit breaker không chặn event loop; Người dùng: trang web phản hồi nhanh, không bị timeout khi khởi động lại hoặc hỏi đáp liên tiếp. Phương pháp: profile toàn bộ endpoint FastAPI (p50/p95 latency) và đo token/request trước tối ưu, áp dụng các kỹ thuật tối ưu API + AI Serving rồi đo benchmark đối chiếu sau tối ưu. Tiêu chí chấp nhận: p95 latency các endpoint đọc Gold/OLTP giảm rõ rệt so với baseline; token ngữ cảnh RAG giảm mà không tụt Faithfulness; test tải cơ bản 0 lỗi 500/event-loop blocking. Phụ thuộc: sau NT-029 và TASK-CLD-04/06; làm nền cho TASK-TST-01 (TLCN) và TASK-AI-01 (KLTN).",
+      "problem_statement": "Vấn đề: FastAPI hiện đang phục vụ song song 3 kho dữ liệu (Supabase PostgreSQL 18 OLTP, DuckDB đọc Parquet trực tiếp trên R2, Qdrant Cloud + LLM) nhưng chưa được tối ưu toàn diện về connection pool, projection/predicate pushdown, caching, nén ngữ cảnh RAG và streaming. Kiểm chứng 3 trục — Lý thuyết: tối ưu hóa truy vấn phân tích (column pruning, predicate pushdown), nén ngữ cảnh RAG (context compression) và kiểm soát độ trễ đuôi (tail latency p95); Thực tiễn: chuẩn hóa async SQLAlchemy pooling cho Supabase Session Pooler, TTL cache cho Gold Parquet queries, loại bỏ N+1 queries, dùng streaming SSE và circuit breaker không chặn event loop; Người dùng: trang web phản hồi nhanh, không bị timeout khi khởi động lại hoặc hỏi đáp liên tiếp. Phương pháp: profile toàn bộ endpoint FastAPI (p50/p95 latency) và đo token/request trước tối ưu, áp dụng các kỹ thuật tối ưu API + AI Serving rồi đo benchmark đối chiếu sau tối ưu. Tiêu chí chấp nhận: p95 latency các endpoint đọc Gold/OLTP giảm rõ rệt so với baseline; token ngữ cảnh RAG giảm mà không tụt Faithfulness; test tải cơ bản 0 lỗi 500/event-loop blocking. Phụ thuộc: sau NT-029 và TASK-CLD-04/06; làm nền cho TASK-AI-01 (KLTN).",
       "research_questions": [
         "Endpoint nào đang có p95 latency cao nhất khi đọc DuckDB trên R2 hoặc truy vấn Supabase Pooler, và giảm được bao nhiêu % token khi nén metadata RAG?"
       ],
@@ -1393,8 +1971,8 @@
         "src/acdp/api",
         "docs/deliverables/TASK-BE-01-backend-api-and-ai-optimization.md"
       ],
-      "notes": "Scope TLCN -> KLTN: hoàn thiện phần tối ưu cốt lõi ở Cycle 08 phục vụ Demo TLCN và làm nền cho Multi-Provider Free AI Gateway (TASK-AI-01) ở KLTN.",
-      "updated_at": "2026-11-25"
+      "notes": "Deferred from TLCN to KLTN (Phase 2 / Cycle 09) per user decision (2026-11-30); pairs with TASK-AI-01 for production scale.",
+      "updated_at": "2026-11-30"
     },
     {
       "id": "TASK-DOC-01",
@@ -1416,11 +1994,12 @@
         "Kiểm tra khớp 100% tên bảng, endpoint, biến môi trường và luồng xử lý thực tế trong codebase; tích hợp vào NT-021."
       ],
       "deliverables": [
-        "docs/academic/BaoCao_TieuLuan_ChuyenNganh_KTDL.md",
+        "FINAL-REPORT.MD",
+        "report-diagrams",
         "docs/deliverables/TASK-DOC-01-tlcn-complete-diagrams-and-report-polish.md"
       ],
-      "notes": "Tuân thủ DIR-009, DIR-010 và DIR-023; phục vụ trực tiếp cho NT-021 và TASK-ACD-01.",
-      "updated_at": "2026-11-25"
+      "notes": "Đã có sẵn bộ sơ đồ Data/AI Pipeline, Cloud Deployment, Gold Star ERD, OLTP ERD và Orchestration trong report-diagrams/. Phần còn lại cần bổ sung: BA (Use Case, Activity/BPMN), UML Sequence (Auth/Team Join/RAG), FE (Sitemap/Component Flow), dọn acdp-pipeline.png cũ và nhúng vào FINAL-REPORT.MD (NT-021). Tham chiếu docs/tasks/tlcn-final-closure-plan.md.",
+      "updated_at": "2026-12-05"
     },
     {
       "id": "TASK-AI-01",
@@ -1563,15 +2142,15 @@
     {
       "id": "TASK-OPS-04",
       "title": "Nghiên cứu & Tự cài đặt Bộ Tool/MCP Hỗ trợ Dev (Excalidraw CLI/MCP, Repo Tree/Graph Visualizer, Repomix, Playwright/DB MCP)",
-      "cycle": "Cycle 08",
-      "scope": "TLCN -> KLTN",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
       "layer": "Academic & Ops",
       "task_type": "No-Code / External Integration",
       "is_no_code": true,
       "owner": "Hung",
       "status": "todo",
       "priority": "low",
-      "problem_statement": "Bổ sung các công cụ và MCP server cá nhân giúp tăng tốc vẽ sơ đồ kiến trúc (Excalidraw CLI/MCP), trực quan hóa cây thư mục/dependency graph (GitDiagram, Repo Visualizer, Repomix), và kiểm thử E2E/truy vấn nhanh (Playwright MCP, DuckDB/PostgreSQL MCP) trong quá trình phát triển TLCN -> KLTN.",
+      "problem_statement": "Bổ sung các công cụ và MCP server cá nhân giúp tăng tốc vẽ sơ đồ kiến trúc (Excalidraw CLI/MCP), trực quan hóa cây thư mục/dependency graph (GitDiagram, Repo Visualizer, Repomix), và kiểm thử E2E/truy vấn nhanh (Playwright MCP, DuckDB/PostgreSQL MCP) trong quá trình phát triển KLTN.",
       "research_questions": [
         "Tổ hợp MCP server và CLI nào nhẹ, dễ tích hợp vào Antigravity/IDE để hỗ trợ vẽ sơ đồ báo cáo và debug nhanh?"
       ],
@@ -1583,8 +2162,171 @@
       "deliverables": [
         "docs/tasks/task-registry.md"
       ],
-      "notes": "Task tự vọc & nâng cao năng suất dev cá nhân (không ảnh hưởng luồng code chính).",
-      "updated_at": "2026-11-25"
+      "notes": "Deferred from TLCN to KLTN (Phase 2 / Cycle 09) per user decision (2026-11-30); personal productivity tooling.",
+      "updated_at": "2026-11-30"
+    },
+    {
+      "id": "TASK-OPS-05",
+      "title": "Nâng cấp Prefect 3 Flow (medallion_pipeline.py) sang Pipeline v2 & Đồng bộ FINAL-REPORT.MD",
+      "cycle": "Cycle 08",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Cloud & Infra",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Hiện tại src/acdp/flows/medallion_pipeline.py vẫn gọi các mô-đun v1 (2_instruction, 4_analytics_gold, 3_ingest_to_qdrant), gây lệch với mô tả kiến trúc Prefect 3 v2 tại Chương 2–3 của FINAL-REPORT.MD.",
+      "research_questions": [
+        "Cấu trúc DAG 4–5 task nào trong Prefect 3 kết nối sạch v2 (Discovery -> Bronze -> Silver Hybrid ODCS -> Gold Star -> Qdrant v2 -> Run Manifest) mà vẫn chạy được chế độ dry-run offline?"
+      ],
+      "acceptance_criteria": [
+        "Giữ nguyên file v1 tại src/acdp/flows/medallion_pipeline.py và triển khai gói điều phối v2 tại src/acdp/v2/flow/medallion_pipeline.py phát hành Run Manifest.",
+        "Bổ sung unit test cho flow v2 và đảm bảo pytest + ruff đạt 100%."
+      ],
+      "deliverables": [
+        "src/acdp/v2/flow/medallion_pipeline.py",
+        "tests/test_medallion_pipeline_v2.py",
+        "docs/deliverables/TASK-OPS-05-prefect-v2-orchestration-and-manifest.md",
+        "docs/deliverables/TASK-OPS-05-prefect-v2-orchestration-and-manifest-visual-dossier.html",
+        "FINAL-REPORT.MD",
+        "docs/tasks/tlcn-final-closure-plan.md"
+      ],
+      "notes": "Đã hoàn thành trong gói src/acdp/v2/flow/ (giữ nguyên v1 theo DIR-022); khắc phục lỗi P0 #7 trên FINAL-REPORT.MD.",
+      "updated_at": "2026-12-06"
+    },
+    {
+      "id": "TASK-CLD-08",
+      "title": "Triển khai & Nghiệm thu Production Web/API Full Cloud ($0/tháng) & Security Strict Gate",
+      "cycle": "Cycle 08",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Cloud & Infra",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Cần triển khai thật và kiểm chứng toàn bộ stack Production trên hạ tầng Cloud miễn phí (Vercel Hobby FE + HF Spaces/Koyeb FastAPI + Supabase PG18 + Qdrant Cloud + Cloudflare R2) trước khi chụp ảnh Chương 5 và chạy E2E Demo Day.",
+      "research_questions": [
+        "Cấu hình biến môi trường, CORS, Cookie SameSite/Secure và Pooler nào giúp Next.js trên Vercel giao tiếp ổn định với FastAPI trên HF Spaces/Koyeb mà không lỗi 401/CORS?"
+      ],
+      "acceptance_criteria": [
+        "Frontend Vercel và Backend API công khai hoạt động ổn định, /api/v1/health trả 200 OK kết nối đủ R2, Supabase PG18 và Qdrant Cloud.",
+        "Chạy uv run python -m acdp.v2.security_audit --strict-prod đạt 8/8 PASS (EXIT 0) với ENVIRONMENT=production và ADMIN_EMAILS hợp lệ.",
+        "Ghi nhận URL Production, runbook vận hành và kịch bản pre-warm vào deliverable."
+      ],
+      "deliverables": [
+        "docs/deliverables/TASK-CLD-08-production-cloud-deployment-verification.md",
+        "docs/tasks/tlcn-final-closure-plan.md"
+      ],
+      "notes": "Điều kiện tiên quyết cho TASK-DOC-05 (chụp ảnh Web Production) và TASK-TST-01 (E2E Demo Day).",
+      "updated_at": "2026-12-05"
+    },
+    {
+      "id": "TASK-DOC-03",
+      "title": "Rà soát & Sửa 7 lỗi sai lệch P0 trên Báo cáo chính FINAL-REPORT.MD",
+      "cycle": "Cycle 08",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Academic & Ops",
+      "task_type": "Academic",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Kết quả review FINAL-REPORT.MD phát hiện 7 lỗi mâu thuẫn nội bộ và sai lệch mã nguồn (Gold 6/2/1 vs 4/3/2, RTM 30 API/266 cột vs 40 API/293 cột, tên bảng OLTP sai ở Bảng 3.4, 3 đường dẫn sai ở Bảng 3.3, backups/postgres vs backups/oltp, mâu thuẫn DuckDB read_only, mô tả Prefect v1/v2).",
+      "research_questions": [
+        "Từng con số, tên bảng, đường dẫn và đoạn mã trong Chương 2–4 của FINAL-REPORT.MD đã khớp 100% với codebase và các tệp JSON audit mới nhất chưa?"
+      ],
+      "acceptance_criteria": [
+        "Sửa toàn bộ 7 lỗi P0 đã định vị trong FINAL-REPORT.MD.",
+        "Kiểm tra chéo lại 100% số liệu với qa02-rtm-audit-report.json, sec03-security-audit-report.json, models.py, keep-alive.yml và medallion_pipeline.py."
+      ],
+      "deliverables": [
+        "FINAL-REPORT.MD",
+        "docs/tasks/tlcn-final-closure-plan.md"
+      ],
+      "notes": "Phụ thuộc TASK-OPS-05 cho hạng mục Prefect v2; chặn đóng NT-021.",
+      "updated_at": "2026-12-05"
+    },
+    {
+      "id": "TASK-DOC-04",
+      "title": "Hoàn thiện Tiền ngôn FIT-HCMUTE (Mẫu 4–6), Trích dẫn Khoa học & Phụ lục cho FINAL-REPORT.MD",
+      "cycle": "Cycle 08",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Academic & Ops",
+      "task_type": "Academic",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "FINAL-REPORT.MD hiện thiếu phần tiền ngôn bắt buộc theo quy định FIT-HCMUTE (Bìa chính/phụ, Phiếu nhận xét GVHD/GVPB Mẫu 6, Lời cảm ơn, Đề cương Mẫu 4, Danh mục bảng/hình, Abstract tiếng Anh), mục Phụ lục còn trống, và Tài liệu tham khảo mới chỉ có 17 tài liệu công cụ chưa trích dẫn bài báo khoa học trong references.bib.",
+      "research_questions": [
+        "Làm thế nào tích hợp đầy đủ 14 phần chuẩn FIT-HCMUTE vào FINAL-REPORT.MD nhưng vẫn thuận tiện xuất sang Google Docs/PDF khi nộp?"
+      ],
+      "acceptance_criteria": [
+        "Bổ sung đầy đủ phần tiền ngôn Mẫu 4–6, Danh mục bảng biểu, Danh mục hình vẽ và Abstract vào FINAL-REPORT.MD.",
+        "Tích hợp các bài báo khoa học cốt lõi từ docs/academic/references.bib theo chuẩn IEEE và hoàn thiện nội dung Phụ lục.",
+        "Đạt PASS check_thesis_formatting.py và 0 vi phạm detect_ai_slop.py --strict trên FINAL-REPORT.MD."
+      ],
+      "deliverables": [
+        "FINAL-REPORT.MD",
+        "docs/academic/references.bib"
+      ],
+      "notes": "Có thể tái sử dụng khung tiền ngôn đã đạt chuẩn từ bản lưu trữ docs/academic/BaoCao_TieuLuan_ChuyenNganh_KTDL.md.",
+      "updated_at": "2026-12-05"
+    },
+    {
+      "id": "TASK-DOC-05",
+      "title": "Chụp & Nhúng 9 Ảnh Giao diện Web Production (Hình 5.1–5.9) vào Chương 5 FINAL-REPORT.MD",
+      "cycle": "Cycle 08",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Academic & Ops",
+      "task_type": "Academic",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Toàn bộ 9 hình minh họa ứng dụng ở Chương 5 FINAL-REPORT.MD (Bảng 5.1, Hình 5.1 đến Hình 5.9) hiện vẫn là khung giữ chỗ chưa có ảnh chụp màn hình thực tế, và thư mục report-diagrams/ còn sót ảnh cũ acdp-pipeline.png không còn dùng.",
+      "research_questions": [
+        "Bộ ảnh chụp màn hình độ phân giải cao nào thể hiện rõ đủ 4 kịch bản người dùng (P1–P4) và bản in A4 trang /teams/[teamId]?"
+      ],
+      "acceptance_criteria": [
+        "Chụp đủ 9 ảnh giao diện thực tế từ môi trường Production (TASK-CLD-08) lưu trong report-diagrams/ui/ và nhúng thay thế 9 placeholder ở Chương 5 FINAL-REPORT.MD.",
+        "Dọn tệp ảnh cũ không sử dụng report-diagrams/acdp-pipeline.png và xác nhận 100% ảnh liên kết hợp lệ."
+      ],
+      "deliverables": [
+        "FINAL-REPORT.MD",
+        "report-diagrams"
+      ],
+      "notes": "Phụ thuộc TASK-CLD-08 (Web Production live).",
+      "updated_at": "2026-12-05"
+    },
+    {
+      "id": "TASK-ACD-02",
+      "title": "Nghiên cứu & Chốt Công cụ Làm Slide Bảo vệ TLCN (HTML/CSS vs Marp/Reveal.js vs Canva/PPT MCP)",
+      "cycle": "Cycle 08",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Academic & Ops",
+      "task_type": "Research & Theory",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Cần đánh giá khách quan trước khi dựng bộ slide bảo vệ TLCN (TASK-ACD-01): nên dùng HTML/CSS self-contained, Marp/Reveal.js, hay kết nối MCP với Canva / PowerPoint / Google Slides để tối ưu đồng thời thẩm mỹ, tính ổn định ngoại tuyến tại hội trường, khả năng quản lý Git và xuất PDF/PPTX.",
+      "research_questions": [
+        "Trade-off giữa HTML/CSS (hoặc Marp/Reveal.js) và Canva MCP / PowerPoint MCP / Google Slides MCP về thẩm mỹ, chạy offline không lỗi font tiếng Việt và tốc độ chỉnh sửa trước giờ bảo vệ là gì?",
+        "Luồng làm việc lai nào (VD: soạn khung Markdown/HTML rồi xuất PDF/PPTX hoặc Canva) phù hợp nhất với yêu cầu nộp bài của FIT-HCMUTE?"
+      ],
+      "acceptance_criteria": [
+        "Hoàn thành bảng so sánh định tiêu chí (Offline safety, Git versioning, Vietnamese typography, Diagram reuse, Effort, Export PDF/PPTX) kèm thử nghiệm spike 2 slide mẫu.",
+        "Chốt 1 phương án chính thức và 1 phương án dự phòng làm đầu vào trực tiếp cho TASK-ACD-01."
+      ],
+      "deliverables": [
+        "docs/deliverables/TASK-ACD-02-defense-slide-tooling-evaluation.md",
+        "docs/tasks/tlcn-final-closure-plan.md"
+      ],
+      "notes": "Thực hiện trước TASK-ACD-01; áp dụng nguyên tắc Tabula Rasa (DIR-011) và kiểm chứng thực tế MCP/tool khả dụng.",
+      "updated_at": "2026-12-05"
     }
   ]
 }

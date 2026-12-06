@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TASK-DQ-05: Gold Integrity, Referential & Silver Reconciliation Dossier</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'base', themeVariables: { primaryColor: '#eff6ff', primaryBorderColor: '#1d4ed8', primaryTextColor: '#0f172a', lineColor: '#475569' } });
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+  <header class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-6 py-8">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Task ID: TASK-DQ-05 | Cycle 07 | TLCN Phase 1</span>
+          <h1 class="mt-3 text-2xl md:text-3xl font-bold tracking-tight">Kiểm chứng Lớp Vàng (Gold): Grain, Khóa thay thế, Toàn vẹn Tham chiếu & Đối soát Silver</h1>
+          <p class="mt-2 text-sm text-slate-300">Tác giả: Đỗ Kiến Hưng & Nguyễn Văn Quang Duy | Cố vấn: ThS. Trần Quang Khải | FIT-HCM-UTE</p>
+        </div>
+        <div class="text-right text-xs text-slate-300 space-y-1">
+          <div class="font-semibold text-emerald-300">Trạng thái: PASSED (Zero Drift / Zero Orphans)</div>
+          <div>Live R2 Audit: 2026-11-29T04:36:39Z (1,475.15 ms)</div>
+          <div>E2E Fixture & Scaling: 2026-11-29T04:36:57Z</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-6 py-8 space-y-10">
+    <!-- Tier 1: Executive Summary KPI Cards -->
+    <section aria-labelledby="tier1-title">
+      <h2 id="tier1-title" class="text-lg font-bold text-slate-800 uppercase tracking-wider mb-4">1. Tóm tắt Điều hành (Executive KPIs)</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="text-xs font-semibold text-slate-500 uppercase">Core SQL Checks</div>
+          <div class="mt-2 text-3xl font-bold text-emerald-600">50 / 50</div>
+          <div class="mt-1 text-xs text-slate-600">Grain (15), SK (10), RI (13), Recon (12)</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="text-xs font-semibold text-slate-500 uppercase">QA-02 Gold Business SQL</div>
+          <div class="mt-2 text-3xl font-bold text-blue-700">19 / 19</div>
+          <div class="mt-1 text-xs text-slate-600">+ 4 Legacy BI Views (100% PASS)</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="text-xs font-semibold text-slate-500 uppercase">Quỹ giải Live R2</div>
+          <div class="mt-2 text-2xl font-bold text-slate-900">6,997,591,840</div>
+          <div class="mt-1 text-xs text-slate-600">VND (0.00 VND Fact/KPI/Domain drift)</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="text-xs font-semibold text-slate-500 uppercase">Khóa ngoại mồ côi</div>
+          <div class="mt-2 text-3xl font-bold text-emerald-600">0</div>
+          <div class="mt-1 text-xs text-slate-600">Trên cả 13 cạnh Fact/Bridge & 15 Grain</div>
+        </div>
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="text-xs font-semibold text-slate-500 uppercase">Pytest & Mutation Suite</div>
+          <div class="mt-2 text-3xl font-bold text-indigo-700">8 / 8</div>
+          <div class="mt-1 text-xs text-slate-600">Bắt 100% lỗi đột biến (13.61s, 0 skipped)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tier 2: Interactive Architecture & Benchmark Charts -->
+    <section aria-labelledby="tier2-title" class="space-y-6">
+      <h2 id="tier2-title" class="text-lg font-bold text-slate-800 uppercase tracking-wider">2. Kiến trúc 13 Cạnh Tham chiếu & Benchmark Thực nghiệm</h2>
+
+      <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+        <h3 class="text-base font-bold text-slate-800 mb-3">Đồ thị kiểm chứng Toàn vẹn 5 Bộ (Kimball 4-Step + dbt-style + API Parity)</h3>
+        <div class="mermaid">
+flowchart LR
+    Silver["Silver R2 / Local (3 Parquets)"] -->|"X01..X11 Row & Prize Reconciliation"| Facts["3 Core Facts + 2 Bridges"]
+    Facts -->|"R01..R13 Referential Integrity (0 Orphans)"| Dims["4 Core Dims (incl. Unknown -1)"]
+    Facts -->|"G01..G15 Unique Declared Grain"| Marts["6 OBT Marts + 4 Legacy BI Views"]
+    Marts -->|"X12 API Parity"| API["FastAPI gold_queries.py"]
+    Marts -->|"Suite 5"| BQ["19 Gold Business Questions (TASK-QA-02)"]
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+          <h3 class="text-base font-bold text-slate-800 mb-2">Hiệu năng Build & Kiểm chứng theo Quy mô (10 -> 500 cuộc thi)</h3>
+          <p class="text-xs text-slate-500 mb-4">Đo từ <code>dq05-benchmark-results.json</code>: Validate ổn định dưới 640 ms ngay cả tại 500 cuộc thi (1,000 giải, 1,000 mốc).</p>
+          <div class="h-72"><canvas id="scalingChart"></canvas></div>
+        </div>
+        <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+          <h3 class="text-base font-bold text-slate-800 mb-2">Phân bổ Phép kiểm & Độ trễ R2 Live (ms)</h3>
+          <p class="text-xs text-slate-500 mb-4">Tổng cộng 542 dòng PK/FK Core và 19 câu hỏi Gold SQL trên R2 (<code>1,475.15 ms</code> tổng thể).</p>
+          <div class="h-72"><canvas id="suiteChart"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tier 3: Collapsible Technical Specs, Reconciliation Table & Verbatim Outputs -->
+    <section aria-labelledby="tier3-title" class="space-y-4">
+      <h2 id="tier3-title" class="text-lg font-bold text-slate-800 uppercase tracking-wider">3. Chi tiết Đối soát, Tiêm lỗi Đột biến & Kịch bản Demo</h2>
+
+      <details open class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+        <summary class="font-bold text-slate-800 cursor-pointer">A. Đối soát Quỹ giải thưởng & Số lượng bản ghi (Live R2 vs Fixture E2E)</summary>
+        <div class="mt-4 overflow-x-auto">
+          <table class="min-w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <th class="py-2 px-3">Nguồn dữ liệu</th>
+                <th class="py-2 px-3">Competitions (Silver/Fact)</th>
+                <th class="py-2 px-3">Prizes / Stages</th>
+                <th class="py-2 px-3">Quỹ Silver & Fact (VND)</th>
+                <th class="py-2 px-3">Sai lệch Domain Bridge</th>
+                <th class="py-2 px-3">Sai lệch Organizer Bridge</th>
+                <th class="py-2 px-3">Kết quả</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <tr>
+                <td class="py-2 px-3 font-medium">Cloudflare R2 Live (Read-Only)</td>
+                <td class="py-2 px-3">24 / 24</td>
+                <td class="py-2 px-3">90 / 89</td>
+                <td class="py-2 px-3">6,997,591,840</td>
+                <td class="py-2 px-3 text-emerald-700 font-semibold">0.00 VND</td>
+                <td class="py-2 px-3 text-blue-700 font-semibold">0.08 VND (&lt;= 1.0)</td>
+                <td class="py-2 px-3 font-bold text-emerald-700">50/50 + 19/19 PASS</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-3 font-medium">Fixture E2E sau ER (16 -> 12)</td>
+                <td class="py-2 px-3">12 / 12</td>
+                <td class="py-2 px-3">1 / 1</td>
+                <td class="py-2 px-3">180,000,000</td>
+                <td class="py-2 px-3 text-emerald-700 font-semibold">0.00 VND</td>
+                <td class="py-2 px-3 text-blue-700 font-semibold">0.01 VND (&lt;= 1.0)</td>
+                <td class="py-2 px-3 font-bold text-emerald-700">50/50 + 19/19 PASS</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+        <summary class="font-bold text-slate-800 cursor-pointer">B. Ma trận Kiểm thử Đột biến (`tests/test_gold_integrity_dq05.py`)</summary>
+        <div class="mt-4 overflow-x-auto">
+          <table class="min-w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <th class="py-2 px-3">Bài kiểm thử</th>
+                <th class="py-2 px-3">Đột biến tiêm vào Parquet</th>
+                <th class="py-2 px-3">Mã check bị bắt</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <tr><td class="py-2 px-3 font-mono text-xs">test_mutation_duplicate_grain_detected</td><td class="py-2 px-3">Nhân đôi dòng trong Dim / Fact Prize / Bridge Domain</td><td class="py-2 px-3 font-semibold text-emerald-700">G01, G06, G08</td></tr>
+              <tr><td class="py-2 px-3 font-mono text-xs">test_mutation_null_sk_and_bad_enum_and_missing_unknown_member</td><td class="py-2 px-3">NULL date_sk, mode='Remote', xóa Unknown -1</td><td class="py-2 px-3 font-semibold text-emerald-700">K01, K03, K04</td></tr>
+              <tr><td class="py-2 px-3 font-mono text-xs">test_mutation_kimball_a1_a2_a4_regressions</td><td class="py-2 px-3">Thêm team_size_max (A1), cột mảng (A2), file cũ gold_top_prizes (A4)</td><td class="py-2 px-3 font-semibold text-emerald-700">K06, K07, K08</td></tr>
+              <tr><td class="py-2 px-3 font-mono text-xs">test_mutation_orphan_foreign_keys_all_tables</td><td class="py-2 px-3">Chèn FK mồ côi vào cả 5 bảng Fact và Bridge</td><td class="py-2 px-3 font-semibold text-emerald-700">R01, R03, R06..R08, R10..R13</td></tr>
+              <tr><td class="py-2 px-3 font-mono text-xs">test_mutation_silver_gold_reconciliation_and_bridge_drift</td><td class="py-2 px-3">Xóa dòng, cộng 50k VND, weight=0.8, cộng 100k mart, cộng 10k tier</td><td class="py-2 px-3 font-semibold text-emerald-700">K09, X01, X04..X07, X10</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+        <summary class="font-bold text-slate-800 cursor-pointer">C. Lệnh Demo nhanh cho GVHD</summary>
+        <pre class="mt-4 bg-slate-900 text-slate-100 p-4 rounded-lg text-xs overflow-x-auto">uv run pytest tests/test_gold_integrity_dq05.py -v
+uv run python src/acdp/v2/gold_star_schema.py --verify-integrity
+uv run python -m acdp.v2.gold_validate --audit-e2e-fixture tests/fixtures/dq04/multi_source_and_season_batch.json
+uv run python -m acdp.v2.gold_validate --benchmark</pre>
+      </details>
+    </section>
+  </main>
+
+  <script>
+    new Chart(document.getElementById('scalingChart'), {
+      type: 'bar',
+      data: {
+        labels: ['10 contests', '24 contests', '100 contests', '500 contests'],
+        datasets: [
+          { label: 'Build Silver+Gold (ms)', data: [1305.16, 741.58, 2232.10, 7839.57], backgroundColor: '#1d4ed8', borderRadius: 6 },
+          { label: 'Validate 5 Suites (ms)', data: [631.42, 625.49, 638.01, 401.40], backgroundColor: '#10b981', borderRadius: 6 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, title: { display: true, text: 'ms' } } } }
+    });
+
+    new Chart(document.getElementById('suiteChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Suite 1: Grain (15)', 'Suite 2: SK & Kimball (10)', 'Suite 3: Referential Integrity (13)', 'Suite 4: Reconciliation & API (12)', 'Suite 5: QA-02 Business SQL (19)'],
+        datasets: [{
+          data: [15, 10, 13, 12, 19],
+          backgroundColor: ['#2563eb', '#7c3aed', '#059669', '#d97706', '#0f172a']
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+  </script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TASK-SEC-00: Pre-Deployment Security & OWASP 2025/2026 Blueprint</title>
+  <title>TASK-SEC-00 / TASK-SEC-03: Pre-Deployment Security Gate & OWASP 2025/2026 Dossier</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
@@ -16,75 +16,89 @@
     <header class="bg-gradient-to-r from-slate-900 via-rose-950 to-slate-900 text-white rounded-2xl p-6 shadow-lg">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-200 border border-rose-400/30">
-            TASK-SEC-00 · Pre-Deployment Security Blueprint · OWASP 2025/2026
+          <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+            TASK-SEC-03 · Pre-Deployment Security Gate CLI · 8/8 Gates PASS
           </span>
           <h1 class="text-2xl md:text-3xl font-bold mt-3">
-            Kiến trúc Bảo mật Trước Triển khai: OWASP Top 10, Rate Limit AI & Admin RBAC
+            Kiểm toán Bảo mật Trước Triển khai: OWASP Top 10, Rate Limit AI &amp; CLI Gate G1–G8
           </h1>
           <p class="text-slate-300 text-sm mt-1">
-            Bảo vệ API Key miễn phí, khóa /rag cho tài khoản đã đăng ký, ẩn /docs production và thiết lập 8 chốt Gate Checklist (G1–G8).
+            Phòng vệ 4 lớp kết hợp trình kiểm toán tự động <code>acdp.v2.security_audit</code> trước khi mở Public trên Vercel Hobby &amp; HF Spaces / Render.
           </p>
         </div>
         <div class="text-right text-xs text-slate-300 space-y-1">
-          <div><strong class="text-white">Tác giả:</strong> Đỗ Kiến Hưng & Nguyễn Văn Quang Duy</div>
+          <div><strong class="text-white">Tác giả:</strong> Đỗ Kiến Hưng &amp; Nguyễn Văn Quang Duy</div>
           <div><strong class="text-white">Đơn vị:</strong> FIT · HCM-UTE</div>
-          <div><strong class="text-white">Ngày lập:</strong> 2026-11-24</div>
+          <div><strong class="text-white">Cập nhật:</strong> 2026-11-29</div>
         </div>
       </div>
     </header>
 
+    <!-- TIER 1: EXECUTIVE SUMMARY KPI SCORECARDS -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
-        <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Quyền gọi AI RAG</div>
-        <div class="text-2xl font-bold text-rose-600 mt-1">Auth-Only</div>
-        <p class="text-xs text-slate-600 mt-1"><code>get_current_user</code> bắt buộc · Chặn <code>401</code> khách ẩn danh</p>
+        <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Security Gate Status</div>
+        <div class="text-2xl font-bold text-emerald-600 mt-1">8/8 PASS</div>
+        <p class="text-xs text-slate-600 mt-1">Quét <code>105</code> files · Tổng độ trễ <code>1309.86 ms</code></p>
       </div>
       <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
-        <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Quota AI / Sinh viên</div>
-        <div class="text-2xl font-bold text-blue-700 mt-1">5/m · 30/d</div>
-        <p class="text-xs text-slate-600 mt-1">Global Cap <code>10 RPM</code> · Trần output <code>600 tokens</code></p>
+        <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Automated Test Suite</div>
+        <div class="text-2xl font-bold text-blue-700 mt-1">10/10 PASS</div>
+        <p class="text-xs text-slate-600 mt-1"><code>test_security_audit_sec03.py</code> (10.29s) · <code>0</code> ruff errors</p>
       </div>
       <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
-        <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Swagger / OpenAPI</div>
-        <div class="text-2xl font-bold text-emerald-700 mt-1">404 Public</div>
-        <p class="text-xs text-slate-600 mt-1">Chỉ Admin xem qua <code>/api/v1/admin/docs</code> hoặc Bruno/Postman</p>
+        <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Quota AI &amp; Swagger</div>
+        <div class="text-2xl font-bold text-rose-600 mt-1">5/m · 404</div>
+        <p class="text-xs text-slate-600 mt-1">Auth-Only <code>/rag/chat</code> · Public <code>/docs</code> ẩn 404</p>
       </div>
       <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
-        <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Task Bảo mật Mới</div>
-        <div class="text-2xl font-bold text-indigo-600 mt-1">3 Tasks</div>
-        <p class="text-xs text-slate-600 mt-1"><code>TASK-SEC-01</code>, <code>TASK-SEC-02</code>, <code>TASK-SEC-03</code> (8 Gates)</p>
+        <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Free-Tier Guardrail</div>
+        <div class="text-2xl font-bold text-indigo-600 mt-1">$0 Hard-Cap</div>
+        <p class="text-xs text-slate-600 mt-1"><code>gemini-3.5-flash-lite</code> · OpenRouter <code>:free</code> · <code>600</code> tokens</p>
       </div>
     </section>
 
+    <!-- TIER 2: INTERACTIVE ARCHITECTURE & BENCHMARK CHARTS -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <div class="lg:col-span-7 bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
-        <h2 class="text-lg font-bold text-slate-900 mb-3">1. Kiến trúc Phòng vệ 4 Lớp (Defense-in-Depth)</h2>
+      <div class="lg:col-span-12 bg-white rounded-xl p-6 border border-slate-200 shadow-sm">
+        <h2 class="text-lg font-bold text-slate-900 mb-3">1. Kiến trúc Phòng vệ 4 Lớp &amp; Cổng Kiểm toán Tự động (G1–G8)</h2>
         <div class="mermaid">
 flowchart LR
-    U["Client / Bot"] --> V["Layer 1: Vercel Hobby<br/>No NEXT_PUBLIC Secrets<br/>Login Gate /copilot"]
-    V --> MW["Layer 2: FastAPI Middleware<br/>Hide /docs (404) · Headers<br/>3-Tier Rate Limiter"]
-    MW --> RBAC["Layer 3: Auth & RBAC<br/>Fail-Fast JWT (32+ bytes)<br/>get_current_user / require_admin"]
-    RBAC --> LLM["Layer 4: Bounded AI<br/>TTL Cache 300s · max_tokens=600<br/>Gemini -> Groq -> OpenRouter"]
+    CLI["TASK-SEC-03 CLI Gate<br/>acdp.v2.security_audit<br/>G1..G8 Preflight &amp; --strict-prod"] --> V["Layer 1: Vercel Hobby<br/>No NEXT_PUBLIC_ Secrets<br/>Login Gate /copilot &amp; /admin"]
+    V --> MW["Layer 2: FastAPI Middleware<br/>Hide /docs (404) · 7 OWASP Headers<br/>3-Tier Rate Limiter + 500 Masking"]
+    MW --> RBAC["Layer 3: Auth &amp; RBAC<br/>Fail-Fast JWT (32+ bytes)<br/>get_current_user / require_admin"]
+    RBAC --> LLM["Layer 4: Bounded Free AI ($0)<br/>TTL Cache 300s · max_tokens=600<br/>Gemini -&gt; Groq -&gt; OpenRouter :free"]
         </div>
       </div>
 
-      <div class="lg:col-span-5 bg-white rounded-xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+      <div class="lg:col-span-6 bg-white rounded-xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
         <div>
-          <h2 class="text-lg font-bold text-slate-900 mb-2">2. Ngưỡng Rate Limit Đề xuất (Requests/Phút)</h2>
-          <p class="text-xs text-slate-500 mb-4">Cân đối để bảo vệ trần <code>10–15 RPM</code> của Google Gemini Free</p>
-          <canvas id="rateLimitChart" height="210"></canvas>
+          <h2 class="text-lg font-bold text-slate-900 mb-2">2. Ngưỡng Rate Limit Đa tầng (Requests / Phút)</h2>
+          <p class="text-xs text-slate-500 mb-4">Cân đối bảo vệ trần <code>10–15 RPM</code> của Google Gemini Free &amp; chống brute-force</p>
+          <canvas id="rateLimitChart" height="200"></canvas>
         </div>
         <div class="mt-4 text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200">
-          <strong>Admin Kill-Switch:</strong> Trang <code>/admin</code> cho phép khóa ngay lập tức tài khoản spam (<code>is_active=false</code>) và xóa/nạp lại DuckDB R2 + RAG cache.
+          <strong>Admin Kill-Switch:</strong> Trang <code>/admin</code> khóa tức thì tài khoản spam (<code>is_active=false</code> + thu hồi mọi <code>UserSession</code>) và làm mới DuckDB R2 / RAG cache.
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 bg-white rounded-xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 mb-2">3. Thời gian Thực thi Thực đo Từng Chốt CLI (ms)</h2>
+          <p class="text-xs text-slate-500 mb-4">Đo trực tiếp từ <code>sec03-security-audit-report.json</code> (tổng <code>1309.86 ms</code> cho 8 chốt)</p>
+          <canvas id="gateLatencyChart" height="200"></canvas>
+        </div>
+        <div class="mt-4 text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200">
+          <strong>Zero-DB ASGI Probes:</strong> Các chốt <code>G2–G7</code> chạy probe trực tiếp qua <code>ASGITransport</code> trong dưới <code>160 ms</code> mà không cần PostgreSQL hay Qdrant chạy sẵn.
         </div>
       </div>
     </section>
 
+    <!-- TIER 3: DEEP TECHNICAL AUDIT MATRIX & CLI RUNBOOK -->
     <section class="bg-white rounded-xl border border-slate-200 shadow-sm divide-y divide-slate-200">
       <details open class="p-6">
         <summary class="font-bold text-slate-900 cursor-pointer">
-          3. Bảng Đối chiếu OWASP Top 10 (2025/2026) & 8 Chốt Gate Trước Deploy
+          4. Bảng Kết quả Kiểm toán 8 Chốt Gate Trước Triển khai (G1–G8)
         </summary>
         <div class="mt-4 overflow-x-auto">
           <table class="min-w-full text-sm text-left border-collapse">
@@ -92,45 +106,98 @@ flowchart LR
               <tr class="bg-slate-100 text-slate-700">
                 <th class="p-3 border border-slate-200">Gate</th>
                 <th class="p-3 border border-slate-200">Chuẩn OWASP</th>
-                <th class="p-3 border border-slate-200">Tiêu chí Đạt (Acceptance Gate)</th>
-                <th class="p-3 border border-slate-200">Task phụ trách</th>
+                <th class="p-3 border border-slate-200">Bằng chứng Kiểm chứng Tự động (<code>security_audit.py</code>)</th>
+                <th class="p-3 border border-slate-200">Độ trễ</th>
+                <th class="p-3 border border-slate-200">Trạng thái</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td class="p-3 border border-slate-200 font-semibold">G1–G2</td>
+                <td class="p-3 border border-slate-200 font-semibold">G1</td>
                 <td class="p-3 border border-slate-200">A02 / A04:2025</td>
-                <td class="p-3 border border-slate-200">Không lộ secret ở Frontend; Production bắt buộc <code>JWT_SECRET_KEY &gt;= 32 bytes</code> và cookie <code>Secure=True</code>.</td>
-                <td class="p-3 border border-slate-200"><code>TASK-SEC-01</code>, <code>TASK-SEC-03</code></td>
+                <td class="p-3 border border-slate-200">Quét <code>105</code> files: chỉ có <code>NEXT_PUBLIC_API_URL</code> &amp; <code>NEXT_PUBLIC_USE_REWRITE_PROXY</code>; <code>0</code> key hardcode; <code>0</code> file bí mật trong Git.</td>
+                <td class="p-3 border border-slate-200 font-mono">1174.50 ms</td>
+                <td class="p-3 border border-slate-200 text-emerald-700 font-semibold">PASS (4/4)</td>
               </tr>
               <tr>
-                <td class="p-3 border border-slate-200 font-semibold">G3–G4</td>
-                <td class="p-3 border border-slate-200">A01 / A06 / LLM10:2025</td>
-                <td class="p-3 border border-slate-200"><code>/rag/chat</code> chặn <code>401</code> nếu chưa login; vượt <code>5/min</code> hoặc <code>30/day</code> trả <code>429</code>.</td>
-                <td class="p-3 border border-slate-200"><code>TASK-SEC-01</code></td>
+                <td class="p-3 border border-slate-200 font-semibold">G2</td>
+                <td class="p-3 border border-slate-200">A04:2025</td>
+                <td class="p-3 border border-slate-200"><code>validate_production_security()</code> chặn default/short JWT; cookie gắn <code>HttpOnly; SameSite=Lax; Secure</code>; local JWT dài <code>64</code> ký tự.</td>
+                <td class="p-3 border border-slate-200 font-mono">14.73 ms</td>
+                <td class="p-3 border border-slate-200 text-emerald-700 font-semibold">PASS (3/3)</td>
               </tr>
               <tr>
-                <td class="p-3 border border-slate-200 font-semibold">G5–G6</td>
-                <td class="p-3 border border-slate-200">A01 / A02:2025</td>
-                <td class="p-3 border border-slate-200"><code>/docs</code>, <code>/redoc</code>, <code>/openapi.json</code> trả <code>404</code> trên Production; Admin quản trị qua <code>/admin</code>.</td>
-                <td class="p-3 border border-slate-200"><code>TASK-SEC-01</code>, <code>TASK-SEC-02</code></td>
+                <td class="p-3 border border-slate-200 font-semibold">G3</td>
+                <td class="p-3 border border-slate-200">A01:2025</td>
+                <td class="p-3 border border-slate-200"><code>/rag/chat</code> &amp; <code>/query</code> gắn <code>get_current_user</code>; ASGI probe ẩn danh/JWT giả trả <code>401</code>; UI <code>CopilotWorkspace.tsx</code> có cổng login.</td>
+                <td class="p-3 border border-slate-200 font-mono">80.47 ms</td>
+                <td class="p-3 border border-slate-200 text-emerald-700 font-semibold">PASS (3/3)</td>
               </tr>
               <tr>
-                <td class="p-3 border border-slate-200 font-semibold">G7–G8</td>
+                <td class="p-3 border border-slate-200 font-semibold">G4</td>
+                <td class="p-3 border border-slate-200">A06 / A07 / LLM10</td>
+                <td class="p-3 border border-slate-200">Đủ 5 bucket (<code>5/m</code>, <code>30/d</code>, <code>10 RPM</code>, <code>10 auth/m</code>, <code>60 pub/m</code>); <code>max_output_tokens=600</code>; ASGI middleware trả <code>429 + Retry-After</code>.</td>
+                <td class="p-3 border border-slate-200 font-mono">3.87 ms</td>
+                <td class="p-3 border border-slate-200 text-emerald-700 font-semibold">PASS (3/3)</td>
+              </tr>
+              <tr>
+                <td class="p-3 border border-slate-200 font-semibold">G5</td>
+                <td class="p-3 border border-slate-200">A02:2025</td>
+                <td class="p-3 border border-slate-200">Production probe <code>/docs</code>, <code>/docs/</code>, <code>/redoc</code>, <code>/openapi.json</code> đều trả <code>404</code>; <code>/api/v1/admin/docs</code> ẩn schema &amp; trả <code>401</code> khi ẩn danh.</td>
+                <td class="p-3 border border-slate-200 font-mono">16.62 ms</td>
+                <td class="p-3 border border-slate-200 text-emerald-700 font-semibold">PASS (2/2)</td>
+              </tr>
+              <tr>
+                <td class="p-3 border border-slate-200 font-semibold">G6</td>
+                <td class="p-3 border border-slate-200">A01:2025</td>
+                <td class="p-3 border border-slate-200"><code>6/6</code> route <code>/api/v1/admin/*</code> gắn <code>require_admin</code>; ASGI probe trả <code>401</code>; trang <code>/admin</code> khóa quyền UI.</td>
+                <td class="p-3 border border-slate-200 font-mono">12.14 ms</td>
+                <td class="p-3 border border-slate-200 text-emerald-700 font-semibold">PASS (4/4)</td>
+              </tr>
+              <tr>
+                <td class="p-3 border border-slate-200 font-semibold">G7</td>
                 <td class="p-3 border border-slate-200">A02 / A10:2025</td>
-                <td class="p-3 border border-slate-200">Security Headers đầy đủ, ẩn stack trace HTTP 500, và 100% API Key ở gói Free <code>$0</code> hard-cap.</td>
-                <td class="p-3 border border-slate-200"><code>TASK-SEC-01</code>, <code>TASK-SEC-03</code></td>
+                <td class="p-3 border border-slate-200">Không wildcard CORS; đủ 7 OWASP headers API + <code>next.config.ts</code>; HTTP <code>500</code> trả <code>INTERNAL_SERVER_ERROR</code> không lộ secret/traceback.</td>
+                <td class="p-3 border border-slate-200 font-mono">6.58 ms</td>
+                <td class="p-3 border border-slate-200 text-emerald-700 font-semibold">PASS (3/3)</td>
+              </tr>
+              <tr>
+                <td class="p-3 border border-slate-200 font-semibold">G8</td>
+                <td class="p-3 border border-slate-200">LLM10:2025 ($0)</td>
+                <td class="p-3 border border-slate-200"><code>gemini-3.5-flash-lite</code> + OpenRouter <code>:free</code> + <code>@cf/baai/bge-m3</code> + R2 TLS + Cache + <code>Dockerfile.api</code> (<code>appuser</code>, <code>256MB</code>, <code>--workers 1</code>).</td>
+                <td class="p-3 border border-slate-200 font-mono">0.42 ms</td>
+                <td class="p-3 border border-slate-200 text-emerald-700 font-semibold">PASS (3/3)</td>
               </tr>
             </tbody>
           </table>
+        </div>
+      </details>
+
+      <details class="p-6">
+        <summary class="font-bold text-slate-900 cursor-pointer">
+          5. Lệnh Vận hành CLI Kiểm toán &amp; Bộ Kiểm thử Trước Triển khai
+        </summary>
+        <div class="mt-4 space-y-3 text-xs">
+          <pre class="bg-slate-900 text-slate-100 p-4 rounded-lg overflow-x-auto"><code># 1. Preflight local / CI và xuất JSON
+uv run python -m acdp.v2.security_audit --out docs/experiments/data/sec03-security-audit-report.json
+
+# 2. Kiểm tra nghiêm ngặt cấu hình Production trước khi deploy lên Vercel &amp; HF Spaces
+uv run python -m acdp.v2.security_audit --strict-prod --env-file .env.production
+
+# 3. Kiểm chứng trực tiếp URL Backend Cloud sau khi deploy
+uv run python -m acdp.v2.security_audit --strict-prod --env-file .env.production --base-url https://&lt;your-api-domain&gt;
+
+# 4. Bộ kiểm thử tự động &amp; lint
+uv run pytest tests/test_security_audit_sec03.py -v
+uv run ruff check src/acdp/v2/security_audit.py tests/test_security_audit_sec03.py</code></pre>
         </div>
       </details>
     </section>
   </div>
 
   <script>
-    const ctx = document.getElementById("rateLimitChart").getContext("2d");
-    new Chart(ctx, {
+    const rlCtx = document.getElementById("rateLimitChart").getContext("2d");
+    new Chart(rlCtx, {
       type: "bar",
       data: {
         labels: ["AI /rag/chat (User)", "AI Global Cap", "Auth /login (IP)", "Public GET (IP)"],
@@ -145,6 +212,25 @@ flowchart LR
         responsive: true,
         plugins: { legend: { display: false } },
         scales: { y: { beginAtZero: true, title: { display: true, text: "Requests / Minute (RPM)" } } }
+      }
+    });
+
+    const latCtx = document.getElementById("gateLatencyChart").getContext("2d");
+    new Chart(latCtx, {
+      type: "bar",
+      data: {
+        labels: ["G1 Secret", "G2 JWT", "G3 RAG Auth", "G4 RateLimit", "G5 Docs 404", "G6 RBAC", "G7 Headers", "G8 $0 Cap"],
+        datasets: [{
+          label: "Elapsed Time (ms)",
+          data: [1174.50, 14.73, 80.47, 3.87, 16.62, 12.14, 6.58, 0.42],
+          backgroundColor: ["#6366f1", "#0ea5e9", "#f43f5e", "#f59e0b", "#14b8a6", "#8b5cf6", "#3b82f6", "#10b981"],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, title: { display: true, text: "Latency (ms)" } } }
       }
     });
   </script>

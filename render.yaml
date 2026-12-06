@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: acdp-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile.api
+    dockerContext: .
+    branch: main
+    autoDeployTrigger: checksPass
+    plan: free
+    healthCheckPath: /api/v1/health

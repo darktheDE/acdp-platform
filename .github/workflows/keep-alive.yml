@@ -1,0 +1,122 @@
+name: Cloud Keep-Alive, Data Quality & Weekly OLTP Backup
+
+on:
+  schedule:
+    # Daily at 02:15 UTC: prevents HF Spaces 48h sleep, Supabase 7d pause, and Qdrant Cloud 7d suspend / 28d delete
+    - cron: '15 2 * * *'
+    # Weekly Sunday 02:30 UTC: triggers OLTP pg_dump backup to Cloudflare R2 & Private Artifact
+    - cron: '30 2 * * 0'
+  workflow_dispatch:
+    inputs:
+      run_pg_dump:
+        description: "Run weekly PostgreSQL pg_dump backup to Cloudflare R2 & Private Artifact"
+        required: false
+        type: boolean
+        default: true
+      public_api_url:
+        description: "Optional Public FastAPI URL (HF Spaces / Koyeb) to wake"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keep-alive-ops
+  cancel-in-progress: false
+
+jobs:
+  keep-alive-and-dq-audit:
+    name: Keep-Alive Ping & Data Quality Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.ref == 'refs/heads/main'
+    env:
+      POSTGRES_MODE: auto
+      QDRANT_MODE: auto
+      SUPABASE_DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+      SUPABASE_DIRECT_URL: ${{ secrets.SUPABASE_DIRECT_URL }}
+      QDRANT_CLUSTER_ENDPOINT: ${{ secrets.QDRANT_CLUSTER_ENDPOINT }}
+      QDRANT_API_KEY: ${{ secrets.QDRANT_API_KEY }}
+      QDRANT_COLLECTION: ${{ secrets.QDRANT_COLLECTION || 'acdp_competitions_bge_m3' }}
+      BUCKET_NAME: ${{ secrets.BUCKET_NAME || 'acdp-lakehouse' }}
+      AWS_ENDPOINT_URL: ${{ secrets.AWS_ENDPOINT_URL }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_REGION: auto
+      PUBLIC_API_URL: ${{ inputs.public_api_url || secrets.PUBLIC_API_URL }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Install runtime dependencies
+        run: uv sync --frozen --no-dev
+
+      - name: Run Cloud Keep-Alive & Data Quality Audit
+        run: |
+          uv run python -m acdp.v2.cloud_ops \
+            --keep-alive \
+            --check-dq \
+            --summary-file "$GITHUB_STEP_SUMMARY"
+
+  weekly-oltp-pg-dump-backup:
+    name: Weekly Supabase OLTP pg_dump Backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: >-
+      github.ref == 'refs/heads/main' && (
+        github.event.schedule == '30 2 * * 0' ||
+        (github.event_name == 'workflow_dispatch' && inputs.run_pg_dump == true)
+      )
+    env:
+      POSTGRES_MODE: auto
+      SUPABASE_DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+      SUPABASE_DIRECT_URL: ${{ secrets.SUPABASE_DIRECT_URL }}
+      BUCKET_NAME: ${{ secrets.BUCKET_NAME || 'acdp-lakehouse' }}
+      AWS_ENDPOINT_URL: ${{ secrets.AWS_ENDPOINT_URL }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_REGION: auto
+      OLTP_BACKUP_R2_PREFIX: backups/oltp
+      OLTP_BACKUP_RETENTION_DAYS: "30"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install PostgreSQL 17 client (pg_dump)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl ca-certificates gnupg lsb-release
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /usr/share/keyrings/postgresql.gpg
+          echo "deb [signed-by=/usr/share/keyrings/postgresql.gpg] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-17
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Install runtime dependencies
+        run: uv sync --frozen --no-dev
+
+      - name: Run pg_dump Backup & Upload to Cloudflare R2
+        run: |
+          uv run python -m acdp.v2.cloud_ops \
+            --backup-oltp \
+            --output-dir ./backups \
+            --summary-file "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Private Backup Artifact (30-day retention)
+        uses: actions/upload-artifact@v7
+        with:
+          name: supabase-oltp-pg-dump-${{ github.run_id }}
+          path: backups/*
+          retention-days: 30
+          if-no-files-found: error

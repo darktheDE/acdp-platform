@@ -1,0 +1,146 @@
+name: Deploy Production (FE & BE - Main Only)
+
+on:
+  workflow_run:
+    workflows: ["CI Validation & Automated Data Quality Gate"]
+    types: [completed]
+    branches:
+      - main
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production-main
+  cancel-in-progress: false
+
+jobs:
+  deploy-backend:
+    name: "Deploy Backend API (Main Only)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main') ||
+      (github.event_name == 'workflow_dispatch' &&
+       github.ref == 'refs/heads/main')
+    steps:
+      - name: Detect configured Backend deployment targets
+        id: targets
+        env:
+          BACKEND_DEPLOY_HOOK_URL: ${{ secrets.BACKEND_DEPLOY_HOOK_URL }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_REPO: ${{ secrets.HF_SPACE_REPO }}
+        run: |
+          if [ -n "$BACKEND_DEPLOY_HOOK_URL" ]; then
+            echo "has_hook=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_hook=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -n "$HF_TOKEN" ] && [ -n "$HF_SPACE_REPO" ]; then
+            echo "has_hf=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_hf=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Trigger Backend Deploy Hook (Render / Koyeb)
+        if: steps.targets.outputs.has_hook == 'true'
+        env:
+          BACKEND_DEPLOY_HOOK_URL: ${{ secrets.BACKEND_DEPLOY_HOOK_URL }}
+        run: |
+          curl -fsS -X POST "$BACKEND_DEPLOY_HOOK_URL"
+          echo "Backend deploy hook triggered on main."
+
+      - name: Checkout main for Hugging Face Spaces sync
+        if: steps.targets.outputs.has_hf == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Set up uv for Hugging Face Spaces sync
+        if: steps.targets.outputs.has_hf == 'true'
+        uses: astral-sh/setup-uv@v7
+
+      - name: Sync FastAPI Dockerfile.api to Hugging Face Space (main only)
+        if: steps.targets.outputs.has_hf == 'true'
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_REPO: ${{ secrets.HF_SPACE_REPO }}
+        run: |
+          rm -rf /tmp/hf-space
+          mkdir -p /tmp/hf-space
+          cp Dockerfile.api /tmp/hf-space/Dockerfile
+          cp pyproject.toml uv.lock /tmp/hf-space/
+          cp -r src /tmp/hf-space/src
+          cat <<'EOF' > /tmp/hf-space/README.md
+          ---
+          title: ACDP FastAPI Serving Gateway
+          sdk: docker
+          app_port: 7860
+          ---
+          EOF
+          uvx --from huggingface_hub python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          api.upload_folder(
+              folder_path="/tmp/hf-space",
+              repo_id=os.environ["HF_SPACE_REPO"],
+              repo_type="space",
+              commit_message=f"Deploy main ({os.environ.get('GITHUB_SHA', 'manual')[:7]})",
+          )
+          PY
+
+      - name: Publish Backend Deploy Summary
+        if: always()
+        run: |
+          {
+            echo "### Backend Production Deploy (Main Only)"
+            echo ""
+            echo "- **Branch**: \`main\`"
+            echo "- **Deploy Hook (Render/Koyeb)**: \`${{ steps.targets.outputs.has_hook }}\`"
+            echo "- **Hugging Face Space Sync**: \`${{ steps.targets.outputs.has_hf }}\`"
+            if [ "${{ steps.targets.outputs.has_hook }}" != "true" ] && [ "${{ steps.targets.outputs.has_hf }}" != "true" ]; then
+              echo "- **Note**: No Backend CD secrets configured yet; Render Blueprint (\`render.yaml\`) or manual deploy handles BE until secrets are added."
+            fi
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-frontend:
+    name: "Deploy Frontend Web (Vercel Main Only)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main') ||
+      (github.event_name == 'workflow_dispatch' &&
+       github.ref == 'refs/heads/main')
+    steps:
+      - name: Trigger Vercel Production Deploy Hook (optional)
+        id: vercel
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            curl -fsS -X POST "$VERCEL_DEPLOY_HOOK_URL"
+            echo "triggered=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "triggered=false" >> "$GITHUB_OUTPUT"
+            echo "VERCEL_DEPLOY_HOOK_URL not set; Vercel Git Integration governed by apps/web/vercel.json handles main-only deploy."
+          fi
+
+      - name: Publish Frontend Deploy Summary
+        if: always()
+        run: |
+          {
+            echo "### Frontend Production Deploy (Main Only)"
+            echo ""
+            echo "- **Branch**: \`main\`"
+            echo "- **Vercel Git Guard**: \`apps/web/vercel.json\` (\`git.deploymentEnabled: {\"**\": false, \"main\": true}\` + \`ignoreCommand\`)"
+            echo "- **Vercel Deploy Hook Triggered**: \`${{ steps.vercel.outputs.triggered }}\`"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"

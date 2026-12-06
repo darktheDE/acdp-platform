@@ -5,13 +5,16 @@ This document maintains the immediate context, active tasks, and session state f
 ---
 
 ## Current Sprint: Cycle 06–08 (Medallion Theory Audit, Cloud-Native Unification & Team Builder)
+
+> **TLCN Final Closure Plan (Step-by-Step)**: See [`docs/tasks/tlcn-final-closure-plan.md`](./tlcn-final-closure-plan.md) for the complete 13-step roadmap covering **Production** (`TASK-OPS-05`, `NT-012`, `TASK-QA-07`, `TASK-QA-08`, `TASK-CLD-08`, `TASK-TST-01`), **Docs** (`TASK-DOC-03`, `TASK-DOC-01`, `TASK-DOC-04`, `TASK-DOC-05`, `NT-021` with [`FINAL-REPORT.MD`](../../FINAL-REPORT.MD) as the primary TLCN report), and **Slides** (`TASK-ACD-02`, `TASK-ACD-01`).
+
 - **Interactive Task Portal**: Open [`docs/tasks/index.html`](./index.html) in a browser to filter `TLCN` vs `KLTN` cycles, inspect deliverables, or edit tasks directly.
 - **Master Task Registry**: [`docs/tasks/task-registry.md`](./task-registry.md) (synced from [`tasks-data.json`](./tasks-data.json) per **DIR-018**).
 - **Backlog Highlights (from `.scratchpad/22112026.md`)**:
   - **Cycle 06 (TLCN)**: `TASK-ING-01` (Search Pattern & Free-Tier Crawl), `TASK-BRZ-01` (Bronze Raw vs `.md` Purity), `TASK-SLV-01` (Hybrid DE vs LLM), `TASK-SLV-02` (Silver Schema Fit), `TASK-GLD-01` (Kimball Star Schema Audit).
   - **Cycle 07 (TLCN -> KLTN)**: `TASK-CLD-01` (Qdrant Cloud Unification), `TASK-CLD-02` (Web Dashboard vs Metabase), `TASK-CLD-03` & `TASK-CLD-07` (`ADR-0002` + MotherDuck Lite), `TASK-CLD-04` (Supabase OLTP & DuckDB Direct-on-R2 Done).
-  - **Cycle 08 (TLCN)**: `TASK-SRV-01` (`/profile` Mini-CV), `TASK-SRV-02` (Non-AI OLTP Team Creation/Join), `TASK-SRV-03` (Team & Contest Summary Screen for Advisor), `TASK-SRV-04` (RAG Personal Fit).
-  - **Cycle 09–10 (KLTN)**: `TASK-ING-02` (GitHub Actions Crawl), `TASK-SRV-05` (Mail Notification), `TASK-OPS-01` (Branding & Fanpage), `TASK-OPS-02` (External No-Code Feedback/Ticket Form).
+  - **Cycle 08 (TLCN)**: `TASK-SRV-01` (`/profile` Mini-CV), `TASK-SRV-02` (Non-AI OLTP Team Creation/Join), `TASK-SRV-03` (Team & Contest Summary Screen for Advisor).
+  - **Cycle 09–10 (KLTN)**: `TASK-SRV-04` (RAG Personal Fit), `TASK-ING-02` (GitHub Actions Crawl), `TASK-SRV-05` (Mail Notification), `TASK-OPS-01` (Branding & Fanpage), `TASK-OPS-02` (External No-Code Feedback/Ticket Form).
 
 ---
 

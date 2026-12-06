@@ -101,3 +101,127 @@ def test_percentile_semantic_chunker_splits_on_topic_shift_without_deprecation()
     assert len(parts) >= 2
     assert all("[Nguồn: aichallenge.vn | URL: https://aichallenge.vn]" in p.page_content for p in parts)
     assert [p.metadata["chunk_index"] for p in parts] == list(range(len(parts)))
+
+
+def test_config_get_gemini_api_keys_dedup_and_placeholder_filter() -> None:
+    """Verify AppConfig.get_gemini_api_keys() collects, deduplicates, filters placeholders, and keeps 3-tier chain."""
+    from acdp.config import AppConfig
+
+    cfg = AppConfig(
+        _env_file=None,
+        gemini_api_key="key-1",
+        gemini_api_key_2="your_gemini_api_key_here",
+        gemini_api_key_3="key-2",
+        gemini_api_key_4="key-1",
+        gemini_api_keys="key-3, changeme, key-2",
+        google_api_key="ignored-when-primary-set",
+        groq_api_key="gsk-test",
+        openrouter_api_key="or-test",
+    )
+    assert cfg.get_gemini_api_keys() == ["key-1", "key-2", "key-3"]
+    chain = cfg.get_llm_fallback_chain()
+    assert [tier["provider"] for tier in chain] == ["gemini", "groq", "openrouter"]
+    assert chain[0]["api_key"] == "key-1"
+
+    fallback_cfg = AppConfig(
+        _env_file=None,
+        gemini_api_key="",
+        gemini_api_key_2="",
+        gemini_api_key_3="",
+        gemini_api_key_4="",
+        gemini_api_keys="",
+        google_api_key="key-google-only",
+    )
+    assert fallback_cfg.get_gemini_api_keys() == ["key-google-only"]
+
+
+def test_load_golden_dataset_per_category_stratified_12() -> None:
+    """Verify stratified sampling returns 3 queries per category (12 total) across all 4 categories."""
+    rows = load_golden_dataset(Path(DEFAULT_DATASET_PATH), per_category=3)
+    assert len(rows) == 12
+    counts: dict[str, int] = {}
+    for row in rows:
+        cat = row["category"]
+        counts[cat] = counts.get(cat, 0) + 1
+    assert counts == {"deadline": 3, "team_size": 3, "domain_mode": 3, "prize": 3}
+
+
+def test_rotating_ragas_llm_round_robin_and_429_failover() -> None:
+    """Verify RotatingRagasLLM distributes load round-robin and fails over on 429 RESOURCE_EXHAUSTED."""
+    import asyncio
+
+    from langchain_core.outputs import Generation, LLMResult
+    from langchain_core.prompt_values import StringPromptValue
+
+    from acdp.v2.rag_eval import RotatingRagasLLM
+
+    calls: list[str] = []
+
+    class _FakeBackend:
+        def __init__(self, name: str, fail_429: bool = False) -> None:
+            self.name = name
+            self.fail_429 = fail_429
+
+        def set_run_config(self, run_config) -> None:
+            self.run_config = run_config
+
+        def is_finished(self, response: LLMResult) -> bool:
+            return True
+
+        def generate_text(self, prompt, n=1, temperature=0.01, stop=None, callbacks=None) -> LLMResult:
+            calls.append(f"sync:{self.name}")
+            if self.fail_429:
+                raise RuntimeError("429 RESOURCE_EXHAUSTED")
+            return LLMResult(generations=[[Generation(text=f"ok:{self.name}")]])
+
+        async def agenerate_text(self, prompt, n=1, temperature=0.01, stop=None, callbacks=None) -> LLMResult:
+            calls.append(f"async:{self.name}")
+            if self.fail_429:
+                raise RuntimeError("429 RESOURCE_EXHAUSTED")
+            return LLMResult(generations=[[Generation(text=f"ok:{self.name}")]])
+
+    rot = RotatingRagasLLM(
+        backends=[("b1", _FakeBackend("b1", fail_429=True)), ("b2", _FakeBackend("b2", fail_429=False))],
+        cooldown_seconds=30.0,
+    )
+    prompt = StringPromptValue(text="Evaluate faithfulness")
+
+    sync_res = rot.generate_text(prompt)
+    assert sync_res.generations[0][0].text == "ok:b2"
+    assert calls[:2] == ["sync:b1", "sync:b2"]
+
+    async_res = asyncio.run(rot.agenerate_text(prompt))
+    assert async_res.generations[0][0].text == "ok:b2"
+    assert calls[-1] == "async:b2"
+
+
+def test_summarize_system_scores_url_recall_citation_and_p99() -> None:
+    """Verify deterministic url_recall, citation_rate, and latency_p99_ms aggregation."""
+    rows = [
+        {
+            "system": "C",
+            "faithfulness": 0.95,
+            "answer_relevancy": 0.90,
+            "context_precision": 0.88,
+            "context_recall": 0.85,
+            "latency_ms": 1000,
+            "answer": "Hạn là 16/11/2026 (Nguồn: https://challenge.zalo.ai).",
+            "expected_urls": ["https://challenge.zalo.ai"],
+            "retrieved_urls": ["https://challenge.zalo.ai/rules"],
+        },
+        {
+            "system": "C",
+            "faithfulness": 0.91,
+            "answer_relevancy": 0.86,
+            "context_precision": 0.84,
+            "context_recall": 0.81,
+            "latency_ms": 2000,
+            "answer": "Chưa tìm thấy nguồn xác thực.",
+            "expected_urls": ["https://qvic.vn", "https://codetour.org"],
+            "retrieved_urls": ["https://qvic.vn"],
+        },
+    ]
+    summary = summarize_system_scores(rows)
+    assert summary["C"]["url_recall"] == 0.75
+    assert summary["C"]["citation_rate"] == 0.5
+    assert summary["C"]["latency_p99_ms"] == 1990.0

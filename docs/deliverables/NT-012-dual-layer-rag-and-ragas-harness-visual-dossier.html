@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NT-012: Dual-Layer RAG (v2) &amp; Ragas Harness — Visual Dossier</title>
+  <title>NT-012: Dual-Layer RAG (v2) &amp; Ragas Baseline Scorecard — Visual Dossier</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -29,15 +29,15 @@
   <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center space-x-3">
-        <span class="px-2.5 py-1 text-xs font-semibold uppercase tracking-wider rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30">
-          Task ID: NT-012 · In Progress
+        <span class="px-2.5 py-1 text-xs font-semibold uppercase tracking-wider rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+          Task ID: NT-012 · Done
         </span>
-        <h1 class="text-lg font-bold text-white tracking-tight">Dual-Layer RAG (v2) &amp; Ragas Baseline Harness</h1>
+        <h1 class="text-lg font-bold text-white tracking-tight">Dual-Layer RAG (v2) &amp; Ragas Baseline Scorecard</h1>
       </div>
       <div class="flex items-center space-x-3 text-xs text-slate-400">
         <span>Tác giả: Đỗ Kiến Hưng &amp; Nguyễn Văn Quang Duy</span>
         <span class="text-slate-600">|</span>
-        <span>Khoa CNTT · HCM-UTE</span>
+        <span>Khoa CNTT · HCM-UTE · 2026-12-06</span>
       </div>
     </div>
   </header>
@@ -48,109 +48,126 @@
     <section class="space-y-4">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm">
-          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Qdrant Cloud Vector Index</div>
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Dual-Layer RAG (System C)</div>
           <div class="mt-2 flex items-baseline gap-2">
-            <span class="text-3xl font-extrabold text-emerald-400">778</span>
-            <span class="text-xs text-slate-400">points · 7 indexes</span>
+            <span class="text-3xl font-extrabold text-indigo-400">0.7124</span>
+            <span class="text-xs text-slate-400">Answer Relevance</span>
           </div>
-          <p class="mt-1 text-xs text-slate-500">bge-m3 (1024d) + Gold payload indexes</p>
+          <p class="mt-1 text-xs text-slate-400">Faithfulness <strong>0.6583</strong> · Prize Faithfulness <strong>0.9583</strong></p>
         </div>
 
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm">
-          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Golden Eval Dataset</div>
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Ground-Truth &amp; Trích dẫn</div>
           <div class="mt-2 flex items-baseline gap-2">
-            <span class="text-3xl font-extrabold text-indigo-400">20</span>
-            <span class="text-xs text-slate-400">câu hỏi · 4 nhóm</span>
+            <span class="text-3xl font-extrabold text-emerald-400">100%</span>
+            <span class="text-xs text-slate-400">Citation Rate (12/12)</span>
           </div>
-          <p class="mt-1 text-xs text-slate-500">Từ 24 cuộc thi Gold trên R2</p>
+          <p class="mt-1 text-xs text-slate-400">URL Recall <strong>70.8%</strong> (vs 50.0% ở BM25)</p>
         </div>
 
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm">
-          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Kiểm Thử &amp; Lint</div>
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Độ Trễ Truy Vấn (System C)</div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-sky-400">1724 ms</span>
+            <span class="text-xs text-slate-400">P50 · P95 2265 ms</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-400">Đạt SLA &le; 2500 ms · Qdrant 778 points (7 indexes)</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm">
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Kiểm Thử &amp; Dữ Liệu</div>
           <div class="mt-2 flex items-baseline gap-2">
             <span class="text-3xl font-extrabold text-teal-400">10/10</span>
-            <span class="text-xs text-slate-400">pytest + ruff clean</span>
+            <span class="text-xs text-slate-400">pytest · ruff clean</span>
           </div>
-          <p class="mt-1 text-xs text-slate-500">Zero regression trên Serving API</p>
-        </div>
-
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm">
-          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Live Ragas Scorecard</div>
-          <div class="mt-2 flex items-baseline gap-2">
-            <span class="text-3xl font-extrabold text-amber-400">Pending</span>
-            <span class="text-xs text-slate-400">Quota Reset</span>
-          </div>
-          <p class="mt-1 text-xs text-slate-500">Gemini 500 RPD · Groq/OR 429</p>
+          <p class="mt-1 text-xs text-slate-400">36/36 bản ghi Ragas hoàn chỉnh (0 null)</p>
         </div>
       </div>
 
       <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4 text-sm text-slate-300">
-        <strong class="text-white">Tóm tắt thực thi:</strong> Đã hoàn thiện nâng cấp <strong>Gold OBT Pre-Filtering</strong> (rule-based, 0 token LLM) trong <code>rag_service.py</code>, tạo đủ 7 payload index trên Qdrant Cloud, sửa lỗi model fallback 404 trên Groq/OpenRouter, và xây dựng bộ đo Ragas 3 kiến trúc (<code>rag_eval.py</code>). Phiên chạy live 20 câu tạm dừng do chạm hạn mức Free Tier và sẽ chạy lại ngay khi quota reset.
+        <strong class="text-white">Kết luận thực nghiệm (EXP-0001):</strong> Trên tập phân tầng 12 câu hỏi (36 lượt chạy trực tiếp qua 5 key Gemini xoay vòng + Groq), hai kiến trúc dense vector (<strong>A</strong> &amp; <strong>C</strong>) đạt <strong>Answer Relevance gấp đôi BM25</strong> (<code>0.7124</code> vs <code>0.3588</code>), <strong>Citation Rate 100%</strong> và độ trễ <strong>P95 &lt; 2.5s</strong>. Điểm <code>Context Precision</code> (<code>0.3125</code>) và <code>Context Recall</code> (<code>0.2500</code>) chỉ rõ 3 điểm cần nâng cấp ở <code>TASK-QA-07</code>: bơm trực tiếp số liệu quy đổi Gold (VND/hạn nộp) vào ngữ cảnh, tách <code>competition_key</code> trong bộ lọc và định tuyến truy vấn liệt kê sang DuckDB Gold SQL.
       </div>
     </section>
 
     <!-- Navigation Tabs -->
     <div class="border-b border-slate-800 flex flex-wrap gap-6 text-sm font-medium">
-      <button onclick="switchTab('tab-architecture')" id="btn-architecture" class="tab-btn pb-3 text-indigo-400 border-b-2 border-indigo-500 transition">
-        Kiến Trúc Dual-Layer &amp; Ablation
+      <button onclick="switchTab('tab-benchmarks')" id="btn-benchmarks" class="tab-btn pb-3 text-indigo-400 border-b-2 border-indigo-500 transition">
+        Bảng Điểm Ragas &amp; Độ Trễ Thực Đo
       </button>
-      <button onclick="switchTab('tab-benchmarks')" id="btn-benchmarks" class="tab-btn pb-3 text-slate-400 hover:text-slate-200 transition">
-        Mục Tiêu Ragas &amp; Tập Dữ Liệu
+      <button onclick="switchTab('tab-architecture')" id="btn-architecture" class="tab-btn pb-3 text-slate-400 hover:text-slate-200 transition">
+        Kiến Trúc Dual-Layer &amp; Xoay Vòng Key
       </button>
       <button onclick="switchTab('tab-specs')" id="btn-specs" class="tab-btn pb-3 text-slate-400 hover:text-slate-200 transition">
-        Chi Tiết Kỹ Thuật &amp; Lệnh Chạy Lại
+        Chẩn Đoán Lỗ Hổng &amp; Lệnh Kiểm Chứng
       </button>
     </div>
 
-    <!-- TIER 2A: Architecture -->
-    <div id="tab-architecture" class="tab-content space-y-6">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
-        <h3 class="text-base font-semibold text-white mb-4">Luồng Truy Vấn Dual-Layer RAG (v2) &amp; Ragas Evaluation Harness</h3>
-        <div class="mermaid text-center">
-flowchart LR
-    Q[User / Golden Query] --> Infer[infer_gold_filters<br/>Regex · 0 LLM Tokens]
-    Infer --> C[System C: Dual-Layer<br/>Qdrant bge-m3 + Gold Filter]
-    Q --> A[System A: Naive Dense<br/>Qdrant bge-m3]
-    Q --> B[System B: BM25<br/>rank_bm25 on Chunks]
-    C -->|0 hits fallback| A
-    A &amp; B &amp; C --> LLM[LLM Fallback Chain<br/>Gemini 3.5 -&gt; Groq Qwen3.8 -&gt; Gemma4]
-    LLM --> CK[(Checkpoint JSON)]
-    CK --> Judge[Ragas Judge<br/>Faithfulness · Relevance · Precision · Recall]
+    <!-- TIER 2A: Benchmarks -->
+    <div id="tab-benchmarks" class="tab-content space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+          <h3 class="text-base font-semibold text-white mb-4">Đối Sánh 4 Chỉ Số Ragas (N=12 Phân Tầng, 36 Bản Ghi)</h3>
+          <div class="h-72">
+            <canvas id="ablationChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+          <h3 class="text-base font-semibold text-white mb-4">Độ Trễ Đầu Cuối (P50 / P95 / P99 ms) vs Ngưỡng SLA 2500 ms</h3>
+          <div class="h-72">
+            <canvas id="latencyChart"></canvas>
+          </div>
         </div>
       </div>
 
       <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-800">
-          <h3 class="text-base font-semibold text-white">So Sánh 3 Kiến Trúc Trong Thí Nghiệm (EXP-0001)</h3>
+          <h3 class="text-base font-semibold text-white">Bảng Tổng Hợp Thực Đo 3 Kiến Trúc (EXP-0001)</h3>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left text-slate-300">
             <thead class="text-xs uppercase bg-slate-800/60 text-slate-400">
               <tr>
-                <th class="px-6 py-3">Hệ thống</th>
-                <th class="px-6 py-3">Cơ chế Truy hồi</th>
-                <th class="px-6 py-3">Pre-Filtering</th>
-                <th class="px-6 py-3">Trạng thái</th>
+                <th class="px-4 py-3">Hệ thống</th>
+                <th class="px-4 py-3">Faithfulness</th>
+                <th class="px-4 py-3">Answer Rel.</th>
+                <th class="px-4 py-3">Ctx Precision</th>
+                <th class="px-4 py-3">Ctx Recall</th>
+                <th class="px-4 py-3">URL Recall</th>
+                <th class="px-4 py-3">Citation</th>
+                <th class="px-4 py-3">P50 / P95 (ms)</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-800">
               <tr>
-                <td class="px-6 py-3 font-semibold text-white">Baseline A (Naive Dense)</td>
-                <td class="px-6 py-3">Qdrant Dense Cosine (<code>@cf/baai/bge-m3</code>)</td>
-                <td class="px-6 py-3 text-slate-400">Không lọc Gold</td>
-                <td class="px-6 py-3 text-amber-400">Chờ chạy lại</td>
+                <td class="px-4 py-3 font-semibold text-white">Baseline A (Naive Dense)</td>
+                <td class="px-4 py-3 text-emerald-300 font-semibold">0.6964</td>
+                <td class="px-4 py-3">0.7076</td>
+                <td class="px-4 py-3 text-emerald-300 font-semibold">0.3750</td>
+                <td class="px-4 py-3">0.2500</td>
+                <td class="px-4 py-3">0.7083</td>
+                <td class="px-4 py-3">100%</td>
+                <td class="px-4 py-3">1752.5 / 2099.3</td>
               </tr>
               <tr>
-                <td class="px-6 py-3 font-semibold text-white">Baseline B (Lexical BM25)</td>
-                <td class="px-6 py-3"><code>BM25Okapi</code> trên cùng tập chunk Qdrant</td>
-                <td class="px-6 py-3 text-slate-400">Không lọc Gold</td>
-                <td class="px-6 py-3 text-amber-400">Chờ chạy lại</td>
+                <td class="px-4 py-3 font-semibold text-slate-300">Baseline B (Lexical BM25)</td>
+                <td class="px-4 py-3">0.6450</td>
+                <td class="px-4 py-3 text-rose-400">0.3588</td>
+                <td class="px-4 py-3 text-rose-400">0.2083</td>
+                <td class="px-4 py-3 text-rose-400">0.1667</td>
+                <td class="px-4 py-3 text-amber-300">0.5000</td>
+                <td class="px-4 py-3 text-amber-300">66.7%</td>
+                <td class="px-4 py-3">999.5 / 1721.1</td>
               </tr>
-              <tr>
-                <td class="px-6 py-3 font-semibold text-emerald-400">Proposed C (Dual-Layer)</td>
-                <td class="px-6 py-3">Qdrant Dense + Gold OBT Metadata</td>
-                <td class="px-6 py-3 text-emerald-300"><code>is_free</code>, <code>mode_canonical</code>, <code>registration_status</code>, <code>domain_slugs</code></td>
-                <td class="px-6 py-3 text-amber-400">Chờ chạy lại</td>
+              <tr class="bg-indigo-950/20">
+                <td class="px-4 py-3 font-semibold text-indigo-300">Proposed C (Dual-Layer + Gold)</td>
+                <td class="px-4 py-3">0.6583</td>
+                <td class="px-4 py-3 text-emerald-300 font-semibold">0.7124</td>
+                <td class="px-4 py-3">0.3125</td>
+                <td class="px-4 py-3">0.2500</td>
+                <td class="px-4 py-3 text-emerald-300 font-semibold">0.7083</td>
+                <td class="px-4 py-3 text-emerald-300 font-semibold">100%</td>
+                <td class="px-4 py-3">1724.0 / 2265.1</td>
               </tr>
             </tbody>
           </table>
@@ -158,50 +175,51 @@ flowchart LR
       </div>
     </div>
 
-    <!-- TIER 2B: Benchmarks & Dataset -->
-    <div id="tab-benchmarks" class="tab-content hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
-          <h3 class="text-base font-semibold text-white mb-4">Ngưỡng Mục Tiêu Ragas (EXP-0001 Target Scorecard)</h3>
-          <div class="h-64">
-            <canvas id="targetChart"></canvas>
-          </div>
-        </div>
-
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
-          <h3 class="text-base font-semibold text-white mb-4">Phân Bố 20 Câu Hỏi Chuẩn (0001-golden-queries.jsonl)</h3>
-          <div class="h-64">
-            <canvas id="datasetChart"></canvas>
-          </div>
+    <!-- TIER 2B: Architecture -->
+    <div id="tab-architecture" class="tab-content hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+        <h3 class="text-base font-semibold text-white mb-4">Luồng Dual-Layer RAG (v2), Xoay Vòng Multi-Key Gemini &amp; Ragas Checkpoint</h3>
+        <div class="mermaid text-center">
+flowchart LR
+    Q["Golden Query (N=12)"] --> Infer["infer_gold_filters (0 LLM tokens)"]
+    Infer --> C["System C: Dual-Layer (bge-m3 + Gold Filter)"]
+    Q --> A["System A: Naive Dense (bge-m3)"]
+    Q --> B["System B: BM25Okapi"]
+    C -->|"0 hits fallback"| A
+    A &amp; B &amp; C --> Pool["Gemini Pool (5 Keys Round-Robin + 35s Cooldown)"]
+    Pool -->|"429 fallback"| Groq["Groq qwen3.8-27b / OpenRouter gemma-4"]
+    Groq --> CK["0001-generations-checkpoint.json"]
+    CK --> Judge["RotatingRagasLLM (Batch 6 -> 0001-ragas-checkpoint.json)"]
         </div>
       </div>
     </div>
 
-    <!-- TIER 3: Deep Technical Details -->
+    <!-- TIER 3: Diagnostics & Commands -->
     <div id="tab-specs" class="tab-content hidden space-y-4">
       <details open class="bg-slate-900 border border-slate-800 rounded-xl p-5">
-        <summary class="cursor-pointer font-semibold text-white">1. Các Lỗi Thực Tế Đã Phát Hiện &amp; Khắc Phục</summary>
+        <summary class="cursor-pointer font-semibold text-white">1. Chẩn Đoán Kỹ Thuật Cho Bước Tiếp Theo (TASK-QA-07 &amp; Phase 2)</summary>
         <ul class="mt-3 space-y-2 text-sm text-slate-300 list-disc list-inside">
-          <li><strong>Qdrant Cloud 400 Index Missing</strong>: Đã tạo đủ 7 payload index trên collection <code>acdp_competitions_bge_m3</code> để hỗ trợ pre-filter.</li>
-          <li><strong>Fallback Model 404</strong>: <code>llama-3.3-70b-versatile</code> (Groq) và <code>meta-llama/llama-3.3-70b-instruct:free</code> (OpenRouter) đã bị ngừng. Đã chuyển sang <code>qwen/qwen3.8-27b</code> và <code>google/gemma-4-31b-it:free</code> trong <code>src/acdp/config.py</code>.</li>
-          <li><strong>Ragas <code>AnswerRelevancy</code> 400</strong>: <code>gemini-3.5-flash-lite</code> không hỗ trợ <code>n &gt; 1</code> candidates; đã đặt <code>strictness=1</code> và bổ sung <code>--judge groq</code>.</li>
+          <li><strong>Chênh lệch đơn vị giải thưởng (<code>prize</code>)</strong>: System C đạt Faithfulness <code>0.9583</code> nhưng Context Recall <code>0.0000</code> vì Ground-Truth ghi VNĐ quy đổi từ Gold OBT còn chunk Silver ghi USD gốc (<code>$100,000</code>, <code>$12,000</code>).</li>
+          <li><strong>Truy vấn liệt kê đa cuộc thi (<code>domain_mode</code>)</strong>: Truy hồi semantic <code>top_k=4</code> không thể liệt kê hết 24 cuộc thi; cần định tuyến câu hỏi dạng danh sách sang DuckDB Gold SQL.</li>
+          <li><strong>Bổ sung nhận diện <code>competition_key</code></strong>: Câu <code>Q03</code> (RMIT Hack-A-Venture) cần bộ lọc tên cuộc thi cụ thể để tránh trùng với RMIT Hackathon.</li>
+          <li><strong>Tuân thủ chống bịa đặt DIR-004</strong>: Khi ngữ cảnh thiếu chi tiết cụ thể (<code>Q01</code>, <code>Q08</code>), mô hình từ chối trả lời thay vì suy diễn; <code>TASK-QA-07</code> sẽ tách riêng cổng đo Negative Abstention.</li>
         </ul>
       </details>
 
       <details class="bg-slate-900 border border-slate-800 rounded-xl p-5">
-        <summary class="cursor-pointer font-semibold text-white">2. Lệnh Chạy Lại Đánh Giá Khi Quota Reset</summary>
-        <pre class="mt-3 bg-slate-950 border border-slate-800 rounded-lg p-4 text-xs text-emerald-300 overflow-x-auto">uv run python -u -m acdp.v2.rag_eval --systems A B C --sleep 4.2 --judge groq
-# Hoặc chấm lại từ checkpoint đã sinh câu trả lời:
-uv run python -u -m acdp.v2.rag_eval --from-checkpoint --judge groq</pre>
+        <summary class="cursor-pointer font-semibold text-white">2. Lệnh Chạy Thực Nghiệm &amp; Kiểm Định Tự Động</summary>
+        <pre class="mt-3 bg-slate-950 border border-slate-800 rounded-lg p-4 text-xs text-emerald-300 overflow-x-auto">uv run pytest tests/test_rag_eval.py -q
+uv run python -u -m acdp.v2.rag_eval --systems A B C --per-category 3 --top-k 4 --sleep 1.5 --warmup 2 --judge auto --judge-batch-size 6 --resume
+uv run python .agents/skills/experiment-evaluator/scripts/compute_ragas_scorecard.py --input docs/experiments/data/0001-system-c-scorecard.json</pre>
       </details>
 
       <details class="bg-slate-900 border border-slate-800 rounded-xl p-5">
-        <summary class="cursor-pointer font-semibold text-white">3. Danh Sách Tệp Liên Quan</summary>
+        <summary class="cursor-pointer font-semibold text-white">3. Danh Sách Tệp Nguồn &amp; Báo Cáo</summary>
         <ul class="mt-3 space-y-1 text-sm text-indigo-300">
           <li><a href="file:///D:/Code/final-thesis/acdp-platform/src/acdp/api/services/rag_service.py" class="hover:underline">src/acdp/api/services/rag_service.py</a></li>
           <li><a href="file:///D:/Code/final-thesis/acdp-platform/src/acdp/v2/rag_eval.py" class="hover:underline">src/acdp/v2/rag_eval.py</a></li>
           <li><a href="file:///D:/Code/final-thesis/acdp-platform/src/acdp/config.py" class="hover:underline">src/acdp/config.py</a></li>
-          <li><a href="file:///D:/Code/final-thesis/acdp-platform/docs/experiments/data/0001-golden-queries.jsonl" class="hover:underline">docs/experiments/data/0001-golden-queries.jsonl</a></li>
+          <li><a href="file:///D:/Code/final-thesis/acdp-platform/docs/experiments/data/0001-results.json" class="hover:underline">docs/experiments/data/0001-results.json</a></li>
           <li><a href="file:///D:/Code/final-thesis/acdp-platform/docs/experiments/0001-rag-baseline-evaluation.md" class="hover:underline">docs/experiments/0001-rag-baseline-evaluation.md</a></li>
         </ul>
       </details>
@@ -224,40 +242,83 @@ uv run python -u -m acdp.v2.rag_eval --from-checkpoint --judge groq</pre>
       activeBtn.classList.remove('text-slate-400');
     }
 
-    new Chart(document.getElementById('targetChart'), {
+    new Chart(document.getElementById('ablationChart'), {
       type: 'bar',
       data: {
         labels: ['Faithfulness', 'Answer Relevance', 'Context Precision', 'Context Recall'],
-        datasets: [{
-          label: 'Ngưỡng Mục Tiêu (EXP-0001)',
-          data: [0.90, 0.85, 0.85, 0.80],
-          backgroundColor: ['rgba(16, 185, 129, 0.7)', 'rgba(99, 102, 241, 0.7)', 'rgba(56, 189, 248, 0.7)', 'rgba(245, 158, 11, 0.7)'],
-          borderRadius: 6
-        }]
+        datasets: [
+          {
+            label: 'Baseline A (Naive Dense)',
+            data: [0.6964, 0.7076, 0.3750, 0.2500],
+            backgroundColor: 'rgba(56, 189, 248, 0.75)',
+            borderRadius: 4
+          },
+          {
+            label: 'Baseline B (BM25)',
+            data: [0.6450, 0.3588, 0.2083, 0.1667],
+            backgroundColor: 'rgba(148, 163, 184, 0.6)',
+            borderRadius: 4
+          },
+          {
+            label: 'Proposed C (Dual-Layer + Gold)',
+            data: [0.6583, 0.7124, 0.3125, 0.2500],
+            backgroundColor: 'rgba(99, 102, 241, 0.85)',
+            borderRadius: 4
+          },
+          {
+            label: 'Mục tiêu EXP-0001',
+            data: [0.90, 0.85, 0.85, 0.80],
+            backgroundColor: 'rgba(16, 185, 129, 0.35)',
+            borderColor: 'rgba(16, 185, 129, 0.9)',
+            borderWidth: 1,
+            borderRadius: 4
+          }
+        ]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        scales: { y: { min: 0, max: 1, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } }, x: { ticks: { color: '#cbd5e1' }, grid: { display: false } } },
+        scales: {
+          y: { min: 0, max: 1, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+          x: { ticks: { color: '#cbd5e1' }, grid: { display: false } }
+        },
         plugins: { legend: { labels: { color: '#cbd5e1' } } }
       }
     });
 
-    new Chart(document.getElementById('datasetChart'), {
-      type: 'doughnut',
+    new Chart(document.getElementById('latencyChart'), {
+      type: 'bar',
       data: {
-        labels: ['Deadline (5)', 'Team Size (5)', 'Domain & Mode (5)', 'Prize & Scholarship (5)'],
-        datasets: [{
-          data: [5, 5, 5, 5],
-          backgroundColor: ['#6366f1', '#10b981', '#0ea5e9', '#f59e0b'],
-          borderColor: '#0f172a',
-          borderWidth: 2
-        }]
+        labels: ['Baseline A (Dense)', 'Baseline B (BM25)', 'Proposed C (Dual-Layer)'],
+        datasets: [
+          {
+            label: 'P50 (ms)',
+            data: [1752.5, 999.5, 1724.0],
+            backgroundColor: 'rgba(16, 185, 129, 0.75)',
+            borderRadius: 4
+          },
+          {
+            label: 'P95 (ms)',
+            data: [2099.3, 1721.1, 2265.1],
+            backgroundColor: 'rgba(99, 102, 241, 0.8)',
+            borderRadius: 4
+          },
+          {
+            label: 'P99 (ms)',
+            data: [2167.1, 1891.4, 2277.8],
+            backgroundColor: 'rgba(245, 158, 11, 0.75)',
+            borderRadius: 4
+          }
+        ]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1' } } }
+        scales: {
+          y: { min: 0, max: 2600, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+          x: { ticks: { color: '#cbd5e1' }, grid: { display: false } }
+        },
+        plugins: { legend: { labels: { color: '#cbd5e1' } } }
       }
     });
   </script>

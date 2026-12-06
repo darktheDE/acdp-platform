@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TASK-QA-02: Ma trận Truy vết Yêu cầu Người dùng (RTM)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    .mermaid svg { max-width: 100%; height: auto; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center space-x-3">
+        <span class="px-2.5 py-1 text-xs font-semibold uppercase tracking-wider rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+          Task ID: TASK-QA-02
+        </span>
+        <h1 class="text-lg font-bold text-white tracking-tight">Ma trận Truy vết Yêu cầu Người dùng (RTM) &amp; Kiểm toán Trường Mồ côi</h1>
+      </div>
+      <div class="flex items-center space-x-3 text-xs text-slate-400">
+        <span>Đỗ Kiến Hưng &amp; Nguyễn Văn Quang Duy</span>
+        <span class="text-slate-600">|</span>
+        <span>Khoa CNTT — HCM-UTE</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <!-- TIER 1: Executive Summary & KPI Cards -->
+    <section class="space-y-4">
+      <p class="text-sm text-slate-300 leading-relaxed bg-slate-900/60 border border-slate-800 rounded-xl p-4">
+        Kiểm toán tự động hai chiều qua <code class="text-indigo-300">src/acdp/v2/rtm_audit.py</code> xác nhận <strong class="text-white">100% câu hỏi nghiệp vụ (24/24)</strong> từ <code class="text-indigo-300">TASK-QA-03</code> đã nối thông suốt tới <strong class="text-white">266 cột thực tế</strong> trên Silver, Gold và OLTP với <strong class="text-emerald-400">0 trường mồ côi thiếu giải trình</strong>, bao phủ <strong class="text-white">30/30 FastAPI endpoints</strong> và <strong class="text-white">9/9 trang Next.js 16</strong>.
+      </p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Truy Vết Câu Hỏi QA-03</div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-emerald-400">100%</span>
+            <span class="text-xs text-slate-400">24 / 24 BQ-*</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">26 User Stories (21 E2E + 5 Cycle 08)</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Kiểm Toán Toàn Bộ Cột</div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-indigo-400">266</span>
+            <span class="text-xs text-slate-400">0 orphan</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">Silver 65 · Gold 146 · OLTP 55</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Độ Phủ API &amp; Web UI</div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-sky-400">30 / 9</span>
+            <span class="text-xs text-slate-400">100% routes</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">30 FastAPI endpoints · 9 Next.js pages</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Gold SQL Dry-Run (DQ-05)</div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-teal-400">19 / 19</span>
+            <span class="text-xs text-slate-400">0 SQL errors</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">13/13 pytest PASSED · 0 lỗi ruff</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <div class="border-b border-slate-800 flex flex-wrap gap-6 text-sm font-medium">
+      <button onclick="switchTab('tab-architecture')" id="btn-architecture" class="tab-btn pb-3 text-indigo-400 border-b-2 border-indigo-500 transition">
+        Sơ Đồ Truy Vết &amp; Bus Matrix
+      </button>
+      <button onclick="switchTab('tab-benchmarks')" id="btn-benchmarks" class="tab-btn pb-3 text-slate-400 hover:text-slate-200 transition">
+        Biểu Đồ Kiểm Toán 266 Cột
+      </button>
+      <button onclick="switchTab('tab-specs')" id="btn-specs" class="tab-btn pb-3 text-slate-400 hover:text-slate-200 transition">
+        Điểm Lệch &amp; Bàn Giao Task Sau
+      </button>
+    </div>
+
+    <!-- TIER 2A: Mermaid Diagram -->
+    <div id="tab-architecture" class="tab-content space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+        <h2 class="text-base font-semibold text-white mb-4">Luồng Truy Vết Hai Chiều &amp; Kiểm Định Tự Động (`rtm_audit.py`)</h2>
+        <div class="mermaid text-center">
+flowchart LR
+    QA03["TASK-QA-03<br/>24 Câu hỏi BQ-01..BQ-24"] -->|"Forward Traceability 100%"| RTM["rtm-registry.yaml<br/>26 User Stories + Bus Matrix"]
+    RTM --> SLV["Silver (65 cột)"] &amp; GLD["Gold (146 cột)"] &amp; OLTP["OLTP (55 cột)"]
+    SLV &amp; GLD &amp; OLTP -->|"Backward Audit: 0 Orphans"| API["30/30 FastAPI Endpoints"]
+    API --> UI["9/9 Next.js Pages<br/>(+ /teams/[teamId] Cycle 08)"]
+    GLD -->|"19 Gold SQL Dry-Run OK"| DQ05["TASK-DQ-05<br/>Gold Integrity"]
+    API -->|"6 RAG Questions"| QA07["TASK-QA-07<br/>RAG Golden QA"]
+        </div>
+      </div>
+    </div>
+
+    <!-- TIER 2B: Chart.js -->
+    <div id="tab-benchmarks" class="tab-content hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+          <h2 class="text-base font-semibold text-white mb-4">Phân Loại 266 Cột Theo Tầng (Stacked)</h2>
+          <div class="h-64">
+            <canvas id="layerDispositionChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+          <h2 class="text-base font-semibold text-white mb-4">Tỷ Trọng 4 Nhóm Giải Trình Toàn Hệ Thống</h2>
+          <div class="h-64">
+            <canvas id="overallDispositionChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIER 3: Deep Specs & Remediation -->
+    <div id="tab-specs" class="tab-content hidden space-y-4">
+      <details open class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <summary class="cursor-pointer font-semibold text-white">1. Các phát hiện kỹ thuật &amp; lộ trình xử lý (`DEPRECATE_OR_FIX` + `PLANNED_CYCLE_08_09`)</summary>
+        <div class="mt-4 overflow-x-auto">
+          <table class="w-full text-left text-xs text-slate-300">
+            <thead class="bg-slate-800 text-slate-200">
+              <tr>
+                <th class="px-3 py-2">Trạng thái</th>
+                <th class="px-3 py-2">Cột / Thành phần</th>
+                <th class="px-3 py-2">Phát hiện từ RTM</th>
+                <th class="px-3 py-2">Task xử lý</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+              <tr>
+                <td class="px-3 py-2 font-mono text-rose-400">DEPRECATE_OR_FIX</td>
+                <td class="px-3 py-2 font-mono">gold.mart_competition_explorer.registration_deadline_raw</td>
+                <td class="px-3 py-2"><code>gold_queries.py</code> sort <code>deadline_asc</code> trên chuỗi raw DD/MM/YYYY thay vì kiểu DATE ISO.</td>
+                <td class="px-3 py-2 text-indigo-300">TASK-BE-01</td>
+              </tr>
+              <tr>
+                <td class="px-3 py-2 font-mono text-rose-400">DEPRECATE_OR_FIX</td>
+                <td class="px-3 py-2 font-mono">silver.{prizes,timeline_stages}.competition_name</td>
+                <td class="px-3 py-2">Chuỗi tên lặp lại phục vụ chẩn đoán ODCS C10/C11; dọn khi migration Parquet v2.</td>
+                <td class="px-3 py-2 text-indigo-300">TASK-DQ-12</td>
+              </tr>
+              <tr>
+                <td class="px-3 py-2 font-mono text-amber-300">PLANNED_CYCLE_08_09</td>
+                <td class="px-3 py-2 font-mono">official_rules_url, organizer_contact, requires_advisor</td>
+                <td class="px-3 py-2">Đã bóc tách ở Silver v2 (G4), chờ đưa vào Gold Explorer và màn hình gửi GVHD.</td>
+                <td class="px-3 py-2 text-indigo-300">TASK-SRV-03</td>
+              </tr>
+              <tr>
+                <td class="px-3 py-2 font-mono text-amber-300">PLANNED_CYCLE_08_09</td>
+                <td class="px-3 py-2 font-mono">is_team_required, is_individual_allowed, eligibility_level, required_skills</td>
+                <td class="px-3 py-2">Đã chuẩn hóa ở Silver v2 (G2/G3), chờ tích hợp tạo đội &amp; RAG cá nhân hóa.</td>
+                <td class="px-3 py-2 text-indigo-300">TASK-SRV-02 / 04</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <summary class="cursor-pointer font-semibold text-white">2. Lệnh CLI kiểm chứng &amp; demo GVHD</summary>
+        <div class="mt-3 bg-slate-950 p-4 rounded-lg font-mono text-xs text-slate-300 border border-slate-800 overflow-x-auto">
+          <pre>uv run pytest tests/test_rtm_qa02.py tests/test_qa03_persona_validation.py -v
+uv run ruff check src/acdp/v2/rtm_audit.py tests/test_rtm_qa02.py
+uv run python -m acdp.v2.rtm_audit --verify --out docs/experiments/data/qa02-rtm-audit-report.json</pre>
+        </div>
+      </details>
+    </div>
+  </main>
+
+  <script>
+    mermaid.initialize({ startOnLoad: true, theme: 'dark' });
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('text-indigo-400', 'border-b-2', 'border-indigo-500');
+        btn.classList.add('text-slate-400');
+      });
+      document.getElementById(tabId).classList.remove('hidden');
+      const activeBtn = document.getElementById(tabId.replace('tab-', 'btn-'));
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-400');
+        activeBtn.classList.add('text-indigo-400', 'border-b-2', 'border-indigo-500');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const ctxLayer = document.getElementById('layerDispositionChart');
+      if (ctxLayer) {
+        new Chart(ctxLayer, {
+          type: 'bar',
+          data: {
+            labels: ['Silver (65)', 'Gold (146)', 'OLTP (55)'],
+            datasets: [
+              { label: 'ACTIVE_E2E', data: [35, 110, 40], backgroundColor: '#10b981' },
+              { label: 'GOVERNANCE_RETAIN', data: [14, 25, 14], backgroundColor: '#6366f1' },
+              { label: 'PLANNED_CYCLE_08_09', data: [13, 10, 1], backgroundColor: '#f59e0b' },
+              { label: 'DEPRECATE_OR_FIX', data: [3, 1, 0], backgroundColor: '#ef4444' }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { stacked: true, grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } },
+              y: { stacked: true, grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } }
+            },
+            plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8' } } }
+          }
+        });
+      }
+
+      const ctxOverall = document.getElementById('overallDispositionChart');
+      if (ctxOverall) {
+        new Chart(ctxOverall, {
+          type: 'doughnut',
+          data: {
+            labels: ['ACTIVE_E2E (185)', 'GOVERNANCE_RETAIN (53)', 'PLANNED_CYCLE_08_09 (24)', 'DEPRECATE_OR_FIX (4)'],
+            datasets: [{
+              data: [185, 53, 24, 4],
+              backgroundColor: ['#10b981', '#6366f1', '#f59e0b', '#ef4444']
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8' } } }
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1231,8 +1231,12 @@ def build_gold_star_schema(
     enforce_contract: bool = True,
     reference_year: int = DEFAULT_REFERENCE_YEAR,
     gate_report_path: Path | None = None,
+    loaded_at_override: datetime | None = None,
+    run_id: str | None = None,
 ) -> list[str | Path]:
     """Build Two-Tier Gold Star Schema in DuckDB (:memory: for R2-only, or atomic swap if db_path given)."""
+    _ = run_id  # Reserved for caller run manifest correlation without mutating Gold star columns
+    loaded_ts = loaded_at_override or datetime.now()
     if enforce_contract:
         pre_rules = validate_silver_records_pydantic(competitions, reference_year=reference_year)
         if not competitions or any(r.status == "FAIL" for r in pre_rules):
@@ -1423,7 +1427,7 @@ def build_gold_star_schema(
                     c.event_start,
                     c.event_end,
                     source_batch_file,
-                    datetime.now(),
+                    loaded_ts,
                 )
             )
             stg_text_rows.append((comp_sk, c.challenge_overview))
@@ -1804,6 +1808,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--metabase-sql", action="store_true", help="Print DuckDB httpfs init SQL for Metabase")
     parser.add_argument("--motherduck-sql", action="store_true", help="Print MotherDuck Lite IN MOTHERDUCK R2 init SQL")
     parser.add_argument("--verify-motherduck", action="store_true", help="Verify 19 Gold Views & Data Quality Scorecard")
+    parser.add_argument("--verify-integrity", action="store_true", help="Run TASK-DQ-05 5-Suite Gold Integrity & Reconciliation Audit on R2")
     parser.add_argument("--date", type=str, default=None, help="Optional Silver extraction date (YYYY-MM-DD)")
     parser.add_argument("--skip-quality-gate", action="store_true", help="Bypass Data Contract WAP circuit breaker")
     parser.add_argument("--gate-report", type=Path, default=None, help="Optional path to write Quality Gate JSON report")
@@ -1817,6 +1822,14 @@ def main(argv: list[str] | None = None) -> None:
         return
     if args.verify_motherduck:
         verify_motherduck_views_from_r2()
+        return
+    if args.verify_integrity:
+        from acdp.v2.gold_validate import audit_gold_on_r2
+
+        dq_report = audit_gold_on_r2()
+        print(dq_report.to_console_table())
+        if not dq_report.passed:
+            raise SystemExit(1)
         return
 
     enforce_contract = not args.skip_quality_gate

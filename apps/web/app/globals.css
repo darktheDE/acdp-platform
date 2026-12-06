@@ -80,3 +80,32 @@ textarea:user-invalid,
 select:user-invalid {
   border-color: var(--color-brand-accent);
 }
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  :root,
+  .dark {
+    color-scheme: light;
+    --color-canvas: #ffffff;
+    --color-surface: #ffffff;
+    --color-surface-subtle: #f8fafc;
+    --color-border: #cbd5e1;
+    --color-text-primary: #0f172a;
+    --color-text-muted: #475569;
+    --color-brand-primary: #1e3a8a;
+    --color-brand-accent: #c2410c;
+    --color-status-success: #15803d;
+    --color-status-warning: #b45309;
+  }
+
+  body {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

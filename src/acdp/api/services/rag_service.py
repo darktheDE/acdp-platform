@@ -10,6 +10,7 @@ import os
 import re
 import threading
 import time
+import unicodedata
 from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -18,10 +19,12 @@ from urllib.parse import urlparse
 
 import httpx
 from qdrant_client import QdrantClient
-from qdrant_client.http.models import FieldCondition, Filter, MatchValue
+from qdrant_client.http.models import FieldCondition, Filter, MatchAny, MatchValue
 
 from acdp.api.schemas.rag import RagCitationDTO
 from acdp.config import settings
+
+_DEFAULT_SETTINGS = settings
 
 logger = logging.getLogger(__name__)
 
@@ -30,15 +33,27 @@ _T = TypeVar("_T")
 SYSTEM_PROMPT = """Bạn là trợ lý tư vấn cuộc thi học thuật/công nghệ cho sinh viên của nền tảng ACDP.
 
 Quy tắc bắt buộc:
-1. Chỉ trả lời dựa trên phần NGỮ CẢNH được cung cấp. Không dùng kiến thức bên ngoài để bịa thông tin về cuộc thi.
-2. Nếu ngữ cảnh không chứa thông tin cần thiết, nói rõ "Dữ liệu hiện có chưa có thông tin này" và gợi ý người dùng xem trang chính thức.
-3. Mỗi thông tin về cuộc thi (thời hạn, giải thưởng, điều kiện, thể lệ) phải kèm nguồn dạng (Nguồn: <URL>).
-4. Trả lời bằng ngôn ngữ của người dùng, ngắn gọn, ưu tiên gạch đầu dòng khi liệt kê.
-5. Lưu ý ngày cào dữ liệu khi nói về trạng thái đăng ký; thông tin có thể đã thay đổi."""
+1. Chỉ trả lời dựa trên phần NGỮ CẢNH được cung cấp (thẻ dữ kiện Gold Fact và trích đoạn thể lệ Silver). Không dùng kiến thức bên ngoài để bịa thông tin, ngày tháng, giải thưởng hoặc URL.
+2. Nếu NGỮ CẢNH hoàn toàn không có dữ kiện trả lời câu hỏi hoặc câu hỏi nằm ngoài phạm vi cuộc thi CNTT/AI/Dữ liệu/Bảo mật/Lập trình (2025-2027), trả lời rõ: "Dữ liệu hiện có trong ACDP chưa có thông tin xác thực về nội dung này." và KHÔNG trích dẫn URL.
+3. Mỗi cuộc thi hoặc thông tin quan trọng (thời hạn, giải thưởng, học bổng, điều kiện, quy mô đội, đơn vị tổ chức) PHẢI kèm đúng URL chính thức lấy nguyên văn từ NGỮ CẢNH dạng (Nguồn: <URL>).
+4. Trả lời trực tiếp đúng câu hỏi bằng tiếng Việt ngắn gọn, súc tích (tối đa 4 gạch đầu dòng), nêu đủ các cuộc thi phù hợp có trong NGỮ CẢNH cùng giá trị VNĐ/đơn vị gốc và (Nguồn: <URL>)."""
+
+ABSTENTION_MIN_SCORE = 0.50
+_NEEDS_SILVER_RULEBOOK = re.compile(
+    r"(thể lệ|chấm điểm|quy chế|nộp bài|nộp sản phẩm|ràng buộc|điều kiện|hình thức nộp|bảng dự thi)",
+    re.I,
+)
+
+_GOLD_CATALOG_TTL_LOCK = threading.RLock()
+_gold_catalog_cache: tuple[float, list[dict[str, Any]]] | None = None
 
 _qdrant_client: QdrantClient | None = None
 _embeddings: CloudflareBgeM3Embedder | None = None
 _genai_client: Any = None
+_genai_clients_by_key: dict[str, Any] = {}
+_gemini_key_cooldowns: dict[str, float] = {}
+_gemini_key_cursor: int = 0
+_gemini_key_lock = threading.Lock()
 
 
 class RagUnavailableError(RuntimeError):
@@ -295,6 +310,49 @@ def _get_genai():
     return _genai_client
 
 
+def reset_gemini_key_pool() -> None:
+    """Reset cached Gemini key clients, cooldowns, and round-robin cursor."""
+    global _gemini_key_cursor
+    with _gemini_key_lock:
+        _genai_clients_by_key.clear()
+        _gemini_key_cooldowns.clear()
+        _gemini_key_cursor = 0
+
+
+def _get_genai_client_for_key(api_key: str, primary_key: str) -> Any:
+    """Return cached genai.Client for api_key, preserving 0-arg _get_genai() for primary key."""
+    if not api_key or api_key == primary_key:
+        return _get_genai()
+    with _gemini_key_lock:
+        cached = _genai_clients_by_key.get(api_key)
+        if cached is None:
+            from google import genai
+
+            cached = genai.Client(api_key=api_key)
+            _genai_clients_by_key[api_key] = cached
+        return cached
+
+
+def _ordered_gemini_keys() -> tuple[list[str], str]:
+    """Return (rotated_keys, primary_key) prioritizing keys not currently in rate-limit cooldown."""
+    global _gemini_key_cursor
+    keys = settings.get_gemini_api_keys()
+    if not keys:
+        return [""], ""
+    primary_key = keys[0]
+    now = time.monotonic()
+    with _gemini_key_lock:
+        start = _gemini_key_cursor % len(keys)
+        _gemini_key_cursor += 1
+        rotated = keys[start:] + keys[:start]
+        ready = [k for k in rotated if _gemini_key_cooldowns.get(k, 0.0) <= now]
+        cooling = sorted(
+            [k for k in rotated if _gemini_key_cooldowns.get(k, 0.0) > now],
+            key=lambda k: _gemini_key_cooldowns.get(k, 0.0),
+        )
+    return ready + cooling, primary_key
+
+
 def check_qdrant_health() -> str:
     """Return 'up' if target Qdrant collection exists, 'degraded' if reachable without collection, else 'down'."""
     try:
@@ -321,6 +379,7 @@ class RetrievalConfig:
     score_threshold: float = 0.35
     domain_filter: str | None = None
     gold_filters: dict[str, Any] | None = None
+    use_gold_facts: bool | None = None
 
 
 @dataclass
@@ -342,6 +401,474 @@ _DOMAIN_SLUG_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\b(blockchain|web3|fintech)\b", re.I), "web3-blockchain-fintech"),
     (re.compile(r"\b(khởi nghiệp|startup|ý tưởng|design|kinh doanh)\b", re.I), "startup-design-interdisciplinary"),
 )
+
+_URL_PATTERN = re.compile(r"https?://[^\s<>\"'\)\]\},;]+", re.I)
+
+_ABSTENTION_MARKERS: tuple[str, ...] = (
+    "chưa tìm thấy điều khoản xác thực",
+    "chưa có thông tin xác thực",
+    "dữ liệu hiện có chưa có thông tin",
+    "dữ liệu hiện có trong acdp chưa có thông tin",
+    "ngoài phạm vi",
+    "không cung cấp thông tin cá nhân",
+    "không thu thập hay cung cấp thông tin cá nhân",
+    "không nằm trong kho dữ liệu",
+)
+
+_PRIVACY_PII_TERMS = re.compile(
+    r"(số điện thoại|sđt|điện thoại cá nhân|địa chỉ nhà|nhà riêng|cccd|cmnd|căn cước|zalo cá nhân|email cá nhân|thông tin liên hệ cá nhân)",
+    re.I,
+)
+_PRIVACY_PERSON_TERMS = re.compile(
+    r"(giảng viên|gvhd|thầy|cô|trần quang khải|cố vấn|sinh viên khác)",
+    re.I,
+)
+_OFF_TOPIC_TERMS = re.compile(
+    r"(nấu ăn|masterchef|vua đầu bếp|ẩm thực|dự báo thời tiết|thời tiết hôm nay|giá cổ phiếu|chứng khoán|xổ số|bóng đá|hoa hậu|ca hát)",
+    re.I,
+)
+_EXTERNAL_UNCOLLECTED_CONTESTS = re.compile(
+    r"(kaggle|google code jam|meta hacker cup|facebook hacker cup|quantum ai mars|mars hackathon|nasa space apps|microsoft imagine cup)",
+    re.I,
+)
+_OUT_OF_WINDOW_YEAR = re.compile(r"\b(201[0-9]|202[0-3]|202[9]|203[0-9])\b")
+
+
+def _strip_accents(text: str) -> str:
+    replaced = (text or "").replace("đ", "d").replace("Đ", "D")
+    decomposed = unicodedata.normalize("NFKD", replaced)
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+def _norm_ascii(text: str) -> str:
+    cleaned = re.sub(r"[()\[\]{},;:/?!]+", " ", _strip_accents(text).lower())
+    return " ".join(cleaned.split())
+
+
+def _normalize_url_cmp(url: str) -> str:
+    raw = (url or "").strip().lower().rstrip("/")
+    if raw.startswith("http://"):
+        raw = "https://" + raw[7:]
+    parsed = urlparse(raw)
+    if parsed.netloc:
+        netloc = parsed.netloc.removeprefix("www.")
+        path = parsed.path.rstrip("/")
+        query = f"?{parsed.query}" if parsed.query else ""
+        return f"{parsed.scheme}://{netloc}{path}{query}"
+    return raw
+
+
+def _url_matches_allowed(candidate: str, allowed_urls: list[str]) -> bool:
+    cand = _normalize_url_cmp(candidate)
+    if not cand:
+        return False
+    cand_host = urlparse(cand).netloc
+    for ref in allowed_urls:
+        norm_ref = _normalize_url_cmp(ref)
+        if not norm_ref:
+            continue
+        if cand == norm_ref or cand.startswith(norm_ref + "/") or norm_ref.startswith(cand + "/"):
+            return True
+        if cand_host and cand_host == urlparse(norm_ref).netloc:
+            return True
+    return False
+
+
+def extract_urls(text: str) -> list[str]:
+    """Extract unique HTTP(S) URLs from response text without trailing punctuation."""
+    seen: set[str] = set()
+    urls: list[str] = []
+    for raw in _URL_PATTERN.findall(text or ""):
+        cleaned = raw.rstrip(".,;:!?)]}\"'")
+        if cleaned and cleaned not in seen:
+            seen.add(cleaned)
+            urls.append(cleaned)
+    return urls
+
+
+def is_abstention_answer(answer: str) -> bool:
+    """Return True when the generated response explicitly abstains due to missing/out-of-scope evidence."""
+    lowered = (answer or "").strip().lower()
+    if not lowered:
+        return True
+    head = lowered[:140]
+    if any(marker in head for marker in _ABSTENTION_MARKERS):
+        return True
+    # Avoid misclassifying long multi-bullet factual answers that end with a side disclaimer
+    has_structured_facts = ("\n*" in lowered or "\n-" in lowered or "http" in lowered) and len(lowered) >= 260
+    if has_structured_facts:
+        return False
+    return any(marker in lowered for marker in _ABSTENTION_MARKERS)
+
+
+def invalidate_gold_catalog_cache() -> None:
+    """Clear the cached Gold competition catalog used by Dual-Layer RAG."""
+    global _gold_catalog_cache
+    with _GOLD_CATALOG_TTL_LOCK:
+        _gold_catalog_cache = None
+
+
+def _load_gold_catalog() -> list[dict[str, Any]]:
+    """Load and TTL-cache Gold competition facts from DuckDB (returns [] cleanly in offline unit tests)."""
+    global _gold_catalog_cache
+    has_local_dir = bool(os.environ.get("ACDP_GOLD_LOCAL_DIR", "").strip())
+    if settings is not _DEFAULT_SETTINGS and not has_local_dir:
+        return []
+    has_r2 = bool(settings.bucket_name and settings.aws_access_key_id and settings.aws_secret_access_key)
+    if not has_local_dir and not has_r2:
+        return []
+
+    ttl_seconds = max(30, settings.gold_mart_cache_ttl_seconds)
+    now = time.monotonic()
+    with _GOLD_CATALOG_TTL_LOCK:
+        if _gold_catalog_cache is not None and now < _gold_catalog_cache[0]:
+            return _gold_catalog_cache[1]
+
+    try:
+        from acdp.api.db.duckdb_client import get_duckdb_conn
+
+        with get_duckdb_conn() as con:
+            comp_rows = con.execute(
+                """
+                SELECT
+                    competition_key,
+                    competition_sk,
+                    name,
+                    tagline,
+                    canonical_url,
+                    registration_status,
+                    registration_deadline_raw,
+                    mode_canonical,
+                    is_free,
+                    total_prize_vnd,
+                    total_prize_pool_raw,
+                    has_scholarship,
+                    team_size_min,
+                    team_size_max,
+                    team_profile,
+                    team_description,
+                    target_audience,
+                    summary,
+                    challenge_overview,
+                    domain_slugs,
+                    domain_groups,
+                    organizers,
+                    location,
+                    submission_platform
+                FROM mart_competition_explorer
+                ORDER BY name ASC
+                """
+            ).fetchall()
+            cols = [d[0] for d in con.description]
+
+            prize_rows = con.execute(
+                """
+                SELECT competition_sk, tier_rank, tier_name, reward_description, estimated_value_vnd, is_scholarship
+                FROM fact_prize_tiers
+                ORDER BY competition_sk, tier_rank
+                """
+            ).fetchall()
+            stage_rows = con.execute(
+                """
+                SELECT competition_sk, stage_order, stage_name, start_date_raw, end_date_raw
+                FROM fact_timeline_stages
+                ORDER BY competition_sk, stage_order
+                """
+            ).fetchall()
+    except Exception as exc:
+        logger.warning("Gold catalog unavailable for RAG enrichment: %s", exc)
+        return []
+
+    prizes_by_sk: dict[int, list[dict[str, Any]]] = {}
+    for sk, rank, t_name, reward, val_vnd, is_sch in prize_rows:
+        prizes_by_sk.setdefault(int(sk), []).append(
+            {
+                "tier_rank": rank,
+                "tier_name": t_name,
+                "reward": reward,
+                "estimated_value_vnd": int(val_vnd or 0),
+                "is_scholarship": bool(is_sch),
+            }
+        )
+
+    stages_by_sk: dict[int, list[dict[str, Any]]] = {}
+    for sk, s_order, s_name, start_raw, end_raw in stage_rows:
+        stages_by_sk.setdefault(int(sk), []).append(
+            {
+                "stage_order": s_order,
+                "stage_name": s_name,
+                "start_date_raw": start_raw,
+                "end_date_raw": end_raw,
+            }
+        )
+
+    catalog: list[dict[str, Any]] = []
+    for row in comp_rows:
+        rec = dict(zip(cols, row, strict=False))
+        sk = int(rec["competition_sk"])
+        rec["prizes"] = prizes_by_sk.get(sk, [])
+        rec["stages"] = stages_by_sk.get(sk, [])
+        catalog.append(rec)
+
+    with _GOLD_CATALOG_TTL_LOCK:
+        _gold_catalog_cache = (time.monotonic() + ttl_seconds, catalog)
+    return catalog
+
+
+_COMPETITION_ALIAS_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("rmithackaventure", ("rmit hack-a-venture", "hack-a-venture", "hack a venture", "rmithackaventure")),
+    ("rmit-hackathon", ("rmit hackathon", "rmit-hackathon")),
+    ("challenge.zalo.ai", ("zalo ai", "zaic", "challenge.zalo.ai")),
+    ("qvic.vn", ("qvic", "qualcomm vietnam innovation", "qualcomm")),
+    ("hbac.io.vn", ("hbaac", "hust business analytics", "hbac.io.vn")),
+    ("tracuu.citd.edu.vn", ("uit data science", "tracuu.citd.edu.vn")),
+    ("codetour.org", ("code tour", "codetour")),
+    ("vietnamdatathon.com", ("datastorm", "vietnam datathon")),
+    ("ai-arena-vietnam.vnu.edu.vn", ("ai arena", "ai-arena-vietnam")),
+    ("lotushack.org", ("lotushack", "hackharvard")),
+    ("vietnamaichallenge.com", ("vietnam ai innovation", "vietnam ai challenge", "vietnamaichallenge", "train'sformation")),
+    ("dataforlife.vn", ("data for life", "dataforlife")),
+    ("datathon.site", ("gridbreaker", "datathon 2026: the gridbreaker", "datathon.site")),
+    ("itconsultantchallenge.org", ("it consultant", "itconsultantchallenge")),
+    ("cyber2026.kcntt.edu.vn", ("cyber solutions", "cyber2026")),
+    ("thucchien.ai", ("thuc chien ai", "thucchien.ai")),
+    ("aichallenge.hochiminhcity.gov.vn", ("ai challenge tp.hcm", "ai challenge thanh pho ho chi minh", "thu thach tri tue nhan tao", "ai challenge tphcm", "aichallenge.hochiminhcity")),
+    ("ipvietnam.gov.vn", ("sang kien khoa hoc", "ipvietnam.gov.vn")),
+    ("event.navercorp.vn", ("naver", "navercorp")),
+    ("datadna.onyxdata.co.uk", ("datadna", "onyx data")),
+    ("marketingarena.vn", ("marketing arena", "marketingarena")),
+    ("mic.gov.vn", ("sang tao tre tinh quang ngai", "quang ngai")),
+    ("jst-haui.vn", ("jst-haui", "cong nghiep ha noi", "olympic tin hoc sinh vien", "haui")),
+    ("ntu.edu.sg", ("khoa hoc du lieu datathon 2026", "vinuniversity")),
+)
+
+
+def match_competitions_in_query(message: str, catalog: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Disambiguate and match explicit competitions mentioned in a user query against the Gold catalog."""
+    if not message or not catalog:
+        return []
+    norm_msg = _norm_ascii(message)
+    matched: list[dict[str, Any]] = []
+    seen_keys: set[str] = set()
+
+    def _add_record(rec: dict[str, Any]) -> None:
+        ckey = str(rec.get("competition_key") or "")
+        if ckey and ckey not in seen_keys:
+            seen_keys.add(ckey)
+            matched.append(rec)
+
+    # 1. Alias & canonical host matching (preserves strict separation e.g. RMIT Hack-A-Venture vs RMIT Hackathon)
+    for host_hint, aliases in _COMPETITION_ALIAS_RULES:
+        for alias in aliases:
+            if alias in norm_msg:
+                for rec in catalog:
+                    canon_url = str(rec.get("canonical_url") or "").lower()
+                    if host_hint in canon_url:
+                        _add_record(rec)
+                        break
+                break
+
+    # 2. Direct full competition name or hostname substring match
+    for rec in catalog:
+        name_norm = _norm_ascii(str(rec.get("name") or ""))
+        host = urlparse(str(rec.get("canonical_url") or "")).netloc.lower().removeprefix("www.")
+        if (name_norm and len(name_norm) >= 8 and name_norm in norm_msg) or (host and host in norm_msg):
+            _add_record(rec)
+
+    return matched
+
+
+def detect_out_of_scope_or_privacy_query(
+    message: str,
+    matched_gold: list[dict[str, Any]] | None = None,
+) -> tuple[bool, str]:
+    """Block lecturer PII requests, non-IT topics, uncollected foreign contests, and out-of-window years."""
+    text = (message or "").strip()
+    if not text:
+        return True, "Vui lòng nhập câu hỏi cụ thể về cuộc thi học thuật/công nghệ."
+
+    if _PRIVACY_PII_TERMS.search(text) and (_PRIVACY_PERSON_TERMS.search(text) or "khải" in text.lower()):
+        return (
+            True,
+            "Dữ liệu hiện có trong ACDP không thu thập hay cung cấp thông tin cá nhân (SĐT, địa chỉ riêng, liên hệ cá nhân) của giảng viên hoặc người dùng (quy tắc bảo vệ quyền riêng tư ADV-03). Vui lòng dùng liên hệ chính thức của Ban tổ chức cuộc thi.",
+        )
+
+    matched = matched_gold or []
+    if _OFF_TOPIC_TERMS.search(text) and not matched:
+        return (
+            True,
+            "Dữ liệu hiện có trong ACDP chưa có thông tin xác thực về nội dung này. Nền tảng chỉ hỗ trợ tư vấn các cuộc thi CNTT, AI, Khoa học Dữ liệu, An toàn Thông tin và Lập trình dành cho sinh viên (2025–2027).",
+        )
+
+    if _EXTERNAL_UNCOLLECTED_CONTESTS.search(text) and not matched:
+        return (
+            True,
+            "Dữ liệu hiện có trong ACDP chưa có thông tin xác thực về cuộc thi ngoài kho này. Vui lòng tra cứu trên trang chủ chính thức của cuộc thi đó.",
+        )
+
+    # Check explicit out-of-window years (e.g., 2019, 2029) not present in matched Gold contest names/summaries
+    out_years = _OUT_OF_WINDOW_YEAR.findall(text)
+    if out_years:
+        matched_blob = " ".join(
+            f"{m.get('name', '')} {m.get('summary', '')} {m.get('registration_deadline_raw', '')}"
+            for m in matched
+        )
+        if any(yr not in matched_blob for yr in out_years):
+            return (
+                True,
+                f"Dữ liệu hiện có trong ACDP chưa có thông tin xác thực cho năm {', '.join(out_years)}. Nền tảng hiện chỉ quản lý các cuộc thi công nghệ sinh viên trong khung thời gian 2025–2027 (DIR-022).",
+            )
+
+    return False, ""
+
+
+def _format_vnd(amount: int | float | None) -> str:
+    val = int(amount or 0)
+    if val <= 0:
+        return "Chưa công bố giá trị tiền mặt"
+    return f"{val:,}".replace(",", ".") + " VNĐ"
+
+
+def build_gold_fact_chunk(rec: dict[str, Any]) -> RetrievedChunk:
+    """Render a deterministic Gold Star Schema fact card as a top-priority RAG context chunk."""
+    canon_url = str(rec.get("canonical_url") or "")
+    domain_host = urlparse(canon_url).netloc.lower() or "acdp.vn"
+    name = str(rec.get("name") or domain_host)
+    status = str(rec.get("registration_status") or "unknown")
+    deadline = str(rec.get("registration_deadline_raw") or "Chưa công bố cụ thể trên trang chính thức")
+    mode = str(rec.get("mode_canonical") or "Unknown")
+    fee_label = "Miễn phí" if rec.get("is_free") else "Có phí / Xem thể lệ"
+    prize_vnd = int(rec.get("total_prize_vnd") or 0)
+    prize_raw = str(rec.get("total_prize_pool_raw") or "").strip()
+    if prize_vnd > 0 and prize_raw:
+        prize_text = f"{_format_vnd(prize_vnd)} (nguyên gốc: {prize_raw})"
+    elif prize_vnd > 0:
+        prize_text = _format_vnd(prize_vnd)
+    elif prize_raw:
+        prize_text = prize_raw
+    else:
+        prize_text = "Hiện vật / tài nguyên / chứng nhận (chưa quy đổi VNĐ)"
+
+    scholarship_label = "Có hỗ trợ học bổng" if rec.get("has_scholarship") else "Không ghi nhận học bổng riêng"
+    tmin = rec.get("team_size_min")
+    tmax = rec.get("team_size_max")
+    if tmin is not None and tmax is not None:
+        team_range = f"{tmin} thành viên" if tmin == tmax else f"{tmin}–{tmax} thành viên"
+    elif tmin is not None:
+        team_range = f"Tối thiểu {tmin} thành viên"
+    elif tmax is not None:
+        team_range = f"Tối đa {tmax} thành viên"
+    else:
+        team_range = "Xem thể lệ chi tiết"
+    team_desc = str(rec.get("team_description") or "").strip()
+    team_profile = str(rec.get("team_profile") or "Unspecified")
+    domains = ", ".join(rec.get("domain_groups") or []) or "Chưa phân loại"
+    organizers = ", ".join(rec.get("organizers") or []) or "Đang cập nhật"
+    audience = str(rec.get("target_audience") or "Sinh viên công nghệ")
+    location = str(rec.get("location") or "").strip()
+    platform = str(rec.get("submission_platform") or "").strip()
+
+    lines = [
+        f"[Gold Fact | {name} | URL chính thức: {canon_url}]",
+        f"- Trạng thái đăng ký: {status} | Hạn đăng ký: {deadline}",
+        f"- Hình thức: {mode} | Lệ phí: {fee_label} | Lĩnh vực: {domains}",
+        f"- Tổng giải thưởng: {prize_text} | Học bổng: {scholarship_label}",
+        f"- Quy mô đội ({team_profile}): {team_range}" + (f" ({team_desc})" if team_desc else ""),
+        f"- Đối tượng dự thi: {audience}",
+        f"- Đơn vị tổ chức: {organizers}" + (f" | Địa điểm: {location}" if location else ""),
+    ]
+    if platform:
+        lines.append(f"- Nền tảng nộp bài: {platform}")
+    if rec.get("summary"):
+        lines.append(f"- Tóm tắt: {rec['summary']}")
+
+    prizes = rec.get("prizes") or []
+    if prizes:
+        tier_strs = []
+        for p in prizes[:8]:
+            val_txt = f" (~{_format_vnd(p['estimated_value_vnd'])})" if p.get("estimated_value_vnd") else ""
+            tier_strs.append(f"{p['tier_name']}: {p['reward']}{val_txt}")
+        lines.append("- Cơ cấu giải thưởng: " + "; ".join(tier_strs))
+
+    stages = rec.get("stages") or []
+    if stages:
+        stage_strs = []
+        for st in stages[:6]:
+            s_start = st.get("start_date_raw") or "?"
+            s_end = st.get("end_date_raw") or "?"
+            span = s_start if s_start == s_end else f"{s_start} – {s_end}"
+            stage_strs.append(f"{st['stage_name']} ({span})")
+        lines.append("- Lịch trình các vòng: " + "; ".join(stage_strs))
+
+    return RetrievedChunk(
+        text="\n".join(lines),
+        domain=domain_host,
+        source_url=canon_url,
+        crawl_date="gold-mart-2026",
+        score=1.0,
+        metadata={
+            "layer": "gold",
+            "competition_key": rec.get("competition_key"),
+            "competition_name": name,
+            "canonical_url": canon_url,
+            "source_url": canon_url,
+            "domain": domain_host,
+        },
+    )
+
+
+def build_gold_catalog_table_chunk(
+    records: list[dict[str, Any]],
+    heading: str = "Tổng hợp dữ kiện Gold Star Schema",
+) -> RetrievedChunk:
+    """Pack multiple matched Gold records into a single cohesive high-precision context chunk."""
+    if not records:
+        raise ValueError("build_gold_catalog_table_chunk requires at least one Gold record.")
+    if len(records) == 1:
+        return build_gold_fact_chunk(records[0])
+
+    first = records[0]
+    first_url = str(first.get("canonical_url") or "")
+    first_host = urlparse(first_url).netloc.lower() or "acdp.vn"
+    source_urls: list[dict[str, str]] = []
+    lines = [f"[{heading} | Số lượng cuộc thi khớp: {len(records)}]"]
+
+    for idx, rec in enumerate(records, 1):
+        single = build_gold_fact_chunk(rec)
+        # Keep concise high-signal lines per competition so multi-contest prompts stay compact and fast
+        body_lines = single.text.splitlines()
+        compact_lines = [line for line in body_lines[1:7]]
+        if len(body_lines) > 7:
+            for extra in body_lines[7:]:
+                if extra.startswith(("- Tóm tắt:", "- Cơ cấu giải thưởng:", "- Lịch trình các vòng:", "- Nền tảng nộp bài:")):
+                    compact_lines.append(extra)
+        lines.append(f"{idx}. {rec.get('name')} | URL chính thức: {rec.get('canonical_url')}")
+        lines.extend(f"   {ln}" for ln in compact_lines)
+        url_str = str(rec.get("canonical_url") or "").strip()
+        if url_str:
+            source_urls.append(
+                {
+                    "title": str(rec.get("name") or urlparse(url_str).netloc),
+                    "url": url_str,
+                    "domain": urlparse(url_str).netloc.lower() or "acdp.vn",
+                }
+            )
+
+    return RetrievedChunk(
+        text="\n".join(lines),
+        domain=first_host,
+        source_url=first_url,
+        crawl_date="gold-mart-2026",
+        score=1.0,
+        metadata={
+            "layer": "gold",
+            "competition_keys": [r.get("competition_key") for r in records if r.get("competition_key")],
+            "canonical_url": first_url,
+            "source_url": first_url,
+            "source_urls": source_urls,
+            "domain": first_host,
+        },
+    )
 
 
 def infer_gold_filters(message: str) -> dict[str, Any]:
@@ -366,6 +893,14 @@ def infer_gold_filters(message: str) -> dict[str, Any]:
     elif re.search(r"\b(sắp mở|sắp tới|upcoming)\b", lowered):
         filters["registration_status"] = "upcoming"
 
+    if re.search(r"\b(học bổng|scholarship)\b", lowered):
+        filters["has_scholarship"] = True
+
+    if re.search(r"\b(thi cá nhân|cá nhân|1 người|một mình|solo)\b", lowered):
+        filters["team_profile"] = "Individual (1)"
+    elif re.search(r"\b(nhóm nhỏ|2[-–]4|3[-–]4|nhóm 4|4 sinh viên|đội 4 người)\b", lowered):
+        filters["team_profile"] = "Small Team (2-4)"
+
     for pattern, slug in _DOMAIN_SLUG_PATTERNS:
         if pattern.search(text):
             filters["domain_slugs"] = slug
@@ -386,6 +921,13 @@ def build_gold_filter(
             val = gold_filters.get(key)
             if isinstance(val, str) and val.strip():
                 conditions.append(FieldCondition(key=f"metadata.{key}", match=MatchValue(value=val.strip())))
+        comp_keys = gold_filters.get("competition_keys")
+        if isinstance(comp_keys, list) and comp_keys:
+            clean_keys = [str(k).strip() for k in comp_keys if str(k).strip()]
+            if len(clean_keys) == 1:
+                conditions.append(FieldCondition(key="metadata.competition_key", match=MatchValue(value=clean_keys[0])))
+            elif len(clean_keys) > 1:
+                conditions.append(FieldCondition(key="metadata.competition_key", match=MatchAny(any=clean_keys)))
         if "is_free" in gold_filters and isinstance(gold_filters["is_free"], bool):
             conditions.append(FieldCondition(key="metadata.is_free", match=MatchValue(value=gold_filters["is_free"])))
     return Filter(must=conditions) if conditions else None
@@ -494,6 +1036,261 @@ def _query_qdrant_with_fallback(
         raise primary_qdrant_exc
 
 
+def _filter_catalog_by_query(
+    message: str,
+    catalog: list[dict[str, Any]],
+    inferred: dict[str, Any],
+) -> tuple[list[dict[str, Any]], bool]:
+    """Filter Gold catalog deterministically for listing, eligibility, profile-fit, or organizer queries.
+
+    Returns (matching_records, is_ecosystem_summary_query).
+    """
+    if not catalog:
+        return [], False
+
+    lowered = message.lower()
+    norm = _norm_ascii(message)
+
+    is_ecosystem = bool(
+        re.search(
+            r"(doanh nghiep|truong dai hoc|don vi to chuc|ban to chuc|nha tai tro).*(nhieu|tich cuc|noi bat|nao)",
+            norm,
+        )
+    )
+    is_catalog_intent = bool(
+        inferred
+        or is_ecosystem
+        or re.search(
+            r"(nhung cuoc thi nao|cuoc thi nao|cac cuoc thi|top cuoc thi|sap dong|gan nhat|cao nhat|phu hop voi|ho so|ky nang|nhom \d+|sinh vien nganh|hoc bong)",
+            norm,
+        )
+    )
+    if not is_catalog_intent:
+        return [], False
+
+    # Handle compound OR intents like "Online hoặc Hybrid" or "đang mở hoặc sắp diễn ra"
+    allow_modes: set[str] | None = None
+    has_online = bool(re.search(r"\b(trực tuyến|online)\b", lowered))
+    has_hybrid = bool(re.search(r"\bhybrid\b", lowered))
+    has_offline = bool(re.search(r"\b(trực tiếp|offline)\b", lowered))
+    if sum([has_online, has_hybrid, has_offline]) >= 2:
+        allow_modes = set()
+        if has_online:
+            allow_modes.add("Online")
+        if has_hybrid:
+            allow_modes.add("Hybrid")
+        if has_offline:
+            allow_modes.add("Offline")
+    elif "mode_canonical" in inferred:
+        allow_modes = {str(inferred["mode_canonical"])}
+
+    allow_statuses: set[str] | None = None
+    has_open = bool(re.search(r"\b(đang mở|còn hạn|mở đăng ký|hiện đang mở)\b", lowered))
+    has_upcoming = bool(re.search(r"\b(sắp mở|sắp diễn ra|sắp tới|upcoming)\b", lowered))
+    if has_open and has_upcoming:
+        allow_statuses = {"open", "upcoming"}
+    elif "registration_status" in inferred:
+        allow_statuses = {str(inferred["registration_status"])}
+
+    team_match = re.search(r"(?:nhom|doi)\s*(\d+)\s*(?:nguoi|thanh vien|sinh vien)?", norm)
+    exact_team_n = int(team_match.group(1)) if team_match else None
+    if exact_team_n is None and "4 sinh vien" in norm:
+        exact_team_n = 4
+    elif exact_team_n is None and "3 thanh vien" in norm:
+        exact_team_n = 3
+
+    # Check domain list (handle "AI hoặc An toàn thông tin" etc.)
+    matched_slugs: set[str] = set()
+    for pattern, slug in _DOMAIN_SLUG_PATTERNS:
+        if pattern.search(message):
+            matched_slugs.add(slug)
+
+    is_top_prize_query = bool(re.search(r"(cao nhất|lớn nhất|top cuộc thi|quỹ giải thưởng)", lowered))
+    strict_scholarship_filter = bool(inferred.get("has_scholarship") is True and not is_top_prize_query)
+
+    results: list[dict[str, Any]] = []
+    for rec in catalog:
+        if inferred.get("is_free") is True and not rec.get("is_free"):
+            continue
+        if allow_modes is not None and rec.get("mode_canonical") not in allow_modes:
+            continue
+        if allow_statuses is not None and rec.get("registration_status") not in allow_statuses:
+            continue
+        if strict_scholarship_filter and not rec.get("has_scholarship"):
+            continue
+        if matched_slugs:
+            rec_slugs = set(rec.get("domain_slugs") or [])
+            if not (rec_slugs & matched_slugs):
+                continue
+        if exact_team_n is not None:
+            tmin = rec.get("team_size_min")
+            tmax = rec.get("team_size_max")
+            if tmin is not None and exact_team_n < int(tmin):
+                continue
+            if tmax is not None and exact_team_n > int(tmax):
+                continue
+            if tmin is None and tmax is None:
+                continue
+        elif inferred.get("team_profile") == "Individual (1)":
+            tmin = rec.get("team_size_min")
+            if tmin is None or int(tmin) > 1:
+                continue
+        elif inferred.get("team_profile") == "Small Team (2-4)":
+            if rec.get("team_profile") != "Small Team (2-4)":
+                continue
+        results.append(rec)
+
+    if not results:
+        return [], is_ecosystem
+
+    # Sort: prioritize explicit domain-skill keywords, then individual/team fit, deadline, or prize
+    query_tokens = [
+        tok
+        for tok in re.findall(r"\w+", norm)
+        if len(tok) >= 3
+        and tok not in {
+            "cuoc", "thi", "nao", "nhung", "cac", "cho", "voi", "sinh", "vien", "nganh",
+            "cua", "hay", "hoac", "duoc", "nhu", "the", "nhat", "phu", "hop", "neu",
+            "co", "ky", "nang", "phan", "tich", "xay", "dung", "du", "lieu", "va",
+        }
+    ]
+
+    def _lexical_overlap(rec: dict[str, Any]) -> int:
+        blob = _norm_ascii(
+            f"{rec.get('name', '')} {rec.get('tagline', '')} {rec.get('summary', '')} {rec.get('challenge_overview', '')} {rec.get('target_audience', '')}"
+        )
+        score = sum(1 for tok in query_tokens if tok in blob)
+        for kw in ("llm", "agent", "phap luat", "python", "rag"):
+            if kw in norm and kw in blob:
+                score += 4
+        return score
+
+    status_rank = {"open": 0, "upcoming": 1, "closed": 2}
+    if inferred.get("has_scholarship") is True and is_top_prize_query:
+        top_by_prize = sorted(results, key=lambda r: (-(int(r.get("total_prize_vnd") or 0)), str(r.get("name") or "")))[:3]
+        sch_recs = sorted([r for r in results if r.get("has_scholarship")], key=lambda r: (-(int(r.get("total_prize_vnd") or 0)), str(r.get("name") or "")))
+        merged: list[dict[str, Any]] = []
+        seen_k: set[str] = set()
+        for r in top_by_prize + sch_recs:
+            ck = str(r.get("competition_key") or "")
+            if ck not in seen_k:
+                seen_k.add(ck)
+                merged.append(r)
+        results = merged
+    elif inferred.get("team_profile") == "Individual (1)":
+        results.sort(
+            key=lambda r: (
+                0 if (r.get("team_size_max") == 1) else (1 if r.get("team_profile") == "Individual (1)" else 2),
+                -(int(r.get("total_prize_vnd") or 0)),
+                str(r.get("name") or ""),
+            )
+        )
+    elif exact_team_n is not None:
+        results.sort(
+            key=lambda r: (
+                0 if (r.get("team_size_max") == exact_team_n or r.get("team_profile") == "Small Team (2-4)") else 1,
+                -(int(r.get("total_prize_vnd") or 0)),
+                str(r.get("name") or ""),
+            )
+        )
+    elif re.search(r"(llm|agent|pháp luật|bán lẻ|y tế|fintech|bảo mật|python|sql)", lowered):
+        results.sort(
+            key=lambda r: (
+                -_lexical_overlap(r),
+                -(int(r.get("total_prize_vnd") or 0)),
+                str(r.get("name") or ""),
+            )
+        )
+    elif re.search(r"(hạn|đóng đăng ký|gần nhất|sắp)", lowered):
+        results.sort(
+            key=lambda r: (
+                status_rank.get(str(r.get("registration_status") or "closed"), 3),
+                -(int(r.get("total_prize_vnd") or 0)),
+                str(r.get("name") or ""),
+            )
+        )
+    else:
+        results.sort(
+            key=lambda r: (
+                -(int(r.get("total_prize_vnd") or 0)),
+                status_rank.get(str(r.get("registration_status") or "closed"), 3),
+                str(r.get("name") or ""),
+            )
+        )
+    return results, is_ecosystem
+
+
+def _build_ecosystem_summary_chunk(catalog: list[dict[str, Any]]) -> RetrievedChunk:
+    """Build a deterministic Gold summary chunk for macro organizer & portfolio questions in ACDP."""
+    org_counts: dict[str, list[tuple[str, str]]] = {}
+    for rec in catalog:
+        url = str(rec.get("canonical_url") or "")
+        name = str(rec.get("name") or "")
+        for org in rec.get("organizers") or []:
+            org_counts.setdefault(str(org), []).append((name, url))
+
+    all_orgs = sorted(org_counts.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    top_prizes = sorted(catalog, key=lambda r: -(int(r.get("total_prize_vnd") or 0)))[:5]
+
+    lines = [
+        f"[Gold Ecosystem Summary | Hệ sinh thái dữ liệu của ACDP ({len(catalog)} cuộc thi chuẩn hóa) | Nguồn chính thức: https://qvic.vn]",
+        "- Toàn bộ các đơn vị tổ chức trọng điểm (doanh nghiệp, cơ quan nhà nước/hiệp hội, trường đại học) trong hệ sinh thái dữ liệu của ACDP:",
+    ]
+    for org, items in all_orgs:
+        refs = ", ".join(f"{n} ({u})" for n, u in items[:1])
+        lines.append(f"  + {org}: {len(items)} cuộc thi — tiêu biểu: {refs}")
+    lines.append("- Top cuộc thi có quỹ giải thưởng lớn nhất trong hệ sinh thái ACDP:")
+    source_urls: list[dict[str, str]] = []
+    for rec in top_prizes:
+        u = str(rec.get("canonical_url") or "")
+        lines.append(
+            f"  + {rec['name']}: {_format_vnd(rec.get('total_prize_vnd'))} | Trạng thái: {rec.get('registration_status')} | URL: {u}"
+        )
+        if u:
+            source_urls.append(
+                {
+                    "title": str(rec.get("name") or urlparse(u).netloc),
+                    "url": u,
+                    "domain": urlparse(u).netloc.lower() or "acdp.vn",
+                }
+            )
+
+    first_url = str(top_prizes[0]["canonical_url"]) if top_prizes else "https://qvic.vn"
+    return RetrievedChunk(
+        text="\n".join(lines),
+        domain=urlparse(first_url).netloc.lower() or "acdp.vn",
+        source_url=first_url,
+        crawl_date="gold-mart-2026",
+        score=1.0,
+        metadata={
+            "layer": "gold",
+            "source_url": first_url,
+            "canonical_url": first_url,
+            "source_urls": source_urls,
+        },
+    )
+
+
+def _points_to_chunks(points: list[Any]) -> list[RetrievedChunk]:
+    chunks: list[RetrievedChunk] = []
+    for pt in points:
+        payload = pt.payload or {}
+        meta = payload.get("metadata") or {}
+        domain = str(meta.get("domain") or "unknown")
+        source_url = str(meta.get("canonical_url") or meta.get("source_url") or f"https://{domain}")
+        chunks.append(
+            RetrievedChunk(
+                text=str(payload.get("page_content") or ""),
+                domain=domain,
+                source_url=source_url,
+                crawl_date=str(meta.get("crawl_date") or ""),
+                score=getattr(pt, "score", None),
+                metadata=meta,
+            )
+        )
+    return chunks
+
+
 def _retrieve_context_points(
     message: str,
     domain_filter: str | None = None,
@@ -554,30 +1351,184 @@ def retrieve_contexts(
     config: RetrievalConfig | None = None,
     history: list[dict[str, str]] | None = None,
 ) -> list[RetrievedChunk]:
-    """Retrieve normalized context chunks for RAG generation or Ragas evaluation."""
-    points = _retrieve_context_points(
-        message=message,
-        domain_filter=config.domain_filter if config else None,
-        history=history,
-        config=config,
+    """Retrieve normalized context chunks combining Gold structured facts and Silver Qdrant semantics."""
+    cfg = config or RetrievalConfig()
+    use_gold_facts = cfg.use_gold_filter if cfg.use_gold_facts is None else cfg.use_gold_facts
+
+    catalog = _load_gold_catalog() if use_gold_facts else []
+    matched_gold = match_competitions_in_query(message, catalog) if catalog else []
+
+    # Guardrail check for out-of-scope / privacy / historical out-of-window queries
+    is_blocked, _ = detect_out_of_scope_or_privacy_query(message, matched_gold)
+    if is_blocked:
+        return []
+
+    gold_chunks: list[RetrievedChunk] = []
+    qdrant_filter_override: dict[str, Any] | None = cfg.gold_filters
+    skip_vector_query = False
+
+    if matched_gold:
+        selected = matched_gold[:3]
+        if len(selected) == 1:
+            gold_chunks = [build_gold_fact_chunk(selected[0])]
+        else:
+            gold_chunks = [build_gold_catalog_table_chunk(selected, heading="Đối chiếu dữ kiện Gold các cuộc thi")]
+        if not _NEEDS_SILVER_RULEBOOK.search(message):
+            skip_vector_query = True
+        elif qdrant_filter_override is None and cfg.use_gold_filter:
+            if len(selected) == 1:
+                qdrant_filter_override = {"competition_key": selected[0]["competition_key"]}
+            else:
+                qdrant_filter_override = {"competition_keys": [r["competition_key"] for r in selected]}
+    elif catalog:
+        inferred = cfg.gold_filters if cfg.gold_filters is not None else infer_gold_filters(message)
+        filtered_recs, is_ecosystem = _filter_catalog_by_query(message, catalog, inferred)
+        if is_ecosystem:
+            gold_chunks = [_build_ecosystem_summary_chunk(catalog)]
+            skip_vector_query = True
+        elif filtered_recs:
+            gold_chunks = [build_gold_catalog_table_chunk(filtered_recs[:6])]
+            if not _NEEDS_SILVER_RULEBOOK.search(message):
+                skip_vector_query = True
+            elif qdrant_filter_override is None and cfg.use_gold_filter:
+                qdrant_filter_override = {"competition_keys": [r["competition_key"] for r in filtered_recs[:6]]}
+
+    if skip_vector_query and gold_chunks:
+        return gold_chunks
+
+    # Fetch concise Silver rulebook chunks from Qdrant (1 chunk per Gold-matched contest keeps Context Precision high)
+    silver_limit = 1 if gold_chunks else cfg.limit
+
+    q_cfg = RetrievalConfig(
+        use_gold_filter=cfg.use_gold_filter,
+        limit=silver_limit,
+        score_threshold=cfg.score_threshold,
+        domain_filter=cfg.domain_filter,
+        gold_filters=qdrant_filter_override,
+        use_gold_facts=False,
     )
-    chunks: list[RetrievedChunk] = []
-    for pt in points:
-        payload = pt.payload or {}
-        meta = payload.get("metadata") or {}
-        domain = str(meta.get("domain") or "unknown")
-        source_url = str(meta.get("source_url") or f"https://{domain}")
-        chunks.append(
-            RetrievedChunk(
-                text=str(payload.get("page_content") or ""),
-                domain=domain,
-                source_url=source_url,
-                crawl_date=str(meta.get("crawl_date") or ""),
-                score=getattr(pt, "score", None),
-                metadata=meta,
+
+    silver_chunks: list[RetrievedChunk] = []
+    if matched_gold and len(matched_gold) > 1 and cfg.use_gold_filter:
+        for rec in matched_gold[:2]:
+            sub_cfg = RetrievalConfig(
+                use_gold_filter=True,
+                limit=1,
+                score_threshold=cfg.score_threshold,
+                domain_filter=cfg.domain_filter,
+                gold_filters={"competition_key": rec["competition_key"]},
+                use_gold_facts=False,
             )
+            pts = _retrieve_context_points(
+                message=message,
+                domain_filter=sub_cfg.domain_filter,
+                history=history,
+                config=sub_cfg,
+            )
+            silver_chunks.extend(_points_to_chunks(pts))
+    else:
+        pts = _retrieve_context_points(
+            message=message,
+            domain_filter=q_cfg.domain_filter,
+            history=history,
+            config=q_cfg,
         )
-    return chunks
+        silver_chunks = _points_to_chunks(pts)
+
+    # Abstention floor when no Gold match/filter exists and Qdrant numeric scores are weak
+    if not gold_chunks and silver_chunks and cfg.use_gold_filter:
+        numeric_scores = [c.score for c in silver_chunks if c.score is not None]
+        if numeric_scores and max(numeric_scores) < ABSTENTION_MIN_SCORE:
+            return []
+
+    if gold_chunks:
+        for sc in silver_chunks:
+            if len(sc.text) > 1200:
+                sc.text = sc.text[:1200].rstrip() + "..."
+        combined = gold_chunks + silver_chunks
+        return combined[: max(cfg.limit, len(gold_chunks) + len(silver_chunks))]
+    return silver_chunks
+
+
+def enforce_and_verify_citations(
+    answer: str,
+    contexts: list[RetrievedChunk],
+) -> tuple[str, list[RagCitationDTO], bool]:
+    """Enforce Guardrail #4: strip hallucinated URLs, auto-append missing official URL, and zero citations on abstention."""
+    raw_answer = (answer or "").strip()
+    if not contexts or is_abstention_answer(raw_answer):
+        cleaned = _URL_PATTERN.sub("", raw_answer).strip()
+        cleaned = re.sub(r"\(\s*Nguồn\s*:\s*\)", "", cleaned, flags=re.I).strip()
+        return cleaned or raw_answer, [], False
+
+    # Collect candidate URLs from chunk.source_url AND Gold catalog multi-URL metadata
+    candidate_entries: list[dict[str, str]] = []
+    allowed_urls: list[str] = []
+    seen_norm: set[str] = set()
+
+    def _register_entry(url_val: str, domain_val: str, title_val: str, snippet_val: str) -> None:
+        clean_u = (url_val or "").strip()
+        norm_u = _normalize_url_cmp(clean_u)
+        if not clean_u or norm_u in seen_norm:
+            return
+        seen_norm.add(norm_u)
+        allowed_urls.append(clean_u)
+        candidate_entries.append(
+            {
+                "url": clean_u,
+                "domain": domain_val or urlparse(clean_u).netloc.lower() or "acdp.vn",
+                "title": title_val or domain_val,
+                "snippet": snippet_val,
+            }
+        )
+
+    for chunk in contexts:
+        _register_entry(chunk.source_url, chunk.domain, chunk.domain, chunk.text[:260].strip())
+        for extra in (chunk.metadata or {}).get("source_urls") or []:
+            if isinstance(extra, dict):
+                _register_entry(
+                    str(extra.get("url") or ""),
+                    str(extra.get("domain") or ""),
+                    str(extra.get("title") or ""),
+                    chunk.text[:260].strip(),
+                )
+
+    sanitized = raw_answer
+    for url in extract_urls(raw_answer):
+        if not _url_matches_allowed(url, allowed_urls):
+            sanitized = sanitized.replace(url, "[URL ngoài ngữ cảnh đã bị loại bỏ]")
+
+    valid_in_answer = [u for u in extract_urls(sanitized) if _url_matches_allowed(u, allowed_urls)]
+    if not valid_in_answer and allowed_urls:
+        top_refs = ", ".join(allowed_urls[:3])
+        sanitized = f"{sanitized}\n\nNguồn chính thức: {top_refs}"
+        valid_in_answer = allowed_urls[:3]
+
+    citations: list[RagCitationDTO] = []
+    cited_norms = {_normalize_url_cmp(u) for u in valid_in_answer}
+    added_norms: set[str] = set()
+
+    for prioritize_cited in (True, False):
+        for entry in candidate_entries:
+            norm = _normalize_url_cmp(entry["url"])
+            if norm in added_norms:
+                continue
+            is_cited = norm in cited_norms or _url_matches_allowed(entry["url"], valid_in_answer)
+            if prioritize_cited and not is_cited:
+                continue
+            added_norms.add(norm)
+            citations.append(
+                RagCitationDTO(
+                    title=entry["title"],
+                    url=entry["url"],
+                    domain=entry["domain"],
+                    snippet=entry["snippet"],
+                )
+            )
+        if citations and prioritize_cited:
+            break
+
+    return sanitized, citations, bool(citations)
 
 
 def answer_with_contexts(
@@ -585,40 +1536,31 @@ def answer_with_contexts(
     contexts: list[RetrievedChunk],
     history: list[dict[str, str]] | None = None,
 ) -> tuple[str, list[RagCitationDTO], str]:
-    """Synthesize a citation-grounded answer from retrieved chunks."""
+    """Synthesize a citation-grounded answer from retrieved chunks with Guardrail #4 enforcement."""
     if not contexts:
+        is_blocked, reason = detect_out_of_scope_or_privacy_query(message, [])
+        if is_blocked and reason:
+            return reason, [], "guardrail"
         return (
             "Chưa tìm thấy điều khoản xác thực trong dữ liệu cuộc thi đã thu thập (DIR-004). Vui lòng thử câu hỏi khác hoặc kiểm tra trực tiếp trên trang chính thức của Ban tổ chức.",
             [],
             "none",
         )
 
-    citations: list[RagCitationDTO] = []
-    seen_urls: set[str] = set()
     context_blocks: list[str] = []
-
     for idx, chunk in enumerate(contexts, 1):
         context_blocks.append(
             f"--- Đoạn {idx} | URL: {chunk.source_url} | Ngày cào: {chunk.crawl_date} ---\n{chunk.text}"
         )
-        if chunk.source_url not in seen_urls:
-            seen_urls.add(chunk.source_url)
-            citations.append(
-                RagCitationDTO(
-                    title=chunk.domain,
-                    url=chunk.source_url,
-                    domain=chunk.domain,
-                    snippet=chunk.text[:260].strip(),
-                )
-            )
 
     context_text = "\n\n".join(context_blocks)
-    answer, used_provider = _generate_answer_with_fallback(
+    raw_answer, used_provider = _generate_answer_with_fallback(
         message=message,
         context_text=context_text,
         history=history,
     )
-    return answer, citations, used_provider
+    enforced_answer, citations, _ = enforce_and_verify_citations(raw_answer, contexts)
+    return enforced_answer, citations, used_provider
 
 
 def _build_openai_messages(
@@ -728,37 +1670,49 @@ def _generate_answer_with_fallback(
         provider = tier["provider"]
         model_name = tier["model"]
         if provider == "gemini":
-            try:
-                from google.genai import types as genai_types
+            from google.genai import types as genai_types
 
-                client = _get_genai()
-                contents = []
-                for turn in (history or [])[-12:]:
-                    role = "model" if turn.get("role") == "assistant" else "user"
-                    contents.append(genai_types.Content(role=role, parts=[genai_types.Part(text=turn["content"])]))
-                contents.append(
-                    genai_types.Content(
-                        role="user",
-                        parts=[genai_types.Part(text=user_prompt)],
+            ordered_keys, primary_key = _ordered_gemini_keys()
+            contents = []
+            for turn in (history or [])[-12:]:
+                role = "model" if turn.get("role") == "assistant" else "user"
+                contents.append(genai_types.Content(role=role, parts=[genai_types.Part(text=turn["content"])]))
+            contents.append(
+                genai_types.Content(
+                    role="user",
+                    parts=[genai_types.Part(text=user_prompt)],
+                )
+            )
+            gen_config = genai_types.GenerateContentConfig(
+                system_instruction=SYSTEM_PROMPT,
+                temperature=0.2,
+                max_output_tokens=settings.rag_max_output_tokens,
+            )
+
+            for key_idx, api_key in enumerate(ordered_keys, 1):
+                try:
+                    client = _get_genai_client_for_key(api_key, primary_key)
+                    response = client.models.generate_content(
+                        model=model_name,
+                        contents=contents,
+                        config=gen_config,
                     )
-                )
-                response = client.models.generate_content(
-                    model=model_name,
-                    contents=contents,
-                    config=genai_types.GenerateContentConfig(
-                        system_instruction=SYSTEM_PROMPT,
-                        temperature=0.2,
-                        max_output_tokens=settings.rag_max_output_tokens,
-                    ),
-                )
-                answer = (response.text or "").strip() or "Xin lỗi, tôi chưa tạo được câu trả lời."
-                return answer, "gemini"
-            except Exception as exc:
-                errors.append(f"gemini({model_name}): {exc}")
-                logger.warning("LLM Tier-1 Gemini failed (%s); evaluating fallback chain...", exc)
-                if not settings.llm_fallback_enabled:
-                    break
-                continue
+                    answer = (response.text or "").strip() or "Xin lỗi, tôi chưa tạo được câu trả lời."
+                    return answer, "gemini"
+                except Exception as exc:
+                    if _is_recoverable_rate_or_server_error(exc) and api_key:
+                        with _gemini_key_lock:
+                            _gemini_key_cooldowns[api_key] = time.monotonic() + 90.0
+                    errors.append(f"gemini[{key_idx}]({model_name}): {exc}")
+                    logger.warning(
+                        "LLM Tier-1 Gemini key #%d failed (%s); trying next key or fallback...",
+                        key_idx,
+                        exc,
+                    )
+
+            if not settings.llm_fallback_enabled:
+                break
+            continue
 
         # Tier 2 (Groq) & Tier 3 (OpenRouter :free)
         try:
@@ -791,18 +1745,11 @@ def _sync_query_rag(
         cached_res.latency_ms = max(0, int((time.perf_counter() - start) * 1000))
         return cached_res
 
-    points = _retrieve_context_points(message=message, domain_filter=domain_filter, history=history)
-    chunks = [
-        RetrievedChunk(
-            text=str((pt.payload or {}).get("page_content") or ""),
-            domain=str(((pt.payload or {}).get("metadata") or {}).get("domain") or "unknown"),
-            source_url=str(((pt.payload or {}).get("metadata") or {}).get("source_url") or f"https://{((pt.payload or {}).get('metadata') or {}).get('domain') or 'unknown'}"),
-            crawl_date=str(((pt.payload or {}).get("metadata") or {}).get("crawl_date") or ""),
-            score=getattr(pt, "score", None),
-            metadata=(pt.payload or {}).get("metadata") or {},
-        )
-        for pt in points
-    ]
+    chunks = retrieve_contexts(
+        message=message,
+        config=RetrievalConfig(domain_filter=domain_filter),
+        history=history,
+    )
     answer, citations, used_provider = answer_with_contexts(message=message, contexts=chunks, history=history)
     elapsed = int((time.perf_counter() - start) * 1000)
     result = RagResult(

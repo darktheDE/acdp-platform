@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
-import { Bookmark, Bot, Compass, LayoutDashboard, LogIn, LogOut, Menu, ShieldCheck, UserCircle, X } from "lucide-react";
+import { Bookmark, Bot, Compass, LayoutDashboard, LogIn, LogOut, Menu, ShieldCheck, UserCircle, Users, X } from "lucide-react";
 import { LogoFull } from "@/components/brand/AcdpLogo";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { useAuth } from "@/lib/auth-context";
@@ -13,6 +13,7 @@ const BASE_NAV_ITEMS = [
   { href: "/competitions", label: "Khám phá", icon: Compass },
   { href: "/copilot", label: "Trợ lý Thể lệ", icon: Bot },
   { href: "/bookmarks", label: "Đã lưu", icon: Bookmark },
+  { href: "/teams", label: "Đội thi", icon: Users },
 ];
 
 export function TopNav() {
@@ -41,7 +42,7 @@ export function TopNav() {
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur print:hidden">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         <div className="flex items-center gap-3">
           <button
