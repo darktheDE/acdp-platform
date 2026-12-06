@@ -8,13 +8,21 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from prefect.settings import (
+
+pytestmark = pytest.mark.heavy_extras
+
+pytest.importorskip("prefect")
+pytest.importorskip("langchain_core")
+pytest.importorskip("langchain_qdrant")
+pytest.importorskip("crawl4ai")
+
+from prefect.settings import (  # noqa: E402
     PREFECT_API_URL,
     PREFECT_SERVER_ALLOW_EPHEMERAL_MODE,
     temporary_settings,
 )
 
-from acdp.v2 import (
+from acdp.v2 import (  # noqa: E402
     bronze_validate,
     data_contracts,
     gold_star_schema,
@@ -23,11 +31,9 @@ from acdp.v2 import (
     run_manifest,
     silver_transform,
 )
-from acdp.v2.data_contracts import DataContractViolationError
-from acdp.v2.flow import medallion_pipeline as flow_mod
-from acdp.v2.run_manifest import DEFAULT_DQ04_FIXTURE, PipelineRunManifest, trace_lineage
-
-pytestmark = pytest.mark.heavy_extras
+from acdp.v2.data_contracts import DataContractViolationError  # noqa: E402
+from acdp.v2.flow import medallion_pipeline as flow_mod  # noqa: E402
+from acdp.v2.run_manifest import DEFAULT_DQ04_FIXTURE, PipelineRunManifest, trace_lineage  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 V2_FLOW_PATH = REPO_ROOT / "src" / "acdp" / "v2" / "flow" / "medallion_pipeline.py"

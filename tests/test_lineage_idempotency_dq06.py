@@ -6,15 +6,19 @@ import json
 from pathlib import Path
 
 import pytest
-from langchain_core.documents import Document
-from pydantic import ValidationError
-from qdrant_client import QdrantClient
-
-from acdp.v2 import rag_ingest
-from acdp.v2 import run_manifest as rm
-from acdp.v2.silver_transform import EXTRACTION_PROMPT_SHA256, SILVER_SCHEMA_SHA256
 
 pytestmark = pytest.mark.heavy_extras
+
+pytest.importorskip("langchain_core")
+pytest.importorskip("langchain_qdrant")
+
+from langchain_core.documents import Document  # noqa: E402
+from pydantic import ValidationError  # noqa: E402
+from qdrant_client import QdrantClient  # noqa: E402
+
+from acdp.v2 import rag_ingest  # noqa: E402
+from acdp.v2 import run_manifest as rm  # noqa: E402
+from acdp.v2.silver_transform import EXTRACTION_PROMPT_SHA256, SILVER_SCHEMA_SHA256  # noqa: E402
 
 
 def test_e2e_two_consecutive_runs_are_100pct_idempotent() -> None:

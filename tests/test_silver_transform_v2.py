@@ -7,10 +7,14 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from acdp.v2 import rag_ingest, silver_transform
-from acdp.v2.schemas import Competition, CompetitionExtractionResult
-
 pytestmark = pytest.mark.heavy_extras
+
+pytest.importorskip("langchain_core")
+pytest.importorskip("langchain_qdrant")
+pytest.importorskip("crawl4ai")
+
+from acdp.v2 import rag_ingest, silver_transform  # noqa: E402
+from acdp.v2.schemas import Competition, CompetitionExtractionResult  # noqa: E402
 
 
 class InMemoryR2Client:
