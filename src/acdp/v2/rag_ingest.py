@@ -41,6 +41,7 @@ from qdrant_client.http.models import (
     Filter,
     MatchValue,
     PayloadSchemaType,
+    PointIdsList,
     VectorParams,
 )
 
@@ -276,11 +277,13 @@ def load_gold_explorer_metadata(
 
     table = pq.read_table(io.BytesIO(raw))
     for row in table.to_pylist():
-        canon_url = normalize_canonical_url(row.get("canonical_url"), row.get("name") or "")
+        canon_raw = str(row.get("canonical_url") or "").strip()
+        canon_url = normalize_canonical_url(canon_raw, row.get("name") or "")
         record = {
             "competition_key": str(row.get("competition_key") or ""),
             "competition_name": str(row.get("name") or ""),
-            "canonical_url": canon_url,
+            "canonical_url": canon_raw or canon_url,
+            "normalized_url": canon_url,
             "domain_groups": list(row.get("domain_groups") or []),
             "domain_slugs": list(row.get("domain_slugs") or []),
             "mode_canonical": str(row.get("mode_canonical") or "Unknown"),
@@ -493,27 +496,7 @@ def chunk_single_document(chunker: PercentileSemanticChunker, doc: Document) -> 
     return parts
 
 
-def ensure_collection(
-    qdrant_client: QdrantClient,
-    embeddings: Embeddings,
-    collection_name: str,
-    expected_dim: int,
-) -> None:
-    if not qdrant_client.collection_exists(collection_name):
-        dim = len(embeddings.embed_query("dimension probe"))
-        qdrant_client.create_collection(
-            collection_name=collection_name,
-            vectors_config=VectorParams(size=dim, distance=Distance.COSINE),
-        )
-    else:
-        info = qdrant_client.get_collection(collection_name)
-        vec_cfg = info.config.params.vectors
-        existing_dim = vec_cfg.size if isinstance(vec_cfg, VectorParams) else None
-        if existing_dim is not None and existing_dim != expected_dim:
-            raise RuntimeError(
-                f"Collection '{collection_name}' dim={existing_dim} != expected {expected_dim}."
-            )
-
+def _ensure_payload_indexes(qdrant_client: QdrantClient, collection_name: str) -> None:
     payload_indexes = (
         ("metadata.domain", PayloadSchemaType.KEYWORD),
         ("metadata.canonical_url", PayloadSchemaType.KEYWORD),
@@ -534,6 +517,32 @@ def ensure_collection(
             )
         except NotImplementedError:
             continue
+
+
+def ensure_collection(
+    qdrant_client: QdrantClient,
+    embeddings: Embeddings | None,
+    collection_name: str,
+    expected_dim: int,
+) -> None:
+    if not qdrant_client.collection_exists(collection_name):
+        if embeddings is None:
+            raise RuntimeError(f"Collection '{collection_name}' does not exist and embeddings is None.")
+        dim = len(embeddings.embed_query("dimension probe"))
+        qdrant_client.create_collection(
+            collection_name=collection_name,
+            vectors_config=VectorParams(size=dim, distance=Distance.COSINE),
+        )
+    else:
+        info = qdrant_client.get_collection(collection_name)
+        vec_cfg = info.config.params.vectors
+        existing_dim = vec_cfg.size if isinstance(vec_cfg, VectorParams) else None
+        if existing_dim is not None and existing_dim != expected_dim:
+            raise RuntimeError(
+                f"Collection '{collection_name}' dim={existing_dim} != expected {expected_dim}."
+            )
+
+    _ensure_payload_indexes(qdrant_client, collection_name)
 
 
 def ingest_documents_idempotent(
@@ -705,16 +714,184 @@ def ingest(
     }
 
 
+def sync_qdrant_gold_payloads(
+    qdrant_client: QdrantClient | None = None,
+    s3_client: Any | None = None,
+    bucket_name: str | None = None,
+    collection_name: str | None = None,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Synchronize Gold mart_competition_explorer metadata onto existing Qdrant points (0 embedding tokens).
+
+    Also removes stale Bronze v1 points without Gold mapping and deduplicates multi-source http:// aliases
+    so each Gold competition has one clean set of Silver+Gold chunks.
+    """
+    active_bucket = (bucket_name or settings.bucket_name).strip()
+    if not active_bucket:
+        raise RuntimeError("BUCKET_NAME is required to read gold/mart_competition_explorer.parquet.")
+
+    s3 = s3_client or settings.create_r2_client()
+    qc = qdrant_client or QdrantClient(
+        url=settings.get_qdrant_url(),
+        api_key=settings.get_qdrant_api_key(),
+        timeout=30,
+    )
+    target_collection = collection_name or settings.get_qdrant_collection()
+    embedding_dim = int(os.getenv("CLOUDFLARE_EMBEDDING_DIM", "1024"))
+    ensure_collection(qc, None, target_collection, embedding_dim)
+
+    gold_by_url, gold_by_domain = load_gold_explorer_metadata(s3, active_bucket)
+    if not gold_by_url:
+        raise RuntimeError("Gold mart_competition_explorer.parquet returned 0 competitions; aborting sync.")
+
+    gold_by_name: dict[str, dict[str, Any]] = {
+        rec["competition_name"].strip().lower(): rec
+        for rec in gold_by_url.values()
+        if rec.get("competition_name")
+    }
+
+    # Scroll all existing points in Qdrant
+    all_points: list[Any] = []
+    offset = None
+    while True:
+        batch, offset = qc.scroll(
+            collection_name=target_collection,
+            limit=256,
+            offset=offset,
+            with_payload=True,
+            with_vectors=False,
+        )
+        all_points.extend(batch)
+        if offset is None:
+            break
+
+    stale_ids: list[Any] = []
+    matched_groups: dict[str, dict[tuple[str, str], list[tuple[Any, dict[str, Any]]]]] = defaultdict(
+        lambda: defaultdict(list)
+    )
+
+    for pt in all_points:
+        payload = pt.payload or {}
+        meta = dict(payload.get("metadata") or {})
+        raw_url = str(meta.get("canonical_url") or meta.get("source_url") or "").strip()
+        norm_url = normalize_canonical_url(raw_url, str(meta.get("competition_name") or "")) if raw_url else ""
+        domain = str(meta.get("domain") or "").strip().lower()
+        domain_no_www = domain[4:] if domain.startswith("www.") else domain
+        comp_name_key = str(meta.get("competition_name") or "").strip().lower()
+        layer = meta.get("layer")
+
+        gold_rec = (
+            gold_by_url.get(norm_url)
+            or gold_by_domain.get(domain_no_www)
+            or gold_by_name.get(comp_name_key)
+        )
+        if not gold_rec or layer is None:
+            stale_ids.append(pt.id)
+            continue
+
+        ckey = gold_rec["competition_key"]
+        matched_groups[ckey][(domain, raw_url)].append((pt.id, meta))
+
+    duplicate_ids: list[Any] = []
+    updates_by_ckey: dict[str, tuple[dict[str, Any], list[Any]]] = {}
+
+    for ckey, src_groups in matched_groups.items():
+        first_id, first_meta = next(iter(next(iter(src_groups.values()))))
+        raw_first = str(first_meta.get("canonical_url") or first_meta.get("source_url") or "")
+        gold_rec = (
+            gold_by_url.get(normalize_canonical_url(raw_first))
+            or gold_by_domain.get(str(first_meta.get("domain") or "").lower().removeprefix("www."))
+            or gold_by_name.get(str(first_meta.get("competition_name") or "").strip().lower())
+        )
+        assert gold_rec is not None
+        canonical_host = urlparse(gold_rec["canonical_url"]).netloc.lower().removeprefix("www.")
+
+        def _group_rank(
+            item: tuple[tuple[str, str], list[tuple[Any, dict[str, Any]]]],
+            target_host: str = canonical_host,
+        ) -> tuple[int, int, int]:
+            (grp_domain, grp_url), grp_pts = item
+            grp_host = grp_domain.removeprefix("www.")
+            is_https = 1 if grp_url.lower().startswith("https://") else 0
+            host_match = 1 if grp_host == target_host else 0
+            return (host_match, is_https, len(grp_pts))
+
+        ranked = sorted(src_groups.items(), key=_group_rank, reverse=True)
+        _, keep_pts = ranked[0]
+        for _, dup_pts in ranked[1:]:
+            duplicate_ids.extend(pid for pid, _ in dup_pts)
+
+        gold_patch = {
+            "competition_key": ckey,
+            "competition_name": gold_rec["competition_name"],
+            "canonical_url": gold_rec["canonical_url"],
+            "source_url": gold_rec["canonical_url"],
+            "domain": urlparse(gold_rec["canonical_url"]).netloc.lower() or first_meta.get("domain"),
+            "domain_groups": gold_rec["domain_groups"],
+            "domain_slugs": gold_rec["domain_slugs"],
+            "mode_canonical": gold_rec["mode_canonical"],
+            "is_free": gold_rec["is_free"],
+            "total_prize_vnd": gold_rec["total_prize_vnd"],
+            "has_scholarship": gold_rec["has_scholarship"],
+            "registration_status": gold_rec["registration_status"],
+            "registration_deadline_raw": gold_rec["registration_deadline_raw"],
+            "team_size_min": gold_rec["team_size_min"],
+            "team_size_max": gold_rec["team_size_max"],
+            "team_profile": gold_rec["team_profile"],
+            "gold_enriched": True,
+            "layer": "silver+gold",
+        }
+        updates_by_ckey[ckey] = (gold_patch, [pid for pid, _ in keep_pts])
+
+    delete_ids = stale_ids + duplicate_ids
+    updated_count = sum(len(pids) for _, pids in updates_by_ckey.values())
+
+    if not dry_run:
+        if delete_ids:
+            qc.delete(
+                collection_name=target_collection,
+                points_selector=PointIdsList(points=delete_ids),
+            )
+        for gold_patch, pids in updates_by_ckey.values():
+            qc.set_payload(
+                collection_name=target_collection,
+                payload=gold_patch,
+                points=pids,
+                key="metadata",
+            )
+
+    summary = {
+        "collection": target_collection,
+        "dry_run": dry_run,
+        "scanned_points": len(all_points),
+        "gold_competitions_matched": len(matched_groups),
+        "updated_points": updated_count,
+        "deleted_stale_v1_points": len(stale_ids),
+        "deleted_duplicate_points": len(duplicate_ids),
+        "remaining_points": len(all_points) - len(delete_ids),
+    }
+    print(f">> Qdrant Gold Payload Sync Summary: {json.dumps(summary, ensure_ascii=False)}")
+    return summary
+
+
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="ACDP v2 Silver-to-Qdrant Vector Ingestion")
     parser.add_argument("--date", type=str, default=None, help="Target Silver date (YYYY-MM-DD)")
     parser.add_argument("--dry-run", action="store_true", help="Load Silver Markdown only without embedding/upsert")
     parser.add_argument("--max-docs", type=int, default=0, help="Optional cap on Silver documents to ingest")
+    parser.add_argument(
+        "--sync-gold-payloads",
+        action="store_true",
+        help="Sync Gold mart metadata onto existing Qdrant points and remove stale/duplicate points (0 embedding cost)",
+    )
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> None:
     args = _parse_args(argv)
+    if args.sync_gold_payloads:
+        sync_qdrant_gold_payloads(dry_run=args.dry_run)
+        return
     ingest(target_date=args.date, dry_run=args.dry_run, max_docs=args.max_docs)
 
 
