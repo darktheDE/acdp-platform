@@ -25,7 +25,6 @@ from urllib.parse import parse_qsl, urlencode, urljoin, urlparse, urlunparse
 
 import defusedxml.ElementTree as ET
 import httpx
-from bs4 import BeautifulSoup
 from pydantic import BaseModel, Field
 
 from acdp.config import settings
@@ -352,6 +351,8 @@ def parse_gdelt_response(payload: dict) -> list[DiscoveredCandidate]:
 
 def parse_hub_html(html_text: str, hub: HubSourceConfig) -> list[DiscoveredCandidate]:
     """Extract competition links from public Vietnamese/event hub HTML pages."""
+    from bs4 import BeautifulSoup
+
     soup = BeautifulSoup(html_text, "lxml")
     candidates: list[DiscoveredCandidate] = []
 

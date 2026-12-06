@@ -10,6 +10,8 @@ import pytest
 from acdp.v2 import rag_ingest, silver_transform
 from acdp.v2.schemas import Competition, CompetitionExtractionResult
 
+pytestmark = pytest.mark.heavy_extras
+
 
 class InMemoryR2Client:
     """Minimal in-memory boto3 S3/R2 stub for deterministic Bronze->Silver->RAG tests."""

@@ -50,7 +50,7 @@ Kết luận về Query Engine: **Nên giữ DuckDB làm bộ máy truy vấn l�
 
 ### 2.2. Đánh giá tầng Backend API: Có nhất thiết phải dùng FastAPI không?
 
-Hiện trạng mã nguồn `src/acdp/api/` đã hoàn thiện toàn bộ cụm endpoint (`auth`, `bookmarks`, `competitions`, `analytics`, `rag`) theo hợp đồng OpenAPI 3.1 (`SPEC-0004`). Tuy nhiên, đối chiếu với định hướng tối giản *"Next.js + Supabase + TailwindCSS"* trong [`.scratchpad/22112026.md`](../../.scratchpad/22112026.md), nhóm có ba phương án cấu trúc tầng Backend:
+Hiện trạng mã nguồn `src/acdp/api/` đã hoàn thiện toàn bộ cụm endpoint (`auth`, `bookmarks`, `competitions`, `analytics`, `rag`) theo hợp đồng OpenAPI 3.1 (`SPEC-0004`). Tuy nhiên, đối chiếu với định hướng tối giản *"Next.js + Supabase + TailwindCSS"* trong `.scratchpad/22112026.md`, nhóm có ba phương án cấu trúc tầng Backend:
 
 | Phương án | Kiến trúc triển khai | Tận dụng mã nguồn hiện tại | Rủi ro vận hành & Cold Start | Phán quyết đề xuất |
 | :--- | :--- | :--- | :--- | :--- |
@@ -58,7 +58,7 @@ Hiện trạng mã nguồn `src/acdp/api/` đã hoàn thiện toàn bộ cụm e
 | **PA-2: Gộp FastAPI vào Next.js BFF + Supabase** | `Next.js 16 + Route Handlers (Vercel)` $\rightarrow$ `Supabase (Auth/DB)` + `R2` + `Qdrant JS` | Loại bỏ máy chủ Python phục vụ; phải viết lại các route từ Python sang TypeScript | Phải chuyển đổi xác thực JWT sang Supabase Auth và cấu hình `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` nếu nhúng `@duckdb/node-api` | **Phương án tối giản thay thế** nếu muốn 1 deploy duy nhất |
 | **PA-3: Viết lại sang Rust (`Axum` + `DataFusion`)** | `Next.js` (hoặc Leptos) $\rightarrow$ `Rust Axum (Koyeb 512 MB)` | Bỏ toàn bộ code `src/acdp/api/` | Tốn công sức phát triển gấp 3–5 lần cho các tính năng KLTN (`TASK-SRV-01..05`), thiếu hệ sinh thái RAG/LLM trưởng thành | **Bác bỏ chuyển đổi toàn phần** |
 
-Phân tích câu hỏi chuyển sang **Rust** (từ [`.scratchpad/22112026.md`](../../.scratchpad/22112026.md)): Rust (`Axum` + `Apache DataFusion`) tiết kiệm bộ nhớ đáng kể (`~40 MB` RAM so với `~220–300 MB` RAM của Python), rất hợp với PaaS giới hạn `512 MB` RAM. Tuy nhiên, tại quy mô TLCN (`15–20` cuộc thi) và KLTN (`100–500` cuộc thi), nút thắt của dự án nằm ở độ chính xác bóc tách thể lệ, nghiệp vụ Ghép đội (`TASK-SRV-02`), RAG cá nhân hóa (`TASK-SRV-04`) và dịch vụ thông báo (`TASK-SRV-05`), không nằm ở thông lượng CPU của API. Do đó, giữ hệ sinh thái Python/TypeScript (PA-1 hoặc PA-2) bảo đảm tiến độ bảo vệ đề tài, trong khi vẫn mở ngỏ khả năng thực nghiệm Rust ở mức nghiên cứu so sánh hiệu năng nếu nhóm muốn làm điểm nhấn phụ tại KLTN.
+Phân tích câu hỏi chuyển sang **Rust** (từ `.scratchpad/22112026.md`): Rust (`Axum` + `Apache DataFusion`) tiết kiệm bộ nhớ đáng kể (`~40 MB` RAM so với `~220–300 MB` RAM của Python), rất hợp với PaaS giới hạn `512 MB` RAM. Tuy nhiên, tại quy mô TLCN (`15–20` cuộc thi) và KLTN (`100–500` cuộc thi), nút thắt của dự án nằm ở độ chính xác bóc tách thể lệ, nghiệp vụ Ghép đội (`TASK-SRV-02`), RAG cá nhân hóa (`TASK-SRV-04`) và dịch vụ thông báo (`TASK-SRV-05`), không nằm ở thông lượng CPU của API. Do đó, giữ hệ sinh thái Python/TypeScript (PA-1 hoặc PA-2) bảo đảm tiến độ bảo vệ đề tài, trong khi vẫn mở ngỏ khả năng thực nghiệm Rust ở mức nghiên cứu so sánh hiệu năng nếu nhóm muốn làm điểm nhấn phụ tại KLTN.
 
 ### 2.3. Phán quyết lộ trình TLCN đến KLTN: Giữ nguyên hay phải chuyển đổi?
 

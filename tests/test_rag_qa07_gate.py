@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from acdp.api.services.rag_service import (
     RetrievedChunk,
     answer_with_contexts,
@@ -16,6 +18,8 @@ from acdp.api.services.rag_service import (
     is_abstention_answer,
     match_competitions_in_query,
 )
+from acdp.config import AppConfig
+from acdp.v2.experiment_store import has_r2_credentials
 from acdp.v2.rag_qa07_gate import (
     DEFAULT_QA07_DATASET_PATH,
     audit_citation_and_abstention,
@@ -108,9 +112,13 @@ _SAMPLE_CATALOG = [
 ]
 
 
+@pytest.mark.local_experiment
 def test_qa07_dataset_validates_against_qa03_and_rtm() -> None:
     """Verify qa07-golden-qa-v1.jsonl has >=30 queries, P1-P3 coverage, and valid BQ/US links."""
-    report = validate_golden_qa_dataset(Path(DEFAULT_QA07_DATASET_PATH))
+    target_path = Path(DEFAULT_QA07_DATASET_PATH)
+    if not target_path.is_file() and not has_r2_credentials(AppConfig(_env_file=None)):
+        pytest.skip("R2 experiment dataset not present locally and R2 credentials not configured.")
+    report = validate_golden_qa_dataset(target_path)
     assert report["valid"] is True
     assert report["total_queries"] == 36
     assert report["positive_queries"] == 30

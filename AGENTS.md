@@ -131,6 +131,8 @@ All agents operating in this repository must strictly adhere to the continuous d
    - Every completed task must include: primary `.md` deliverable + registry sync, measured benchmark table, interactive `*-visual-dossier.html`, verified Search Provenance URLs (`verify_links.py`), automated `pytest` suite, step-by-step manual test & CLI demo runbook with verbatim captured outputs, and zero-drift/anti-slop closure validated via `check_delivery_package.py`.
 18. 🔒 **Main-Only CI/CD & FE/BE Deployment Rule (DIR-025)**:
    - All GitHub Actions workflows (`.github/workflows/ci-validation.yml`, `keep-alive.yml`, `deploy-production.yml`) and FE/BE deployment configs (`apps/web/vercel.json`, `render.yaml`) run exclusively when code is merged into `main` (`refs/heads/main`); never run CI/CD jobs or Preview Deployments on `develop`, `*-dev`, or unmerged Pull Requests.
+19. 🧪 **Test Tiering (Local vs CI vs Production) & Zero-Gitignore CI (DIR-026)**:
+   - Run `@pytest.mark.docs` (`audit_doc_drift.py`, `check_delivery_package.py`), `@pytest.mark.local_experiment` (`docs/experiments/data/`), and `@pytest.mark.heavy_extras` (Prefect, Crawl4AI, Ragas, LangChain) **locally** via `scripts/run_local_checks.py`; keep GitHub Actions `ci-validation.yml` strictly 0-secret, path-filtered, lean (`base` / `base+dev`), and 100% immune to `.gitignore` exclusions (`tests/test_ci_gitignore_safety.py`), while `deploy-production.yml` runs live `prod_verify --strict-prod` post-deploy.
 
 
 

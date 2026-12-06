@@ -51,6 +51,10 @@ _delta_log/
 /data/
 docs/experiments/data/
 
+# Allow deterministic CI test fixtures even if future fixtures use .jsonl/.csv/.parquet
+!tests/fixtures/
+!tests/fixtures/**
+
 
 # Vector Store local mounts
 qdrant_storage/

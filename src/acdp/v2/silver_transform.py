@@ -28,15 +28,16 @@ import uuid
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qsl, urlencode, urljoin, urlparse, urlunparse
 
-import instructor
-from bs4 import BeautifulSoup
-from crawl4ai.markdown_generation_strategy import DefaultMarkdownGenerator
 from dotenv import find_dotenv, load_dotenv
 
 from acdp.config import settings
+
+if TYPE_CHECKING:
+    from bs4 import BeautifulSoup
+    from crawl4ai.markdown_generation_strategy import DefaultMarkdownGenerator
 from acdp.v2.data_contracts import (
     DataContractViolationError,
     _build_gate_report,
@@ -419,9 +420,14 @@ def html_to_clean_markdown(
     md_generator: DefaultMarkdownGenerator | None = None,
 ) -> str:
     """Convert one or more (url, html) pages into Clean Markdown strictly in RAM."""
-    generator = md_generator or DefaultMarkdownGenerator(
-        options={"ignore_images": True, "body_width": 0}
-    )
+    if md_generator is None:
+        from crawl4ai.markdown_generation_strategy import DefaultMarkdownGenerator
+
+        generator = DefaultMarkdownGenerator(
+            options={"ignore_images": True, "body_width": 0}
+        )
+    else:
+        generator = md_generator
     sections: list[str] = []
     for page_url, page_html in pages:
         result = generator.generate_markdown(
@@ -612,6 +618,8 @@ NOISY_CONTAINER_MARKERS = (
 
 def _prune_layout_noise(soup: BeautifulSoup) -> BeautifulSoup:
     """Return a cloned BeautifulSoup with nav/header/footer/aside/ad-banners removed."""
+    from bs4 import BeautifulSoup
+
     cloned = BeautifulSoup(str(soup), "html.parser")
     for tag in cloned.find_all(["nav", "header", "footer", "aside"]):
         tag.decompose()
@@ -769,6 +777,8 @@ def extract_deterministic_signals(
     )
 
     if is_html:
+        from bs4 import BeautifulSoup
+
         all_official_candidates: list[str] = []
         all_rules: list[str] = []
         is_primary_aggregator = is_media_or_aggregator_url(primary_url)
@@ -972,6 +982,8 @@ def build_llm_user_prompt(signals: DeterministicSignals, clean_md: str) -> str:
 
 def _create_instructor_client():
     """Initialize Instructor client (Gemini OpenAI-compatible endpoint, Ollama, or LiteLLM)."""
+    import instructor
+
     gemini_key = settings.gemini_api_key or settings.google_api_key or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
     if gemini_key and "your_gemini" not in gemini_key:
         from openai import OpenAI
@@ -1235,6 +1247,8 @@ def run_silver_transform(
 
     if max_items > 0:
         snapshots = snapshots[:max_items]
+
+    from crawl4ai.markdown_generation_strategy import DefaultMarkdownGenerator
 
     md_generator = DefaultMarkdownGenerator(options={"ignore_images": True, "body_width": 0})
 

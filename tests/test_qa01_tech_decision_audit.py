@@ -8,7 +8,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from acdp.config import AppConfig
+
+pytestmark = pytest.mark.docs
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DELIVERABLE_MD = REPO_ROOT / "docs" / "deliverables" / "TASK-QA-01-tech-decision-theory-practice-audit.md"

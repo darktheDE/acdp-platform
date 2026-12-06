@@ -16,7 +16,6 @@ dependencies = [
     "google-genai>=2.34.0",
     "greenlet>=3.1.0",
     "httpx>=0.28.0",
-    "langchain-ollama>=1.1.0",
     "pwdlib[argon2]>=0.2.1",
     "pyarrow>=26.0.0",
     "pydantic>=2.14.0",
@@ -51,6 +50,9 @@ eval = [
     "ragas>=0.3",
     "rank-bm25>=0.2.2",
 ]
+ollama = [
+    "langchain-ollama>=1.1.0",
+]
 
 [dependency-groups]
 dev = [
@@ -78,3 +80,12 @@ ignore = ["E501"]
 [tool.ruff.lint.per-file-ignores]
 "src/acdp/api/**/*.py" = ["B008"]
 "src/acdp/1_crawl_to_bronze.py" = ["B023"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "docs: Local task-closure documentation, deliverable, and governance audits (not run in CI).",
+    "local_experiment: Local/R2 tests requiring gitignored docs/experiments/data/ artifacts (not run in CI).",
+    "heavy_extras: Tests requiring optional ingest/rag-ui/pipeline/eval extras (Crawl4AI, Prefect, Ragas, LangChain).",
+    "production: Live cloud production verification tests against deployed Render/Vercel URLs.",
+]

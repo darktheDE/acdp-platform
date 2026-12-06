@@ -215,8 +215,7 @@
       "priority": "high",
       "problem_statement": "Prove Crawl4AI + R2 ingestion feasibility.",
       "deliverables": [
-        "src/acdp/1_crawl_to_bronze.py",
-        "data/raw/markdown"
+        "src/acdp/1_crawl_to_bronze.py"
       ],
       "updated_at": "2026-10-15"
     },
@@ -1146,18 +1145,20 @@
       "owner": "Hung",
       "status": "todo",
       "priority": "medium",
-      "problem_statement": "Bổ sung thông báo người dùng và triển khai dịch vụ gửi email tự động khi hệ thống thu thập được cuộc thi mới.",
+      "problem_statement": "Bổ sung thông báo người dùng và triển khai luồng gửi email thông báo cuộc thi mới (hoặc gia hạn hạn nộp) dựa trên bảng sự kiện gold_change_events từ TASK-GLD-03, tái sử dụng tầng EmailService dùng chung từ TASK-SRV-06 (Resend Free 3.000 email/tháng, 100/ngày + Brevo Free 300/ngày fallback; loại bỏ Cloudflare Email Sending Free cho người nhận ngoài do giới hạn E_RECIPIENT_PLAN_RESTRICTED) và hỗ trợ tùy chọn đăng ký theo lĩnh vực trong /profile kèm liên kết hủy đăng ký (unsubscribe).",
       "research_questions": [
-        "Chọn Resend hay Cloudflare Email Workers Free Tier cho thông báo định kỳ?"
+        "Cấu trúc batch digest và cơ chế gộp thông báo theo lĩnh vực quan tâm nào tối ưu hạn mức 100 email/ngày của Resend Free và 300/ngày của Brevo Free?"
       ],
       "acceptance_criteria": [
-        "Gửi email thông báo tự động khi có bản ghi cuộc thi mới khớp đăng ký."
+        "Tái sử dụng EmailService từ TASK-SRV-06 để gửi email thông báo tự động khi gold_change_events (TASK-GLD-03) có cuộc thi mới khớp lĩnh vực đăng ký.",
+        "Hỗ trợ bật/tắt nhận thông báo theo lĩnh vực ở /profile, liên kết hủy đăng ký một chạm và ghi log chống gửi trùng."
       ],
       "deliverables": [
-        "src/acdp/api/services"
+        "src/acdp/api/services",
+        "docs/deliverables/TASK-SRV-05-new-competition-mail-alerts.md"
       ],
-      "notes": "",
-      "updated_at": "2026-11-22"
+      "notes": "Phụ thuộc TASK-SRV-06 (EmailService dùng chung) và TASK-GLD-03 (gold_change_events).",
+      "updated_at": "2026-12-06"
     },
     {
       "id": "TASK-OPS-01",
@@ -2019,23 +2020,23 @@
       "is_no_code": false,
       "owner": "Hung & Duy",
       "status": "todo",
-      "priority": "medium",
-      "problem_statement": "Vấn đề: Ở quy mô KLTN (100–500 cuộc thi + cộng đồng CLB dùng thật), việc phụ thuộc chính vào hạn mức free của Gemini (RPM/RPD thấp) dễ gây nghẽn HTTP 429 cho cả bước bóc tách Silver lẫn chatbot /copilot; chuỗi fallback sơ bộ từ TASK-CLD-06 chưa có quota-aware routing, cơ chế dự phòng embedding và cache bền vững. Kiểm chứng 3 trục — Lý thuyết: kiến trúc Multi-Provider LLM Gateway, thuật toán Weighted/Priority Routing, Circuit Breaker và Semantic Caching; Thực tiễn: kết hợp nhiều API miễn phí/chi phí 0đ phổ biến (Groq LPU, OpenRouter :free pool, Cloudflare Workers AI 10k Neurons/day, Google Gemini/Gemma, GitHub Models / Ollama), đọc header X-RateLimit-Remaining để chuyển hướng chủ động trước khi dính 429; Người dùng: sinh viên CLB hỏi đáp hoặc hệ thống tự cào ban đêm không bị gián đoạn dịch vụ. Phương pháp: nghiên cứu hạn mức cập nhật 2026 của từng provider, xây dựng lớp AI Gateway thống nhất cho cả Silver v2 và RAG Service, tích hợp Semantic/Exact Cache và kiểm thử chịu tải giả lập sập/hết quota provider chính. Tiêu chí chấp nhận: tách cấu hình xoay vòng provider cho cả Silver Extraction và RAG; giả lập lỗi 429/503 tự động chuyển luồng mượt với tỷ lệ thành công >= 99%. Phụ thuộc: sau TASK-CLD-06 và TASK-BE-01; hoàn thành trước TASK-USR-01.",
+      "priority": "high",
+      "problem_statement": "Vấn đề: Ở quy mô KLTN (100–500 cuộc thi + cộng đồng CLB dùng thật), việc phụ thuộc chính vào hạn mức free của Gemini (RPM/RPD thấp) dễ gây nghẽn HTTP 429 cho cả bước bóc tách Silver lẫn chatbot /copilot; chuỗi fallback sơ bộ từ TASK-CLD-06 chưa có quota-aware routing, cơ chế dự phòng embedding và cache bền vững. Kiểm chứng 3 trục — Lý thuyết: kiến trúc Multi-Provider LLM Gateway, thuật toán Weighted/Priority Routing, Circuit Breaker và Semantic Caching; Thực tiễn: kết hợp các nhà cung cấp miễn phí 2026 (Groq ~30 RPM/1.000 RPD, Cloudflare Workers AI 10.000 Neurons/ngày, OpenRouter :free ~20 RPM/50–500 RPD, Google Gemini/Gemma Pool, tùy chọn Ollama self-hosted; lưu ý Cerebras đã chuyển sang trial giới hạn ngày cần thẻ nên không tính là free vĩnh viễn), đọc header X-RateLimit-Remaining để chuyển hướng chủ động trước khi dính 429; Người dùng: sinh viên CLB hỏi đáp hoặc hệ thống tự cào ban đêm không bị gián đoạn dịch vụ. Phương pháp: xây dựng lớp AI Gateway thống nhất cho cả Silver v2 và RAG Service, kết nối trực tiếp với tầng Cloud Cache dùng chung từ TASK-CLD-10 và đóng vai trò tầng provider pool cho Bộ điều phối AI Đa tầng ở TASK-AI-02. Tiêu chí chấp nhận: tách cấu hình xoay vòng provider cho cả Silver Extraction và RAG; giả lập lỗi 429/503 tự động chuyển luồng mượt với tỷ lệ thành công >= 99%. Phụ thuộc: sau TASK-CLD-06, TASK-BE-01 và TASK-CLD-10; làm nền cho TASK-AI-02 và hoàn thành trước TASK-USR-01.",
       "research_questions": [
         "Tổ hợp Free-Tier LLM & Embedding Providers nào cho độ ổn định và thông lượng tốt nhất khi kết hợp Silver Batch Extraction và Interactive RAG?"
       ],
       "acceptance_criteria": [
-        "Xây dựng AI Gateway đa nhà cung cấp miễn phí (Groq, OpenRouter :free, Cloudflare Workers AI, Gemini/Gemma, GitHub Models/Ollama) dùng chung cho Silver Extraction và /copilot RAG.",
-        "Hỗ trợ quota-aware routing (theo dõi header rate-limit/cooldown), circuit breaker và cache bền vững.",
-        "Kiểm thử fault-injection (giả lập 429/timeout) chứng minh tỷ lệ phục vụ thành công >= 99%."
+        "Xây dựng AI Gateway đa nhà cung cấp miễn phí (Groq, OpenRouter :free, Cloudflare Workers AI, Gemini/Gemma, tùy chọn Ollama self-hosted) dùng chung cho Silver Extraction và /copilot RAG.",
+        "Hỗ trợ quota-aware routing (theo dõi header rate-limit/cooldown), circuit breaker và kết nối Cloud Cache bền vững (TASK-CLD-10).",
+        "Kiểm thử fault-injection (giả lập 429/timeout) chứng minh tỷ lệ phục vụ thành công >= 99% và mở khóa cho Bộ điều phối AI (TASK-AI-02)."
       ],
       "deliverables": [
         "src/acdp/v2",
         "src/acdp/api/services/rag_service.py",
         "docs/deliverables/TASK-AI-01-multi-provider-free-ai-gateway.md"
       ],
-      "notes": "Mở rộng TASK-CLD-06 và TASK-BE-01 cho quy mô KLTN theo DIR-023; mở khóa TASK-USR-01.",
-      "updated_at": "2026-11-25"
+      "notes": "Mở rộng TASK-CLD-06 và TASK-BE-01 cho quy mô KLTN theo DIR-023; kết nối Cloud Cache (TASK-CLD-10) và làm tầng nền cho TASK-AI-02; mở khóa TASK-USR-01.",
+      "updated_at": "2026-12-06"
     },
     {
       "id": "TASK-FE-02",
@@ -2343,6 +2344,118 @@
       ],
       "notes": "Thực hiện trước TASK-ACD-01; áp dụng nguyên tắc Tabula Rasa (DIR-011) và kiểm chứng thực tế MCP/tool khả dụng.",
       "updated_at": "2026-12-05"
+    },
+    {
+      "id": "TASK-SRV-06",
+      "title": "Dịch vụ Mail Transactional & Xác thực Tài khoản bằng Mã OTP khi Đăng ký",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Hiện tại POST /api/v1/auth/register kích hoạt tài khoản ngay lập tức mà không xác minh quyền sở hữu email, tạo rủi ro tài khoản rác khi mở cộng đồng KLTN. Cần xây dựng dịch vụ EmailService transactional dùng chung (Resend Free 3.000 email/tháng, 100/ngày + Brevo Free 300/ngày fallback; không dùng Cloudflare Email Sending Free cho end-user vì bị chặn E_RECIPIENT_PLAN_RESTRICTED), bổ sung cột email_verified trên PostgreSQL 18 OLTP, phát sinh mã OTP 6 chữ số có TTL 5–10 phút (lưu qua Cloud Cache TASK-CLD-10 kèm fallback PG), giới hạn cooldown gửi lại 60s, khóa brute-force sau 5 lần nhập sai và bổ sung giao diện xác thực OTP trên Next.js.",
+      "research_questions": [
+        "So sánh Resend Free, Brevo Free và SMTP fallback về tỷ lệ vào inbox (SPF/DKIM/DMARC), độ trễ gửi OTP và cơ chế chống spam/brute-force OTP ở chi phí $0/tháng?"
+      ],
+      "acceptance_criteria": [
+        "EmailService hỗ trợ failover đa nhà cung cấp (Resend -> Brevo) và cung cấp API dùng chung cho cả OTP đăng ký lẫn thông báo cuộc thi mới (TASK-SRV-05).",
+        "Người dùng đăng ký nhận được mã OTP 6 số có TTL, tuân thủ cooldown 60s và bị khóa tạm sau 5 lần nhập sai.",
+        "Xác thực thành công cập nhật email_verified=true trên PostgreSQL 18 và đăng nhập thông suốt qua Next.js."
+      ],
+      "deliverables": [
+        "src/acdp/api/services/email_service.py",
+        "src/acdp/api/routers/auth.py",
+        "apps/web/app/register",
+        "docs/deliverables/TASK-SRV-06-transactional-mail-and-otp-verification.md"
+      ],
+      "notes": "Làm tầng EmailService dùng chung cho TASK-SRV-05 (thông báo cuộc thi mới); tích hợp lưu OTP TTL qua TASK-CLD-10.",
+      "updated_at": "2026-12-06"
+    },
+    {
+      "id": "TASK-CLD-09",
+      "title": "Nghiên cứu & Benchmark Giải pháp Cloud Cache (Upstash Redis, Redis Cloud, Cloudflare KV, Valkey)",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Cloud & Infra",
+      "task_type": "Research & Theory",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Các bộ nhớ đệm In-Memory hiện tại (RagResponseTTLCache, GoldMartsTTLCache) bị xóa sạch mỗi khi Render Free ngủ đông sau 15 phút và không chia sẻ trạng thái giữa các worker/instance; đồng thời KLTN phát sinh nhu cầu lưu TTL tốc độ cao cho AI Chat FAQ Cache, Login Session/Revocation, mã OTP đăng ký (TASK-SRV-06) và Distributed Rate Limiting (TASK-OPS-03). Cần nghiên cứu Tabula Rasa (DIR-011) các giải pháp Cloud Cache miễn phí 2026: Upstash Redis (256 MB, 500k commands/tháng, TCP+REST), Redis Cloud Essentials (30 MB, 100 ops/s, 30 connections), Cloudflare Workers KV (1 GB, 100k reads/ngày nhưng chỉ 1k writes/ngày và eventual consistency), và các lựa chọn Valkey/Dragonfly; từ đó thiết kế mô hình Hybrid L1 In-Memory + L2 Cloud Redis giữ tổng lệnh dưới hạn mức $0/tháng.",
+      "research_questions": [
+        "Giải pháp Cloud Cache nào đáp ứng tốt nhất cả 4 workload (AI FAQ Cache, Login Session, OTP TTL, Distributed Rate Limit) về tính nhất quán mạnh, độ trễ và trần write/command Free Tier?"
+      ],
+      "acceptance_criteria": [
+        "Hoàn thành ma trận so sánh định lượng >= 4 giải pháp Cloud Cache với hạn mức 2026 đã xác minh.",
+        "Chốt kiến trúc Hybrid L1 In-Memory + L2 Cloud Cache, chính sách key namespace, TTL và quy tắc fail-open/fail-closed qua phản biện nội bộ trước khi code TASK-CLD-10."
+      ],
+      "deliverables": [
+        "docs/deliverables/TASK-CLD-09-cloud-cache-solutions-benchmark.md",
+        "docs/deliverables/TASK-CLD-09-cloud-cache-solutions-benchmark-visual-dossier.html"
+      ],
+      "notes": "Nghiên cứu Tabula Rasa (DIR-011) trước khi triển khai tại TASK-CLD-10; phục vụ đồng thời TASK-SRV-06, TASK-AI-01/02 và TASK-OPS-03.",
+      "updated_at": "2026-12-06"
+    },
+    {
+      "id": "TASK-CLD-10",
+      "title": "Triển khai Tầng Cloud Cache Dùng chung (AI FAQ Cache, Login Session, OTP & Rate Limit)",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Cloud & Infra",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Hiện thực hóa kết quả nghiên cứu từ TASK-CLD-09 thành tầng CacheService thống nhất (src/acdp/api/services/cache_service.py) theo mô hình Hybrid L1 In-Memory + L2 Cloud Redis/Upstash kèm cơ chế fallback an toàn khi dịch vụ cloud cache gián đoạn. Tích hợp vào: (1) rag_service.py để lưu bền vững AI FAQ/exact cache không bị mất sau Render spin-down, (2) auth.py để cache phiên đăng nhập/session revocation blacklist và lưu mã OTP đăng ký có TTL (TASK-SRV-06), và (3) middleware/security.py để đếm Distributed Rate Limiting (TASK-OPS-03).",
+      "research_questions": [
+        "Làm thế nào giảm tối đa số lệnh gọi L2 Cloud Redis (giữ an toàn dưới trần 500k commands/tháng) bằng tầng L1 TTL ngắn và xử lý fail-open/fail-closed phù hợp cho từng workload?"
+      ],
+      "acceptance_criteria": [
+        "cache_service.py vượt qua bộ test get/set/TTL/incr/delete và kịch bản fallback khi mất kết nối Redis.",
+        "AI FAQ Cache giữ nguyên trạng thái qua lần khởi động lại API; OTP TTL và session revocation hoạt động chính xác theo thời gian thực.",
+        "Có báo cáo benchmark đo cache hit rate, độ trễ truy cập và mức tiêu thụ lệnh L2."
+      ],
+      "deliverables": [
+        "src/acdp/api/services/cache_service.py",
+        "src/acdp/api/services/rag_service.py",
+        "src/acdp/api/routers/auth.py",
+        "docs/deliverables/TASK-CLD-10-shared-cloud-cache-implementation.md"
+      ],
+      "notes": "Phụ thuộc TASK-CLD-09; làm hạ tầng cache bền vững cho TASK-SRV-06, TASK-AI-01, TASK-AI-02 và TASK-OPS-03.",
+      "updated_at": "2026-12-06"
+    },
+    {
+      "id": "TASK-AI-02",
+      "title": "Triển khai Bộ điều phối AI Đa tầng (Free-First Difficulty Router & LLM Reviewer Gate)",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Tối ưu triệt để hạn mức AI miễn phí nhưng vẫn giữ độ tin cậy RAG cao bằng Bộ điều phối AI 4 tầng xây trên nền TASK-AI-01 và TASK-CLD-10: Tầng 0 tra Cloud FAQ Cache (0 token); Tầng 1 bộ phân loại độ khó tất định (<5ms, 0 token) điều hướng câu hỏi dễ/một dữ kiện (điểm retrieval >= 0.72) sang Tier-1 Free Pool (Groq / Cloudflare Workers AI / OpenRouter :free / tùy chọn Ollama self-hosted) và điều hướng câu hỏi khó (so sánh nhiều cuộc thi, suy luận nhiều bước, cá nhân hóa /profile, ngữ cảnh phân tán) sang Tier-2 Strong Model (Gemini Flash/Pro); Tầng 2–3 Two-Stage Reviewer Gate kết hợp kiểm tra tất định bắt buộc (URL citation grounding, đối khớp Gold fact, abstention) với LLM Reviewer (Gemini/strong model theo cờ AI_REVIEWER_MODE=off|selective|always) để rà soát và tự sửa câu trả lời trước khi gửi người dùng.",
+      "research_questions": [
+        "Bộ tín hiệu tất định nào phân loại chính xác câu hỏi Dễ vs Khó, và đánh đổi giữa Ragas Faithfulness, Latency P95 và tiêu thụ quota Gemini ở 3 chế độ reviewer (off, selective, always) ra sao?"
+      ],
+      "acceptance_criteria": [
+        "Bộ phân loại định tuyến chính xác câu Dễ sang Free Pool và câu Khó sang Strong Model kèm log telemetry theo tầng.",
+        "Two-Stage Reviewer hỗ trợ AI_REVIEWER_MODE=off|selective|always và chặn được câu trả lời thiếu URL nguồn hoặc sai lệch Gold fact trước khi trả về user.",
+        "Thực nghiệm Ablation trên bộ qa07-golden-qa-v1.jsonl so sánh đầy đủ Faithfulness, Latency P95 và lượng quota Gemini giữa 3 chế độ."
+      ],
+      "deliverables": [
+        "src/acdp/api/services/ai_orchestrator.py",
+        "src/acdp/api/services/rag_service.py",
+        "docs/deliverables/TASK-AI-02-tiered-ai-orchestrator-and-reviewer-gate.md"
+      ],
+      "notes": "Phụ thuộc TASK-AI-01 và TASK-CLD-10; cung cấp số liệu Ablation cho TASK-EVL-01 và Luận văn KLTN (TASK-KLT-01).",
+      "updated_at": "2026-12-06"
     }
   ]
 }

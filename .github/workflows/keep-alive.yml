@@ -31,7 +31,7 @@ jobs:
     name: Keep-Alive Ping & Data Quality Audit
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event.schedule != '30 2 * * 0'
     env:
       POSTGRES_MODE: auto
       QDRANT_MODE: auto
@@ -54,6 +54,7 @@ jobs:
         uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
+          cache-dependency-glob: "uv.lock"
 
       - name: Install runtime dependencies
         run: uv sync --frozen --no-dev
@@ -68,7 +69,7 @@ jobs:
   weekly-oltp-pg-dump-backup:
     name: Weekly Supabase OLTP pg_dump Backup
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     if: >-
       github.ref == 'refs/heads/main' && (
         github.event.schedule == '30 2 * * 0' ||
@@ -89,19 +90,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Install PostgreSQL 17 client (pg_dump)
+      - name: Provision PostgreSQL 18 pg_dump shim (pinned postgres:18.7-alpine3.23)
         run: |
-          sudo apt-get update
-          sudo apt-get install -y curl ca-certificates gnupg lsb-release
-          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /usr/share/keyrings/postgresql.gpg
-          echo "deb [signed-by=/usr/share/keyrings/postgresql.gpg] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client-17
+          docker pull postgres:18.7-alpine3.23
+          sudo tee /usr/local/bin/pg_dump >/dev/null <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          exec docker run --rm --network host -v "$PWD:$PWD" -w "$PWD" postgres:18.7-alpine3.23 pg_dump "$@"
+          SH
+          sudo chmod +x /usr/local/bin/pg_dump
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
+          cache-dependency-glob: "uv.lock"
 
       - name: Install runtime dependencies
         run: uv sync --frozen --no-dev

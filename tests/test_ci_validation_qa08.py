@@ -30,15 +30,14 @@ RENDER_BLUEPRINT_PATH = REPO_ROOT / "render.yaml"
 
 
 def test_ci_workflow_yaml_contract_and_zero_secrets() -> None:
-    """Verify ci-validation.yml defines 3 parallel main-only jobs with R2-only hydration in Job 1 and zero secrets in Jobs 2-3."""
+    """Verify ci-validation.yml defines path-filtered main-only jobs with zero secrets and lean dependencies."""
     assert CI_WORKFLOW_PATH.is_file(), "Missing .github/workflows/ci-validation.yml"
     assert KEEP_ALIVE_WORKFLOW_PATH.is_file(), "Missing .github/workflows/keep-alive.yml"
 
     raw_text = CI_WORKFLOW_PATH.read_text(encoding="utf-8")
-    allowed_r2_secrets = {"BUCKET_NAME", "AWS_ENDPOINT_URL", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}
     found_secrets = set(re.findall(r"secrets\.([A-Z0-9_]+)", raw_text))
-    assert found_secrets <= allowed_r2_secrets, (
-        f"ci-validation.yml may only reference read-only R2 hydration secrets; found disallowed={found_secrets - allowed_r2_secrets}"
+    assert found_secrets == set(), (
+        f"ci-validation.yml must require zero cloud secrets; found={found_secrets}"
     )
 
     workflow = yaml.safe_load(raw_text)
@@ -54,33 +53,36 @@ def test_ci_workflow_yaml_contract_and_zero_secrets() -> None:
 
     jobs = workflow["jobs"]
     expected_jobs = {
+        "changes",
         "python-lint-api-security",
         "data-validation-gate",
         "frontend-typecheck-build",
     }
     assert set(jobs.keys()) == expected_jobs
 
+    assert "needs" not in jobs["changes"]
     for job_name, job_cfg in jobs.items():
-        assert "needs" not in job_cfg, f"Job '{job_name}' should run in parallel without blocking dependencies"
         assert "timeout-minutes" in job_cfg, f"Job '{job_name}' must declare timeout-minutes"
         assert "refs/heads/main" in str(job_cfg.get("if", "")), (
             f"Job '{job_name}' must enforce refs/heads/main guard"
         )
+        if job_name != "changes":
+            assert job_cfg.get("needs") == "changes", f"Job '{job_name}' must depend on changes path-filter"
 
     job1 = jobs["python-lint-api-security"]
     assert job1["services"]["postgres"]["image"] == "postgres:18.7-alpine3.23"
     job1_blob = json.dumps(job1)
-    assert "actions/cache@v4" in job1_blob
-    assert "acdp.v2.experiment_store pull --verify" in job1_blob
+    assert "--all-extras" not in job1_blob
+    assert "experiment_store pull" not in job1_blob
+    assert "audit_doc_drift.py" not in job1_blob
     assert "ruff check src tests" in job1_blob
-    assert "acdp.v2.security_audit" in job1_blob
     assert "acdp.v2.ci_data_gate --seed-ci-gold-dir" in job1_blob
-    assert "pytest" in job1_blob
-    assert "audit_doc_drift.py --strict" in job1_blob
+    assert "not docs and not local_experiment and not heavy_extras and not production" in job1_blob
     assert "$GITHUB_STEP_SUMMARY" in job1_blob
 
     job2_blob = json.dumps(jobs["data-validation-gate"])
     assert "secrets." not in job2_blob
+    assert "--extra" not in job2_blob
     assert "acdp.v2.ci_data_gate" in job2_blob
     assert "--run-all" in job2_blob
     assert "$GITHUB_STEP_SUMMARY" in job2_blob
@@ -89,8 +91,10 @@ def test_ci_workflow_yaml_contract_and_zero_secrets() -> None:
     assert job3["defaults"]["run"]["working-directory"] == "apps/web"
     job3_blob = json.dumps(job3)
     assert "secrets." not in job3_blob
+    assert "apps/web/.next/cache" in job3_blob
     assert "npm ci" in job3_blob
     assert "npm run typecheck" in job3_blob
+    assert "SKIP_NEXT_TYPECHECK" in job3_blob
     assert "npm run build" in job3_blob
     assert "$GITHUB_STEP_SUMMARY" in job3_blob
 
@@ -153,9 +157,17 @@ def test_main_only_ci_cd_and_deploy_rules() -> None:
     assert svc["dockerfilePath"] == "./Dockerfile.api"
 
 
-def test_ci_data_gate_all_four_medallion_stages_pass_offline() -> None:
+@pytest.fixture(scope="module")
+def cached_gate_report() -> ci_data_gate.CiDataGateReport:
+    """Run all 4 offline Medallion CI gates once per module so CLI tests avoid duplicate execution."""
+    return ci_data_gate.run_all_ci_data_gates()
+
+
+def test_ci_data_gate_all_four_medallion_stages_pass_offline(
+    cached_gate_report: ci_data_gate.CiDataGateReport,
+) -> None:
     """Execute all 4 offline Medallion CI gates (Bronze, Silver ODCS, Gold 5-Suite, 2-Pass Determinism)."""
-    report = ci_data_gate.run_all_ci_data_gates()
+    report = cached_gate_report
     assert report.passed is True, report.to_console_table()
     assert report.stages_passed == 4
     assert report.stages_total == 4
@@ -244,10 +256,15 @@ def test_seed_ci_gold_fixture_and_duckdb_local_override(
         reset_duckdb_connection()
 
 
-def test_ci_data_gate_cli_exit_codes_and_summary_file(tmp_path: Path) -> None:
+def test_ci_data_gate_cli_exit_codes_and_summary_file(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    cached_gate_report: ci_data_gate.CiDataGateReport,
+) -> None:
     """Verify CLI writes JSON report and Markdown step summary with exit code 0."""
     json_out = tmp_path / "qa08-report.json"
     summary_out = tmp_path / "step-summary.md"
+    monkeypatch.setattr(ci_data_gate, "run_all_ci_data_gates", lambda: cached_gate_report)
 
     rc = ci_data_gate.main(
         [

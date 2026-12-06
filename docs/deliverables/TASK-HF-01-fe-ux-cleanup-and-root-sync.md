@@ -40,7 +40,7 @@ Public-facing routes in `apps/web/` exposed internal architecture identifiers (`
 | :--- | :--- | :--- |
 | [`README.md`](../../README.md) | Referenced only `v1` scripts (`1..4_*.py`), omitted `src/acdp/v2/`, `scripts/seed_local_users.py`, and `.github/workflows/keep-alive.yml` | Updated architecture, `v2` pipeline table, repo layout, and CLI Quickstart |
 | [`openapi.json`](../../openapi.json) | Missing 4 `/api/v1/admin/*` endpoints compared to `src/acdp/api/main.py` | Re-exported deterministically via `uv run python -m acdp.api.export_openapi` |
-| [`.env.example`](../../.env.example), [`.env.dev`](../../.env.dev) | `GROQ_CHAT_MODEL` and `OPENROUTER_CHAT_MODEL` differed from `config.py`; missing `MOTHERDUCK_*`, `RAG_MAX_OUTPUT_TOKENS`, `RATE_LIMIT_ENABLED` | Aligned model IDs (`qwen/qwen3.8-27b`, `google/gemma-4-31b-it:free`) and documented missing keys |
+| [`.env.example`](../../.env.example), `.env.dev` | `GROQ_CHAT_MODEL` and `OPENROUTER_CHAT_MODEL` differed from `config.py`; missing `MOTHERDUCK_*`, `RAG_MAX_OUTPUT_TOKENS`, `RATE_LIMIT_ENABLED` | Aligned model IDs (`qwen/qwen3.8-27b`, `google/gemma-4-31b-it:free`) and documented missing keys |
 | [`docker-compose.yml`](../../docker-compose.yml) | `api` service omitted `GROQ_*`, `OPENROUTER_*`, `ADMIN_EMAILS`, `SUPABASE_DIRECT_URL` passthroughs | Added passthrough env mappings while keeping `core` RAM cap (`1408M`) unchanged |
 
 ---
@@ -60,7 +60,7 @@ New deterministic test suite [`tests/test_frontend_ux_and_root_sync.py`](../../t
 | Artifact | Path |
 | :--- | :--- |
 | Frontend Portal | [`apps/web/`](../../apps/web) |
-| Root Documentation & Contracts | [`README.md`](../../README.md), [`openapi.json`](../../openapi.json), [`.env.example`](../../.env.example), [`.env.dev`](../../.env.dev), [`docker-compose.yml`](../../docker-compose.yml) |
+| Root Documentation & Contracts | [`README.md`](../../README.md), [`openapi.json`](../../openapi.json), [`.env.example`](../../.env.example), `.env.dev`, [`docker-compose.yml`](../../docker-compose.yml) |
 | Automated Tests | [`tests/test_frontend_ux_and_root_sync.py`](../../tests/test_frontend_ux_and_root_sync.py) |
 | Visual Dossier (HTML) | [`TASK-HF-01-fe-ux-cleanup-and-root-sync-visual-dossier.html`](./TASK-HF-01-fe-ux-cleanup-and-root-sync-visual-dossier.html) |
 | Task Registry | [`docs/tasks/task-registry.md`](../tasks/task-registry.md) |

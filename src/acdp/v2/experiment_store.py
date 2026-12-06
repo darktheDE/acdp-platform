@@ -84,13 +84,18 @@ def save_manifest(manifest: ExperimentManifest, manifest_path: Path = DEFAULT_MA
     )
 
 
-def _has_r2_credentials(cfg: AppConfig) -> bool:
+def has_r2_credentials(cfg: AppConfig = settings) -> bool:
+    """Return True when Cloudflare R2 endpoint, bucket, and keys are configured."""
     return bool(
         cfg.bucket_name.strip()
         and cfg.aws_endpoint_url.strip()
         and cfg.aws_access_key_id.strip()
         and cfg.aws_secret_access_key.strip()
     )
+
+
+def _has_r2_credentials(cfg: AppConfig) -> bool:
+    return has_r2_credentials(cfg)
 
 
 def _require_r2_client(cfg: AppConfig, r2_client: Any | None) -> tuple[Any, str]:

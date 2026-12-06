@@ -14,11 +14,96 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  python-lint-api-security:
-    name: "Job 1: Python Lint, Security G1-G8 & Full Pytest"
+  changes:
+    name: "Job 0: Path Filter (Main Only)"
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 3
     if: github.ref == 'refs/heads/main'
+    outputs:
+      backend_api: ${{ steps.filter.outputs.backend_api }}
+      data_val: ${{ steps.filter.outputs.data_val }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      ci_config: ${{ steps.filter.outputs.ci_config }}
+    steps:
+      - name: Checkout repository (shallow diff)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Detect changed execution scopes
+        id: filter
+        shell: bash
+        run: |
+          set -euo pipefail
+          backend_api="false"
+          data_val="false"
+          frontend="false"
+          ci_config="false"
+          changed_files=""
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            backend_api="true"
+            data_val="true"
+            frontend="true"
+            ci_config="true"
+          else
+            before_sha="${{ github.event.before }}"
+            if [ -n "$before_sha" ] && [ "$before_sha" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${before_sha}^{commit}" 2>/dev/null; then
+              changed_files="$(git diff --name-only "$before_sha" "${{ github.sha }}" || true)"
+            elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+              changed_files="$(git diff --name-only HEAD~1 HEAD || true)"
+            else
+              backend_api="true"
+              data_val="true"
+              frontend="true"
+              ci_config="true"
+            fi
+          fi
+
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            if [[ "$f" =~ ^(\.github/workflows/|render\.yaml$|apps/web/vercel\.json$) ]]; then
+              ci_config="true"
+            fi
+            if [[ "$f" =~ ^apps/web/ ]]; then
+              frontend="true"
+            fi
+            if [[ "$f" =~ ^(src/acdp/v2/|docs/contracts/|tests/fixtures/|tests/test_(bronze|silver|gold|data_contracts|entity_resolution|discovery|ci_validation|rag_qa07).*\.py$|pyproject\.toml$|uv\.lock$) ]]; then
+              data_val="true"
+            fi
+            if [[ "$f" =~ ^(src/acdp/(api/|config\.py$|__init__\.py$|v2/(security_audit|prod_verify|cloud_ops|experiment_store|qa03_validation|rtm_audit)\.py$)|tests/(api/|test_(infra|prod|security|frontend_ux|experiment|qa03|rtm|ci_gitignore).*\.py$)|Dockerfile\.api$|docker-compose\.yml$|openapi\.json$|pyproject\.toml$|uv\.lock$|\.env\.example$|\.gitignore$) ]]; then
+              backend_api="true"
+            fi
+          done <<< "$changed_files"
+
+          echo "backend_api=$backend_api" >> "$GITHUB_OUTPUT"
+          echo "data_val=$data_val" >> "$GITHUB_OUTPUT"
+          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+          echo "ci_config=$ci_config" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Job 0: Path Filter Decisions"
+            echo ""
+            echo "| Scope | Run? |"
+            echo "| :--- | :---: |"
+            echo "| \`backend_api\` | \`$backend_api\` |"
+            echo "| \`data_val\` | \`$data_val\` |"
+            echo "| \`frontend\` | \`$frontend\` |"
+            echo "| \`ci_config\` | \`$ci_config\` |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  python-lint-api-security:
+    name: "Job 1: Python Lint, Security G1-G8 & Core Pytest"
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: >-
+      github.ref == 'refs/heads/main' && (
+        needs.changes.outputs.backend_api == 'true' ||
+        needs.changes.outputs.data_val == 'true' ||
+        needs.changes.outputs.ci_config == 'true'
+      )
     services:
       postgres:
         image: postgres:18.7-alpine3.23
@@ -30,8 +115,8 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd "pg_isready -U acdp -d acdp_app"
-          --health-interval 5s
-          --health-timeout 5s
+          --health-interval 2s
+          --health-timeout 3s
           --health-retries 10
     steps:
       - name: Checkout repository
@@ -41,39 +126,18 @@ jobs:
         uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
+          cache-dependency-glob: "uv.lock"
 
-      - name: Install locked workspace dependencies
-        run: uv sync --frozen --all-extras
-
-      - name: Restore Experiment Data Cache (SHA-256 Lockfile)
-        id: exp-cache
-        uses: actions/cache@v4
-        with:
-          path: docs/experiments/data
-          key: exp-data-${{ hashFiles('docs/experiments/data-manifest.lock.json') }}
-
-      - name: Hydrate Experiment Datasets & Audit Artifacts from Cloudflare R2
-        if: steps.exp-cache.outputs.cache-hit != 'true'
-        env:
-          BUCKET_NAME: ${{ secrets.BUCKET_NAME || 'acdp-lakehouse' }}
-          AWS_ENDPOINT_URL: ${{ secrets.AWS_ENDPOINT_URL }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_REGION: auto
-        run: uv run python -m acdp.v2.experiment_store pull --verify
+      - name: Install lean Core + Dev dependencies (zero heavy extras)
+        run: uv sync --frozen
 
       - name: Run Ruff lint (src & tests)
         run: uv run ruff check src tests
 
-      - name: Run TASK-SEC-03 Security Gate (G1-G8)
-        env:
-          ENVIRONMENT: development
-        run: uv run python -m acdp.v2.security_audit --out /tmp/sec03-ci-report.json
-
       - name: Seed deterministic offline Gold fixture for API integration tests
         run: uv run python -m acdp.v2.ci_data_gate --seed-ci-gold-dir /tmp/acdp-ci-gold
 
-      - name: Run full Pytest suite (Unit, DQ, Pipeline, API & OWASP)
+      - name: Run Core CI Pytest suite (Unit, API, Security G1-G8, Contracts & Gitignore Guards)
         env:
           ENVIRONMENT: development
           POSTGRES_MODE: local
@@ -83,43 +147,43 @@ jobs:
           POSTGRES_PASSWORD: acdp_ci_test_only
           POSTGRES_DB: acdp_app
           ACDP_GOLD_LOCAL_DIR: /tmp/acdp-ci-gold
-        run: uv run pytest --junitxml=/tmp/pytest-results.xml -q
-
-      - name: Run Documentation Drift & Directive Sync Audit
-        run: uv run python .agents/skills/doc-decision-sync/scripts/audit_doc_drift.py --strict
+        run: >-
+          uv run pytest
+          -m "not docs and not local_experiment and not heavy_extras and not production"
+          --junitxml=/tmp/pytest-results.xml -q
 
       - name: Publish Job 1 Summary to GitHub Step Summary
         if: always()
         shell: bash
         run: |
           uv run python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import json
           import xml.etree.ElementTree as ET
           from pathlib import Path
 
-          print("### Job 1: Python Lint, Security G1-G8 & Full Pytest\n")
-          sec_path = Path("/tmp/sec03-ci-report.json")
-          if sec_path.exists():
-              sec = json.loads(sec_path.read_text(encoding="utf-8"))
-              print(f"- **Security Gate (`G1-G8`)**: {'PASS' if sec.get('passed') else 'FAIL'} "
-                    f"({sec.get('gates_passed')}/{sec.get('gates_total')}, {sec.get('elapsed_ms')} ms)")
+          print("### Job 1: Python Lint, Security G1-G8 & Core Pytest\n")
           xml_path = Path("/tmp/pytest-results.xml")
           if xml_path.exists():
-              suite = ET.parse(xml_path).getroot().find("testsuite") or ET.parse(xml_path).getroot()
+              root = ET.parse(xml_path).getroot()
+              suite = root.find("testsuite") or root
               tests = int(suite.attrib.get("tests", 0))
               failures = int(suite.attrib.get("failures", 0))
               errors = int(suite.attrib.get("errors", 0))
               skipped = int(suite.attrib.get("skipped", 0))
               passed = tests - failures - errors - skipped
-              print(f"- **Pytest Suite**: {passed}/{tests} passed (failures={failures}, errors={errors}, skipped={skipped})")
+              print(f"- **Core CI Pytest**: {passed}/{tests} passed (failures={failures}, errors={errors}, skipped={skipped})")
           print("")
           PY
 
   data-validation-gate:
     name: "Job 2: Automated Medallion Data Validation Gate"
+    needs: changes
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 8
+    if: >-
+      github.ref == 'refs/heads/main' && (
+        needs.changes.outputs.data_val == 'true' ||
+        needs.changes.outputs.ci_config == 'true'
+      )
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -128,9 +192,10 @@ jobs:
         uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
+          cache-dependency-glob: "uv.lock"
 
-      - name: Install locked Medallion & Data Quality dependencies
-        run: uv sync --frozen --no-dev --extra ingest --extra rag-ui
+      - name: Install minimal runtime dependencies (base only, zero extras)
+        run: uv sync --frozen --no-dev
 
       - name: Execute 4-Stage Offline Medallion Data Validation Gate
         run: |
@@ -150,9 +215,14 @@ jobs:
 
   frontend-typecheck-build:
     name: "Job 3: Frontend TypeScript Check & Next.js 16 Build"
+    needs: changes
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 8
+    if: >-
+      github.ref == 'refs/heads/main' && (
+        needs.changes.outputs.frontend == 'true' ||
+        needs.changes.outputs.ci_config == 'true'
+      )
     defaults:
       run:
         working-directory: apps/web
@@ -171,13 +241,24 @@ jobs:
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
 
+      - name: Restore Next.js build cache (.next/cache)
+        uses: actions/cache@v4
+        with:
+          path: apps/web/.next/cache
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('apps/web/package-lock.json') }}-${{ hashFiles('apps/web/app/**', 'apps/web/components/**', 'apps/web/lib/**', 'apps/web/next.config.ts') }}
+          restore-keys: |
+            ${{ runner.os }}-nextjs-${{ hashFiles('apps/web/package-lock.json') }}-
+            ${{ runner.os }}-nextjs-
+
       - name: Install Frontend dependencies (npm ci)
-        run: npm ci
+        run: npm ci --prefer-offline --no-audit --no-fund
 
       - name: Run TypeScript typecheck (tsc --noEmit)
         run: npm run typecheck
 
-      - name: Run Next.js 16 production build
+      - name: Run Next.js 16 production build (skip duplicate typecheck)
+        env:
+          SKIP_NEXT_TYPECHECK: "1"
         run: npm run build
 
       - name: Publish Job 3 Summary to GitHub Step Summary

@@ -19,6 +19,7 @@ import glob
 import json
 import os
 import re
+import subprocess
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -302,8 +303,48 @@ def _extract_relative_link_target(raw_target: str) -> str | None:
     return unquote(target_no_fragment)
 
 
+def _is_fallback_git_ignored(rel_posix: str) -> bool:
+    norm = rel_posix.strip().lstrip("./").rstrip("/")
+    if not norm:
+        return False
+    if norm == ".scratchpad" or norm.startswith(".scratchpad/"):
+        return True
+    if norm == "data" or norm.startswith("data/"):
+        return True
+    if norm == "docs/experiments/data" or norm.startswith("docs/experiments/data/"):
+        return True
+    name = Path(norm).name
+    if name.startswith(".env") and name != ".env.example":
+        return True
+    return False
+
+
+def _find_git_ignored_rel_paths(root: Path, rel_paths: set[str]) -> set[str]:
+    if not rel_paths:
+        return set()
+    ignored = {p for p in rel_paths if _is_fallback_git_ignored(p)}
+    remaining = sorted(rel_paths - ignored)
+    if remaining and (root / ".git").exists():
+        proc = subprocess.run(
+            ["git", "check-ignore", "--stdin"],
+            cwd=root,
+            input="\n".join(remaining) + "\n",
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+        if proc.returncode in (0, 1):
+            for line in proc.stdout.splitlines():
+                cleaned = line.strip().replace("\\", "/")
+                if cleaned:
+                    ignored.add(cleaned)
+    return ignored
+
+
 def check_internal_markdown_links(root: Path, rules: dict[str, Any]) -> tuple[list[AuditFinding], dict[str, Any]]:
-    findings: list[AuditFinding] = []
+    candidates: list[tuple[str, int, str, str]] = []
     scan_globs = list(rules.get("internal_link_scan_paths", []))
     files = _expand_globs(root, scan_globs)
     links_checked = 0
@@ -321,17 +362,34 @@ def check_internal_markdown_links(root: Path, rules: dict[str, Any]) -> tuple[li
                 else:
                     resolved = (md_file.parent / rel_target).resolve()
                 if not resolved.exists():
-                    findings.append(
-                        AuditFinding(
-                            check_id="INTERNAL-LINK-INTEGRITY",
-                            rule_id="BROKEN-REL-LINK",
-                            file_path=_rel_posix(md_file, root),
-                            line_number=line_no,
-                            message=f"Broken relative link '{rel_target}' (resolved target does not exist).",
-                        )
-                    )
+                    try:
+                        rel_res = resolved.relative_to(root).as_posix()
+                    except ValueError:
+                        rel_res = rel_target
+                    candidates.append((_rel_posix(md_file, root), line_no, rel_target, rel_res))
 
-    return findings, {"files_scanned": len(files), "links_checked": links_checked}
+    ignored_paths = _find_git_ignored_rel_paths(root, {item[3] for item in candidates})
+    findings: list[AuditFinding] = []
+    git_ignored_skipped = 0
+    for file_path, line_no, rel_target, rel_res in candidates:
+        if rel_res in ignored_paths:
+            git_ignored_skipped += 1
+            continue
+        findings.append(
+            AuditFinding(
+                check_id="INTERNAL-LINK-INTEGRITY",
+                rule_id="BROKEN-REL-LINK",
+                file_path=file_path,
+                line_number=line_no,
+                message=f"Broken relative link '{rel_target}' (resolved target does not exist).",
+            )
+        )
+
+    return findings, {
+        "files_scanned": len(files),
+        "links_checked": links_checked,
+        "git_ignored_skipped": git_ignored_skipped,
+    }
 
 
 def _classify_tier(rel_path: str, tier_map: dict[str, list[str]]) -> str:
