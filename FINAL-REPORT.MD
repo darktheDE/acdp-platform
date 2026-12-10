@@ -352,7 +352,7 @@ Kết quả đối chiếu chi tiết tại Bảng 2.2 cho thấy ACDP bao phủ
 
 #### 2.1.3. Yêu cầu chức năng và phi chức năng
 
-Từ bốn chân dung người dùng và ma trận đối chuẩn nền tảng, bài toán được cụ thể hóa thành 24 câu hỏi nghiệp vụ ưu tiên (`BQ-01` đến `BQ-24`) ánh xạ hai chiều qua 26 kịch bản người dùng (`US-01` đến `US-26`), 30 điểm cuối API của FastAPI và toàn bộ 266 cột dữ liệu nền qua ma trận truy vết yêu cầu hai chiều (RTM). Nhờ cơ chế kiểm toán mã nguồn tự động, mọi câu hỏi nghiệp vụ của sinh viên, trưởng nhóm và giảng viên đều truy xuất được đích danh tới bảng dữ liệu phục vụ ở tầng Vàng hoặc cơ sở dữ liệu giao dịch mà không tồn tại cột dư thừa thiếu căn cứ.
+Từ bốn chân dung người dùng và ma trận đối chuẩn nền tảng, bài toán được cụ thể hóa thành 24 câu hỏi nghiệp vụ ưu tiên (`BQ-01` đến `BQ-24`) ánh xạ hai chiều qua 27 kịch bản người dùng (`US-01` đến `US-27`), 40 tuyến FastAPI và 293 cột dữ liệu nền qua ma trận truy vết yêu cầu hai chiều (RTM). Trong số 40 tuyến được kiểm toán, 37 thao tác có trong tệp `openapi.json`; các cột được phân loại theo mức độ sử dụng thay vì coi tất cả đều đang phục vụ trực tiếp giao diện.
 
 Bên cạnh yêu cầu chức năng hiển thị danh mục, quản lý hồ sơ, lập đội và hỏi đáp thể lệ, hệ thống đặt ra năm nhóm yêu cầu phi chức năng khắt khe nhằm bảo đảm tính khả thi khi vận hành trên hạ tầng miễn phí như trình bày ở Bảng 2.3. Các ràng buộc này chi phối trực tiếp thiết kế bộ nhớ đệm, cơ chế lũy đẳng, chuẩn hợp đồng dữ liệu và quy trình kiểm soát an toàn thông tin trong toàn bộ các lớp kiến trúc phía sau.
 
@@ -592,7 +592,7 @@ Chi tiết tên bảng, số cột, cấu trúc khóa và ràng buộc toàn v�
 
 #### 2.7.2. Kiến trúc cổng dịch vụ, xác thực và giao diện web
 
-Trên dải trên của Hình 2.8, cổng dịch vụ `FastAPI` [7] đóng vai trò mặt tiền API duy nhất giữa giao diện người dùng và ba hệ lưu trữ khác biệt (PostgreSQL 18, DuckDB/R2, Qdrant). Toàn bộ 30 điểm cuối REST được mô hình hóa theo nguyên tắc ưu tiên lược đồ (`Schema-First`) thông qua `Pydantic v2` và xuất tự động đặc tả OpenAPI 3.1 để sinh kiểu TypeScript đồng bộ sang ứng dụng `Next.js 16` [17], loại bỏ sai lệch hợp đồng dữ liệu giữa máy chủ và trình khách.
+Trên dải trên của Hình 2.8, cổng dịch vụ `FastAPI` [7] đóng vai trò mặt tiền API duy nhất giữa giao diện người dùng và ba hệ lưu trữ khác biệt (PostgreSQL 18, DuckDB/R2, Qdrant). Ma trận RTM kiểm toán 40 tuyến FastAPI; tệp `openapi.json` hiện công bố 37 thao tác. Các hợp đồng công khai được mô hình hóa bằng `Pydantic v2` và xuất dưới dạng OpenAPI 3.1 để sinh kiểu TypeScript cho ứng dụng `Next.js 16` [17].
 
 Về bảo mật lớp ứng dụng, tầng phục vụ áp dụng xác thực không trạng thái JWT kết hợp kiểm soát truy cập theo vai trò RBAC cho ba nhóm quyền (`student`, `lecturer`, `admin`), tích hợp lớp phần mềm trung gian bảo vệ theo khuyến nghị OWASP gồm giới hạn tần suất gọi tại các tuyến nhạy cảm như đăng nhập, hỏi đáp RAG và tải tệp CV, thiết lập tiêu đề HTTP bảo mật (`CSP`, chống nhúng khung `X-Frame-Options`), kiểm soát chặt danh sách nguồn `CORS` hợp lệ và xác thực kích thước, chữ ký định dạng PDF trước khi đẩy lên R2.
 
@@ -783,9 +783,9 @@ Mã nguồn dự án được phân tách thành các gói chuyên biệt nhằm
 | `src/acdp/v2/` | `discovery.py`, `bronze_crawl.py`, `silver_transform.py`, `schemas.py`, `entity_resolution.py`, `data_contracts.py`, `gold_star_schema.py`, `rag_ingest.py`, `run_manifest.py`, `security_audit.py` | Cài đặt toàn bộ đường ống Medallion v2, mô hình hóa Kimball, nạp vector Qdrant, truy vết gốc dữ liệu và kiểm toán bảo mật |
 | `src/acdp/api/` | `main.py`, `dependencies.py`, `db/models.py`, `routers/`, `services/rag_service.py`, `middleware/security.py` | Máy chủ FastAPI bất đồng bộ gồm 9 nhóm API, mô hình giao dịch OLTP và dịch vụ tìm kiếm ngữ nghĩa trực tuyến |
 | `src/acdp/v2/flow/` | `medallion_pipeline.py` | Luồng điều phối năm tác vụ Prefect 3 trên nhánh `v2/` (Discovery–Bronze, Silver Hybrid/ODCS, Gold Star/DQ-05, Qdrant RAG, phát hành Run Manifest) hỗ trợ Cloudflare R2 và chế độ ngoại tuyến `--dry-run` *(bản `v1` tại `src/acdp/flows/` giữ nguyên)* |
-| `apps/web/` | `app/(portal)/`, `types/api.d.ts`, `lib/` | Giao diện web Next.js 16 (App Router) tích hợp Tailwind CSS v4, Recharts và hợp đồng kiểu TypeScript tĩnh |
-| `docs/contracts/` | `odcs_silver_competitions_v3.yaml`, `rtm-registry.yaml` | Đặc tả hợp đồng dữ liệu ODCS v3.2.0 và ma trận truy vết nghiệp vụ phục vụ cổng kiểm định tự động |
-| `tests/` | `fixtures/`, `v2/`, `api/` | Tập dữ liệu giả lập chuẩn hóa và các kịch bản kiểm thử đơn vị, kiểm thử tích hợp đường ống |
+| `apps/web/` | `app/`, `types/api.d.ts`, `lib/` | Giao diện web Next.js 16 (App Router) tích hợp Tailwind CSS v4, Recharts và hợp đồng kiểu TypeScript tĩnh |
+| `docs/contracts/` | `acdp-silver-competition.odcs.yaml`, `rtm-registry.yaml` | Đặc tả hợp đồng dữ liệu ODCS v3.2.0 và ma trận truy vết nghiệp vụ phục vụ cổng kiểm định tự động |
+| `tests/` | `fixtures/`, `api/`, `test_*.py` | Tập dữ liệu giả lập chuẩn hóa và các kịch bản kiểm thử đơn vị, kiểm thử tích hợp đường ống |
 
 Mọi mô-đun trong hệ thống đều tham chiếu duy nhất thực thể `settings` khởi tạo từ `AppConfig` nhằm tránh phân mảnh biến môi trường rải rác. Đoạn mã minh họa bên dưới trích từ `src/acdp/config.py` cho thấy cơ chế khóa cứng lưu trữ R2 (ngăn pipeline ghi nhầm xuống đĩa cục bộ) và giới hạn bộ nhớ cho máy chủ truy vấn DuckDB:
 
@@ -813,7 +813,7 @@ Thách thức cốt lõi khi vận hành kiến trúc hai nhánh song song (Lake
 | Lớp Bạc (Silver) | `competition_key` (SHA-256 64 ký tự) | `62469dc6dfb6dd1588d48c11099cb5b76dcc40f770c97753250295be2205085b` | JSON và 3 tệp Parquet cột (`Zstd`) trên R2 |
 | Lớp Vàng (Gold) | `competition_sk` (khóa thay thế `BIGINT`) | `1` (ánh xạ 1-1 với `competition_key`) | 15 tệp Parquet hình sao Kimball trên R2 [9] |
 | Kho vector (Qdrant) | `point_id` (`UUIDv5`) | `e39fe62f-eba3-5a66-96d1-5fcddeb8f914` (cho `Chunk #1`) | Vector 1.024 chiều + 12 trường tải trọng |
-| Giao dịch (OLTP) | `competition_key` (khóa ngoại logic) | `62469dc6dfb6dd1588d48c11099cb5b76dcc40f770c97753250295be2205085b` | Bảng `bookmarks`, `team_workspaces` trên PostgreSQL 18 |
+| Giao dịch (OLTP) | `competition_key` (khóa ngoại logic) | `62469dc6dfb6dd1588d48c11099cb5b76dcc40f770c97753250295be2205085b` | Bảng `saved_competitions`, `competition_teams` trên PostgreSQL 18 |
 
 Mã băm `competition_key` được sinh tất định bằng hàm `compute_competition_key` trong `src/acdp/v2/schemas.py` bằng cách nối URL chính tắc với năm mùa giải (`season_year`), bảo đảm cùng một cuộc thi qua nhiều mùa (như mùa 2025 và mùa 2026 cùng dùng tên miền gốc `challenge.zalo.ai`) không ghi đè lẫn nhau nhưng vẫn hợp nhất được khi cùng một mùa bị nhiều trang tin đăng lại:
 
@@ -1068,7 +1068,7 @@ Trước khi ghi xuống lớp Bạc, mỗi bản ghi trải qua ba lớp kiểm
 
 #### 3.5.1. Cài đặt lược đồ hình sao và các bảng tổng hợp lớp Vàng
 
-Mô-đun `src/acdp/v2/gold_star_schema.py` nạp trực tiếp ba tệp Parquet từ lớp Bạc vào phiên làm việc `DuckDB` trên bộ nhớ RAM để khởi tạo lược đồ hình sao Kimball gồm 9 bảng lõi (6 bảng chiều, 2 bảng sự kiện, 1 bảng cầu) và 6 bảng tổng hợp phân tích theo đúng thiết kế tại `Hình 2.5` và `Hình 2.6` [9]. Nhằm giải quyết triệt để lỗi đếm lặp tổng giá trị giải thưởng khi kết nối đa-nhiều giữa cuộc thi và lĩnh vực chuyên môn, câu lệnh SQL tạo bảng sự kiện `fact_competitions` và bảng cầu `bridge_competition_domain` phân bổ trọng số đồng đều cho từng lĩnh vực thành phần:
+Mô-đun `src/acdp/v2/gold_star_schema.py` nạp trực tiếp ba tệp Parquet từ lớp Bạc vào phiên làm việc `DuckDB` trên bộ nhớ RAM để khởi tạo lược đồ hình sao Kimball gồm 9 bảng lõi (4 bảng chiều, 3 bảng sự kiện, 2 bảng cầu nối) và 6 bảng tổng hợp phân tích theo đúng thiết kế tại `Hình 2.5` và `Hình 2.6` [9]. Nhằm giải quyết lỗi đếm lặp tổng giá trị giải thưởng khi kết nối đa-nhiều giữa cuộc thi và lĩnh vực chuyên môn, câu lệnh SQL tạo bảng sự kiện `fact_competitions` và bảng cầu `bridge_competition_domain` phân bổ trọng số đồng đều cho từng lĩnh vực thành phần:
 
 ```sql
 CREATE OR REPLACE TABLE fact_competitions AS
@@ -1118,7 +1118,7 @@ Ngay sau khi kết xuất 15 tệp Parquet nén `Zstd` lên `s3://acdp-lakehouse
 
 #### 3.5.2. Truy vấn trực tiếp trên kho tệp và kết nối công cụ phân tích
 
-Tại tầng phục vụ phân tích trực tuyến, máy chủ FastAPI không đồng bộ dữ liệu về ổ đĩa cục bộ mà mở kết nối `DuckDB` chế độ chỉ đọc (`read_only=True`) cấu hình tiện ích `httpfs` đọc thẳng các tệp Parquet `mart_*.parquet` trên Cloudflare R2 [2], [6]. Để triệt tiêu độ trễ vòng lặp mạng HTTP lặp lại khi nhiều sinh viên lọc trang tra cứu đồng thời, các kết quả truy vấn được lưu đệm qua lớp `GoldMartsTTLCache` trong RAM với thời gian sống `TTL = 600` giây và giới hạn tối đa `256` khóa truy vấn:
+Tại tầng phục vụ phân tích trực tuyến, máy chủ FastAPI mở kết nối `DuckDB` trong bộ nhớ (`:memory:`), cấu hình `httpfs` để đọc các tệp Parquet `mart_*.parquet` trên Cloudflare R2 [2], [6]. Kết nối này cần quyền tạo view hoặc bảng tạm trong bộ nhớ: mặc định dùng view trỏ tới R2; khi bật `duckdb_r2_table_cache`, dữ liệu được nạp vào bảng trong bộ nhớ. Chế độ ngoại tuyến nạp bảng từ Parquet cục bộ. Để giảm độ trễ truy vấn lặp lại, kết quả còn được lưu trong `GoldMartsTTLCache` với `TTL = 600` giây và tối đa `256` khóa truy vấn:
 
 ```python
 con = duckdb.connect(":memory:", read_only=False)
@@ -1344,7 +1344,7 @@ Trước khi phát hành lên môi trường công khai, toàn bộ mã nguồn 
 | `G7` | CORS và tiêu đề bảo mật | OWASP A02/A10 | Siết danh sách tên miền CORS, chèn 7 tiêu đề bảo mật HTTP và che giấu chi tiết ngoại lệ 500 |
 | `G8` | Hàng rào chi phí 0 đồng | Giới hạn vận hành | Khóa chuỗi dự phòng LLM miễn phí, R2 TLS và giới hạn RAM DuckDB `256MB` |
 
-Trong vận hành định kỳ, quy trình tự động hóa `.github/workflows/keep-alive.yml` trên GitHub Actions kích hoạt định kỳ hàng ngày vào `02:15 UTC` để duy trì trạng thái hoạt động của Supabase, Qdrant Cloud, Render/Hugging Face Spaces đồng thời chạy mô-đun `cloud_ops` kiểm tra chất lượng dữ liệu. Riêng lúc `02:30 UTC` Chủ nhật hàng tuần, quy trình tự động chạy lệnh sao lưu `pg_dump` nén `gzip` toàn bộ 8 bảng giao dịch PostgreSQL 18 và đẩy trực tiếp lên nhánh `backups/postgres/` trên Cloudflare R2 [2], khép kín chu trình bảo toàn dữ liệu cho cả hai nhánh OLAP và OLTP.
+Trong vận hành định kỳ, quy trình tự động hóa `.github/workflows/keep-alive.yml` trên GitHub Actions kích hoạt định kỳ hàng ngày vào `02:15 UTC` để duy trì trạng thái hoạt động của Supabase, Qdrant Cloud, Render/Hugging Face Spaces đồng thời chạy mô-đun `cloud_ops` kiểm tra chất lượng dữ liệu. Riêng lúc `02:30 UTC` Chủ nhật hàng tuần, quy trình tự động chạy lệnh sao lưu `pg_dump` nén `gzip` toàn bộ 8 bảng giao dịch PostgreSQL 18 và đẩy trực tiếp lên nhánh `backups/oltp/` trên Cloudflare R2 [2], khép kín chu trình bảo toàn dữ liệu cho cả hai nhánh OLAP và OLTP.
 
 ---
 

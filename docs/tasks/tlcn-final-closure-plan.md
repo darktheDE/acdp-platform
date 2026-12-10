@@ -1,6 +1,6 @@
 # Lộ trình hoàn tất Tiểu luận chuyên ngành (TLCN) và bàn giao cuối kỳ
 
-Tài liệu này quy chuẩn hóa lộ trình đóng giai đoạn **TLCN (Phase 1)** từ trạng thái hiện tại (`58/65` tác vụ nền tảng đã xong) tới bộ sản phẩm nghiệm thu cuối kỳ hoàn chỉnh. Tệp báo cáo chính thức của giai đoạn TLCN được chốt tại [`FINAL-REPORT.MD`](../../FINAL-REPORT.MD); bản nháp Tuần 10 tại [`BaoCao_TieuLuan_ChuyenNganh_KTDL.md`](../academic/BaoCao_TieuLuan_ChuyenNganh_KTDL.md) được giữ nguyên làm tài liệu lưu trữ lịch sử để không làm gãy các liên kết tham chiếu cũ.
+Tài liệu này quy chuẩn hóa lộ trình đóng giai đoạn **TLCN (Phase 1)** từ trạng thái hiện tại (`64/71` tác vụ thuộc hoặc nối sang TLCN đã xong, theo registry ngày 2026-12-10) tới bộ sản phẩm nghiệm thu cuối kỳ hoàn chỉnh. Tệp báo cáo chính thức của giai đoạn TLCN được chốt tại [`FINAL-REPORT.MD`](../../FINAL-REPORT.MD); bản nháp Tuần 10 tại [`BaoCao_TieuLuan_ChuyenNganh_KTDL.md`](../academic/BaoCao_TieuLuan_ChuyenNganh_KTDL.md) được giữ nguyên làm tài liệu lưu trữ lịch sử để không làm gãy các liên kết tham chiếu cũ.
 
 Lộ trình liên kết trực tiếp các đầu việc đang mở (`NT-012`, `NT-021`, `TASK-DOC-01`, `TASK-QA-07`, `TASK-QA-08`, `TASK-TST-01`, `TASK-ACD-01`) với 6 đầu việc mới bổ sung (`TASK-OPS-05`, `TASK-CLD-08`, `TASK-DOC-03`, `TASK-DOC-04`, `TASK-DOC-05`, `TASK-ACD-02`) trong [`tasks-data.json`](./tasks-data.json), [`task-registry.md`](./task-registry.md) và cổng theo dõi [`index.html`](./index.html).
 
@@ -65,8 +65,8 @@ flowchart LR
 
 ### Giai đoạn C: Hoàn thiện báo cáo chính `FINAL-REPORT.MD` và hệ thống sơ đồ
 
-7. **Bước 7 (`TASK-DOC-03`): Sửa dứt điểm 7 lỗi sai lệch P0 trong `FINAL-REPORT.MD`**
-   Đối chiếu mã nguồn thực tế và các tệp kiểm toán JSON để sửa toàn bộ 7 điểm mâu thuẫn đã phát hiện trong bản rà soát trước khi bổ sung nội dung mới, cụ thể theo Bảng 1.
+7. **Bước 7 (`TASK-DOC-03`): Sửa dứt điểm 7 lỗi sai lệch P0 trong `FINAL-REPORT.MD` *(Đã hoàn thành 2026-12-10)***
+   Đã sửa sáu nhóm sai lệch văn bản và xác nhận mục Prefect v2 vốn đã đúng. Bằng chứng từng mục và kết quả kiểm chứng nằm tại [`TASK-DOC-03-report-consistency.md`](../deliverables/TASK-DOC-03-report-consistency.md). Bảng 1 giữ các giá trị trước sửa để truy vết nguyên nhân.
 
 ###### Bảng 1: Danh mục 7 lỗi sai lệch P0 cần hiệu chỉnh trong FINAL-REPORT.MD
 
@@ -124,7 +124,7 @@ flowchart LR
 | 4 | `TASK-QA-08` | Production | `done` | Không | `.github/workflows/ci-validation.yml`, `docs/deliverables/TASK-QA-08-ci-pipeline-and-dq-tests.md` |
 | 5 | `TASK-CLD-08` | Production | `done` | `TASK-OPS-05`, `TASK-QA-08` | [`TASK-CLD-08-production-cloud-deployment-verification.md`](../deliverables/TASK-CLD-08-production-cloud-deployment-verification.md) |
 | 6 | `TASK-TST-01` | Production | `todo` | `TASK-CLD-08`, `TASK-QA-07` | `tests/api` |
-| 7 | `TASK-DOC-03` | Docs | `todo` | `TASK-OPS-05` | [`FINAL-REPORT.MD`](../../FINAL-REPORT.MD) |
+| 7 | `TASK-DOC-03` | Docs | `done` | `TASK-OPS-05` | [`FINAL-REPORT.MD`](../../FINAL-REPORT.MD), [`TASK-DOC-03-report-consistency.md`](../deliverables/TASK-DOC-03-report-consistency.md) |
 | 8 | `TASK-DOC-01` | Docs | `todo` | Không | [`FINAL-REPORT.MD`](../../FINAL-REPORT.MD), [`report-diagrams`](../../report-diagrams) |
 | 9 | `TASK-DOC-04` | Docs | `todo` | Không | [`FINAL-REPORT.MD`](../../FINAL-REPORT.MD), [`references.bib`](../academic/references.bib) |
 | 10 | `TASK-DOC-05` | Docs | `todo` | `TASK-CLD-08` | [`FINAL-REPORT.MD`](../../FINAL-REPORT.MD), `report-diagrams/ui/` |

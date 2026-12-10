@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "project": "ACDP (Academic Competition Discovery Platform)",
-  "last_updated": "2026-12-06",
+  "last_updated": "2026-12-10",
   "cycles": [
     {
       "id": "Cycle 01",
@@ -2248,7 +2248,7 @@
       "task_type": "Academic",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Kết quả review FINAL-REPORT.MD phát hiện 7 lỗi mâu thuẫn nội bộ và sai lệch mã nguồn (Gold 6/2/1 vs 4/3/2, RTM 30 API/266 cột vs 40 API/293 cột, tên bảng OLTP sai ở Bảng 3.4, 3 đường dẫn sai ở Bảng 3.3, backups/postgres vs backups/oltp, mâu thuẫn DuckDB read_only, mô tả Prefect v1/v2).",
       "research_questions": [
@@ -2260,10 +2260,13 @@
       ],
       "deliverables": [
         "FINAL-REPORT.MD",
+        "docs/deliverables/TASK-DOC-03-report-consistency.md",
+        "docs/deliverables/TASK-DOC-03-report-consistency-visual-dossier.html",
+        "tests/test_doc03_report_consistency.py",
         "docs/tasks/tlcn-final-closure-plan.md"
       ],
-      "notes": "Phụ thuộc TASK-OPS-05 cho hạng mục Prefect v2; chặn đóng NT-021.",
-      "updated_at": "2026-12-05"
+      "notes": "Đã sửa sáu nhóm sai lệch trong FINAL-REPORT.MD và xác nhận Prefect v2; 3/3 test, 7/7 delivery gate, 0 drift, 2/2 URL hợp lệ. Tiền ngôn toàn văn thuộc TASK-DOC-04; NT-021 vẫn đang mở.",
+      "updated_at": "2026-12-10"
     },
     {
       "id": "TASK-DOC-04",
