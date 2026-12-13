@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "project": "ACDP (Academic Competition Discovery Platform)",
-  "last_updated": "2026-12-10",
+  "last_updated": "2026-12-13",
   "cycles": [
     {
       "id": "Cycle 01",
@@ -62,6 +62,12 @@
       "name": "KLTN Branding, Community & No-Code Ops",
       "scope": "KLTN (Phase 2)",
       "goal": "Roll out media branding, Fanpage, and external No-Code feedback/ticketing platform."
+    },
+    {
+      "id": "Cycle 11",
+      "name": "Delta Lake Integration & Data Versioning",
+      "scope": "TLCN (Phase 1)",
+      "goal": "Kiểm chứng Delta Lake tại Silver trước nghiệm thu TLCN, giữ đầu ra Gold Parquet và khả năng rollback."
     }
   ],
   "tasks": [
@@ -803,8 +809,8 @@
         "src/acdp/4_analytics_gold.py",
         "tests/test_gold_star_schema.py"
       ],
-      "notes": "Phụ thuộc TASK-GLD-01, TASK-GLD-02 và TASK-ING-02.",
-      "updated_at": "2026-11-23"
+      "notes": "Phụ thuộc TASK-GLD-01, TASK-GLD-02 và TASK-ING-02. Tham chiếu Cycle 11 (TASK-DLT-06) để lấy snapshot Silver nếu được duyệt. SCD Type 2 và CDC Gold vẫn thuộc KLTN.",
+      "updated_at": "2026-12-13"
     },
     {
       "id": "TASK-CLD-01",
@@ -1851,8 +1857,8 @@
       "deliverables": [
         "docs/deliverables/TASK-DQ-12-incremental-load-and-schema-evolution.md"
       ],
-      "notes": "Phụ thuộc TASK-GLD-03 và TASK-DQ-03 (KLTN).",
-      "updated_at": "2026-11-25"
+      "notes": "Phụ thuộc TASK-GLD-03 và TASK-DQ-03 (KLTN). Kế thừa kết quả MERGE và schema Silver của Cycle 11 (TASK-DLT-04) nếu được duyệt, tập trung vào tải tăng dần toàn pipeline và migration đa phiên bản.",
+      "updated_at": "2026-12-13"
     },
     {
       "id": "TASK-DQ-13",
@@ -2462,6 +2468,205 @@
       ],
       "notes": "Phụ thuộc TASK-AI-01 và TASK-CLD-10; cung cấp số liệu Ablation cho TASK-EVL-01 và Luận văn KLTN (TASK-KLT-01).",
       "updated_at": "2026-12-06"
+    },
+    {
+      "id": "TASK-DLT-01",
+      "title": "RFC và đặc tả kiến trúc Delta Lake",
+      "cycle": "Cycle 11",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Silver",
+      "task_type": "Architecture",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "in_progress",
+      "priority": "high",
+      "problem_statement": "Cần thống nhất cách quản lý phiên bản Silver trước khi đổi định dạng bảng.",
+      "acceptance_criteria": [
+        "Đối chiếu NT-018, lịch sử Git, RFC-0002 và bốn phương án lưu trữ.",
+        "Ghi nhận đồng thuận Hưng và Duy theo PROCESS trước khi ban hành ADR và cập nhật SPEC-0001/0002/0003.",
+        "Chưa thay dependency hoặc pipeline trước khi hoàn tất phê duyệt và đặc tả."
+      ],
+      "deliverables": [
+        "docs/rfc/RFC-0003-delta-lake-silver-integration.md",
+        "docs/deliverables/TASK-DLT-01-silver-architecture.md",
+        "docs/deliverables/TASK-DLT-01-silver-architecture-visual-dossier.html"
+      ],
+      "notes": "Không phụ thuộc Cycle 09–10. RFC-0003 đang ở trạng thái Draft.",
+      "updated_at": "2026-12-13"
+    },
+    {
+      "id": "TASK-DLT-02",
+      "title": "Tích hợp delta-rs và kiểm chứng Cloudflare R2",
+      "cycle": "Cycle 11",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Cloud & Infra",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Cần chứng minh cơ chế commit an toàn trên R2 với môi trường Python của dự án.",
+      "acceptance_criteria": [
+        "Kiểm tra Python 3.13, PyArrow, DuckDB trước khi khóa deltalake ở nhóm pipeline.",
+        "Kiểm thử ghi có điều kiện, commit xung đột và lỗi giữa lần ghi trên prefix cách ly. Không dùng unsafe rename.",
+        "Mặc định parquet chạy được khi chưa cài extras Delta."
+      ],
+      "deliverables": [
+        "src/acdp/v2/delta_storage.py",
+        "docs/deliverables/TASK-DLT-02-r2-commit.md",
+        "docs/deliverables/TASK-DLT-02-r2-commit-visual-dossier.html"
+      ],
+      "notes": "Phụ thuộc TASK-DLT-01.",
+      "updated_at": "2026-12-13"
+    },
+    {
+      "id": "TASK-DLT-03",
+      "title": "Xây dựng bảng Delta Silver và di chuyển dữ liệu",
+      "cycle": "Cycle 11",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Silver",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Cần tạo snapshot đầu tiên có thể đối soát từ JSON Silver mà vẫn bảo toàn nguồn.",
+      "acceptance_criteria": [
+        "Nạp JSON qua Data Contracts vào một bảng không partition chứa cả giải thưởng và giai đoạn.",
+        "Đối soát 100% khóa và nội dung hợp lệ, báo bản ghi lỗi, giữ nguyên nguồn và không tạo lịch sử giả.",
+        "Xuất đủ ba Parquet tương thích từ cùng phiên bản."
+      ],
+      "deliverables": [
+        "docs/deliverables/TASK-DLT-03-silver-migration.md",
+        "docs/deliverables/TASK-DLT-03-silver-migration-visual-dossier.html"
+      ],
+      "notes": "Phụ thuộc TASK-DLT-02.",
+      "updated_at": "2026-12-13"
+    },
+    {
+      "id": "TASK-DLT-04",
+      "title": "MERGE, khử trùng và kiểm soát schema",
+      "cycle": "Cycle 11",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Silver",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Cập nhật cuộc thi có thể gây trùng hoặc mất dữ liệu khi batch thiếu nguồn.",
+      "acceptance_criteria": [
+        "Một writer, MERGE theo competition_key và SHA-256 nghiệp vụ, không xóa khóa vắng mặt.",
+        "Kiểm thử chạy lại, cập nhật deadline và xung đột khóa trong batch.",
+        "Từ chối sai kiểu, thiếu trường bắt buộc và thay đổi ngoài trường nullable đã duyệt."
+      ],
+      "deliverables": [
+        "docs/deliverables/TASK-DLT-04-merge-schema.md",
+        "docs/deliverables/TASK-DLT-04-merge-schema-visual-dossier.html"
+      ],
+      "notes": "Phụ thuộc TASK-DLT-03.",
+      "updated_at": "2026-12-13"
+    },
+    {
+      "id": "TASK-DLT-05",
+      "title": "Tích hợp Delta Silver với DuckDB Gold",
+      "cycle": "Cycle 11",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Gold",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Gold đang nhận bản ghi trong bộ nhớ nên chưa bảo đảm đọc đúng snapshot đã commit.",
+      "acceptance_criteria": [
+        "Prefect và CLI đọc đúng URI, version và checksum trong chế độ delta.",
+        "Chạy parquet, dual, delta và đối soát 9 bảng lõi cùng 6 mart, giữ hợp đồng API.",
+        "Lỗi đọc hoặc lệch checksum chặn xuất Gold ở chế độ delta."
+      ],
+      "deliverables": [
+        "src/acdp/v2/flow/medallion_pipeline.py",
+        "src/acdp/v2/gold_star_schema.py",
+        "docs/deliverables/TASK-DLT-05-gold-parity.md",
+        "docs/deliverables/TASK-DLT-05-gold-parity-visual-dossier.html"
+      ],
+      "notes": "Phụ thuộc TASK-DLT-04.",
+      "updated_at": "2026-12-13"
+    },
+    {
+      "id": "TASK-DLT-06",
+      "title": "Time Travel, phục hồi và truy vết dữ liệu",
+      "cycle": "Cycle 11",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Silver",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Run manifest hiện chưa xác định phiên bản bảng để tái lập Gold.",
+      "acceptance_criteria": [
+        "CLI history, inspect, compare và restore có dry-run, xác nhận khi ghi, tạo commit phục hồi mới.",
+        "Ghi URI, version, run_id, checksum, số insert/update/unchanged vào manifest.",
+        "Tái dựng Gold theo version, không tự VACUUM."
+      ],
+      "deliverables": [
+        "src/acdp/v2/run_manifest.py",
+        "docs/deliverables/TASK-DLT-06-time-travel.md",
+        "docs/deliverables/TASK-DLT-06-time-travel-visual-dossier.html"
+      ],
+      "notes": "Phụ thuộc TASK-DLT-04.",
+      "updated_at": "2026-12-13"
+    },
+    {
+      "id": "TASK-DLT-07",
+      "title": "Benchmark, chất lượng dữ liệu và kiểm thử E2E",
+      "cycle": "Cycle 11",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Silver",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Cần bằng chứng về độ đúng, chi phí và khả năng quay lại Parquet trước khi chuyển nguồn.",
+      "acceptance_criteria": [
+        "Đo đọc, ghi, cập nhật 10%, RAM, metadata và request R2 trên dữ liệu thật và 100/1.000/10.000 cuộc thi mô phỏng.",
+        "Kiểm thử atomicity, cạnh tranh ghi, schema, idempotency, phục hồi, API và rollback.",
+        "Ba lần dual liên tiếp đạt đối soát Silver và 15 đầu ra Gold, phục hồi thành công trước khi chuyển nguồn."
+      ],
+      "deliverables": [
+        "docs/deliverables/TASK-DLT-07-benchmark-e2e.md",
+        "docs/deliverables/TASK-DLT-07-benchmark-e2e-visual-dossier.html"
+      ],
+      "notes": "Phụ thuộc TASK-DLT-05 và TASK-DLT-06.",
+      "updated_at": "2026-12-13"
+    },
+    {
+      "id": "TASK-DLT-08",
+      "title": "Đồng bộ tài liệu, báo cáo và demo bảo vệ",
+      "cycle": "Cycle 11",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Academic & Ops",
+      "task_type": "Academic",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Tài liệu cần phân biệt transaction log, lineage và Data Contracts theo kết quả triển khai.",
+      "acceptance_criteria": [
+        "Cập nhật README, sơ đồ Medallion, SPEC, runbook và FINAL-REPORT.MD theo kết quả thực đo.",
+        "Demo đổi deadline, MERGE, lịch sử, truy vấn cũ và dựng lại Gold.",
+        "Hoàn tất DIR-024, kiểm tra liên kết, drift và đồng bộ registry."
+      ],
+      "deliverables": [
+        "README.md",
+        "FINAL-REPORT.MD",
+        "docs/deliverables/TASK-DLT-08-defense-demo.md",
+        "docs/deliverables/TASK-DLT-08-defense-demo-visual-dossier.html"
+      ],
+      "notes": "Phụ thuộc TASK-DLT-07.",
+      "updated_at": "2026-12-13"
     }
   ]
 }

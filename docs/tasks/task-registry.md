@@ -2,9 +2,9 @@
 
 This ledger is auto-generated from [`tasks-data.json`](./tasks-data.json) and synchronized with the interactive portal [`index.html`](./index.html) per **DIR-018**.
 
-- **Total tasks**: `97` (`64` completed)
-- **Scope distribution**: `71` TLCN (Phase 1) | `30` KLTN (Phase 2)
-- **Last updated**: `2026-12-10`
+- **Total tasks**: `105` (`64` completed)
+- **Scope distribution**: `79` TLCN (Phase 1) | `30` KLTN (Phase 2)
+- **Last updated**: `2026-12-13`
 
 ---
 
@@ -109,6 +109,14 @@ This ledger is auto-generated from [`tasks-data.json`](./tasks-data.json) and sy
 | **TASK-CLD-09** | Cycle 09 | KLTN (Phase 2) | Cloud & Infra | Nghiên cứu & Benchmark Giải pháp Cloud Cache (Upstash Redis, Redis Cloud, Cloudflare KV, Valkey) | Hung & Duy | `docs/deliverables/TASK-CLD-09-cloud-cache-solutions-benchmark.md`, `docs/deliverables/TASK-CLD-09-cloud-cache-solutions-benchmark-visual-dossier.html` | ⏳ Todo |
 | **TASK-CLD-10** | Cycle 09 | KLTN (Phase 2) | Cloud & Infra | Triển khai Tầng Cloud Cache Dùng chung (AI FAQ Cache, Login Session, OTP & Rate Limit) | Hung & Duy | `src/acdp/api/services/cache_service.py`, [`rag_service.py`](../../src/acdp/api/services/rag_service.py), [`auth.py`](../../src/acdp/api/routers/auth.py), `docs/deliverables/TASK-CLD-10-shared-cloud-cache-implementation.md` | ⏳ Todo |
 | **TASK-AI-02** | Cycle 09 | KLTN (Phase 2) | Serving & Web | Triển khai Bộ điều phối AI Đa tầng (Free-First Difficulty Router & LLM Reviewer Gate) | Hung & Duy | `src/acdp/api/services/ai_orchestrator.py`, [`rag_service.py`](../../src/acdp/api/services/rag_service.py), `docs/deliverables/TASK-AI-02-tiered-ai-orchestrator-and-reviewer-gate.md` | ⏳ Todo |
+| **TASK-DLT-01** | Cycle 11 | TLCN (Phase 1) | Silver | RFC và đặc tả kiến trúc Delta Lake | Hung & Duy | [`RFC-0003-delta-lake-silver-integration.md`](../../docs/rfc/RFC-0003-delta-lake-silver-integration.md), `docs/deliverables/TASK-DLT-01-silver-architecture.md`, `docs/deliverables/TASK-DLT-01-silver-architecture-visual-dossier.html` | 🔄 In Progress |
+| **TASK-DLT-02** | Cycle 11 | TLCN (Phase 1) | Cloud & Infra | Tích hợp delta-rs và kiểm chứng Cloudflare R2 | Hung | `src/acdp/v2/delta_storage.py`, `docs/deliverables/TASK-DLT-02-r2-commit.md`, `docs/deliverables/TASK-DLT-02-r2-commit-visual-dossier.html` | ⏳ Todo |
+| **TASK-DLT-03** | Cycle 11 | TLCN (Phase 1) | Silver | Xây dựng bảng Delta Silver và di chuyển dữ liệu | Hung | `docs/deliverables/TASK-DLT-03-silver-migration.md`, `docs/deliverables/TASK-DLT-03-silver-migration-visual-dossier.html` | ⏳ Todo |
+| **TASK-DLT-04** | Cycle 11 | TLCN (Phase 1) | Silver | MERGE, khử trùng và kiểm soát schema | Duy | `docs/deliverables/TASK-DLT-04-merge-schema.md`, `docs/deliverables/TASK-DLT-04-merge-schema-visual-dossier.html` | ⏳ Todo |
+| **TASK-DLT-05** | Cycle 11 | TLCN (Phase 1) | Gold | Tích hợp Delta Silver với DuckDB Gold | Hung | [`medallion_pipeline.py`](../../src/acdp/v2/flow/medallion_pipeline.py), [`gold_star_schema.py`](../../src/acdp/v2/gold_star_schema.py), `docs/deliverables/TASK-DLT-05-gold-parity.md`, `docs/deliverables/TASK-DLT-05-gold-parity-visual-dossier.html` | ⏳ Todo |
+| **TASK-DLT-06** | Cycle 11 | TLCN (Phase 1) | Silver | Time Travel, phục hồi và truy vết dữ liệu | Duy | [`run_manifest.py`](../../src/acdp/v2/run_manifest.py), `docs/deliverables/TASK-DLT-06-time-travel.md`, `docs/deliverables/TASK-DLT-06-time-travel-visual-dossier.html` | ⏳ Todo |
+| **TASK-DLT-07** | Cycle 11 | TLCN (Phase 1) | Silver | Benchmark, chất lượng dữ liệu và kiểm thử E2E | Hung & Duy | `docs/deliverables/TASK-DLT-07-benchmark-e2e.md`, `docs/deliverables/TASK-DLT-07-benchmark-e2e-visual-dossier.html` | ⏳ Todo |
+| **TASK-DLT-08** | Cycle 11 | TLCN (Phase 1) | Academic & Ops | Đồng bộ tài liệu, báo cáo và demo bảo vệ | Hung & Duy | [`README.md`](../../README.md), [`FINAL-REPORT.MD`](../../FINAL-REPORT.MD), `docs/deliverables/TASK-DLT-08-defense-demo.md`, `docs/deliverables/TASK-DLT-08-defense-demo-visual-dossier.html` | ⏳ Todo |
 
 ---
 

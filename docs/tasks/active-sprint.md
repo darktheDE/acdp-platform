@@ -4,7 +4,16 @@ This document maintains the immediate context, active tasks, and session state f
 
 ---
 
-## Current Sprint: Cycle 06–08 (Medallion Theory Audit, Cloud-Native Unification & Team Builder)
+## Current Sprint: Cycle 11 — Delta Lake Integration & Data Versioning
+
+TLCN (Phase 1), ưu tiên cao trước nghiệm thu. Cycle 11 độc lập với Cycle 09–10. Theo dõi trạng thái trong [registry](./task-registry.md).
+
+- TASK-DLT-01 (Hưng & Duy) đang soạn [RFC-0003](../rfc/RFC-0003-delta-lake-silver-integration.md). Chờ thống nhất, ADR và SPEC trước khi thay dependency hoặc pipeline.
+- TASK-DLT-02 → TASK-DLT-03 → TASK-DLT-04 lần lượt kiểm chứng commit R2, di chuyển Silver và kiểm tra MERGE.
+- TASK-DLT-05 và TASK-DLT-06 cùng phụ thuộc TASK-DLT-04, phụ trách Gold và phục hồi theo phiên bản.
+- TASK-DLT-07 kiểm thử cả hai nhánh trước TASK-DLT-08 (báo cáo và demo). Giữ Parquet làm mặc định đến khi đạt tiêu chí chuyển đổi.
+
+## Cycle 06–08 (Medallion Theory Audit, Cloud-Native Unification & Team Builder)
 
 > **TLCN Final Closure Plan (Step-by-Step)**: See [`docs/tasks/tlcn-final-closure-plan.md`](./tlcn-final-closure-plan.md) for the complete 13-step roadmap covering **Production** (`TASK-OPS-05`, `NT-012`, `TASK-QA-07`, `TASK-QA-08`, `TASK-CLD-08`, `TASK-TST-01`), **Docs** (`TASK-DOC-03`, `TASK-DOC-01`, `TASK-DOC-04`, `TASK-DOC-05`, `NT-021` with [`FINAL-REPORT.MD`](../../FINAL-REPORT.MD) as the primary TLCN report), and **Slides** (`TASK-ACD-02`, `TASK-ACD-01`).
 
