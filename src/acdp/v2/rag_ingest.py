@@ -9,6 +9,14 @@ Implements Dual-Layer RAG (Silver Clean Text + Gold Mart Metadata):
    `team_size_max`, `team_profile`) for Qdrant pre-filtering.
 3. Runs SemanticChunker + Cloudflare Workers AI `@cf/baai/bge-m3` (1024 dims)
    and upserts deterministic UUIDv5 points into Qdrant Cloud.
+
+Lineage:
+- Nguyen Van Quang Duy (``@QuangDuyReal``) contributed the v1 Cloudflare
+  BGE-M3 embedder, retry handling, semantic chunking, Qdrant collection setup,
+  and ingestion flow in commits ``0d54ebe``, ``1a53690``, and ``9cce59a``.
+- V2 replaces Bronze input with Silver Clean Markdown, enriches payloads with
+  Gold metadata, and adds deterministic UUIDv5 idempotency. See
+  ``docs/academic/PHAN_CONG_DONG_GOP_QUANG_DUY_V1_V2.md``.
 """
 
 from __future__ import annotations
@@ -67,7 +75,11 @@ EMBED_MAX_RETRIES = int(os.getenv("EMBED_MAX_RETRIES", "4"))
 
 
 class EmbeddingRateLimitError(RuntimeError):
-    """Raised when Cloudflare Workers AI returns HTTP 429 after exhausting retries."""
+    """Report exhausted Cloudflare Workers AI rate-limit retries.
+
+    V1 lineage:
+        Retains the specialized retry error introduced in Duy's v1 RAG ingest.
+    """
 
 
 def _is_rate_limit_error(exc: Exception) -> bool:
@@ -78,7 +90,12 @@ def _is_rate_limit_error(exc: Exception) -> bool:
 
 
 class CloudflareWorkersAIEmbeddings(Embeddings):
-    """Cloudflare Workers AI REST embedder (@cf/baai/bge-m3) with batching and 429 retry."""
+    """Embed text with Cloudflare BGE-M3, batching, and HTTP 429 retry.
+
+    V1 lineage:
+        Extends Duy's v1 Cloudflare Workers AI embedding adapter with bounded
+        batches and configuration-driven limits.
+    """
 
     def __init__(
         self,
@@ -478,6 +495,11 @@ class PercentileSemanticChunker:
 
 
 def build_chunker(embeddings: Embeddings) -> PercentileSemanticChunker:
+    """Build the v2 percentile semantic chunker.
+
+    V1 lineage:
+        Preserves the semantic-chunking stage from Duy's v1 Qdrant ingestion.
+    """
     return PercentileSemanticChunker(
         embeddings=embeddings,
         breakpoint_percentile=90.0,
@@ -487,6 +509,11 @@ def build_chunker(embeddings: Embeddings) -> PercentileSemanticChunker:
 
 
 def chunk_single_document(chunker: PercentileSemanticChunker, doc: Document) -> list[Document]:
+    """Chunk one document and attach its citation header.
+
+    V1 lineage:
+        Retains Duy's source-label and URL citation prefix for every chunk.
+    """
     parts = chunker.split_documents([doc])
     label = doc.metadata.get("competition_name") or doc.metadata["domain"]
     url = doc.metadata.get("canonical_url") or doc.metadata["source_url"]
@@ -525,6 +552,12 @@ def ensure_collection(
     collection_name: str,
     expected_dim: int,
 ) -> None:
+    """Ensure that the Qdrant collection matches the configured vector size.
+
+    V1 lineage:
+        Extends Duy's collection creation and dimension check with v2 payload
+        indexes and explicit client injection.
+    """
     if not qdrant_client.collection_exists(collection_name):
         if embeddings is None:
             raise RuntimeError(f"Collection '{collection_name}' does not exist and embeddings is None.")
@@ -645,7 +678,12 @@ def ingest(
     dry_run: bool = False,
     max_docs: int = 0,
 ) -> dict[str, Any]:
-    """Ingest Clean Markdown from R2 `silver/markdown/` into Qdrant Cloud."""
+    """Ingest Clean Markdown from R2 into Qdrant Cloud.
+
+    V1 lineage:
+        Evolves Duy's v1 Bronze-to-Qdrant ingestion to the v2 Silver/Gold
+        dual-layer input and idempotent UUIDv5 upsert path.
+    """
     if not settings.bucket_name:
         raise RuntimeError("BUCKET_NAME is required in .env.")
 

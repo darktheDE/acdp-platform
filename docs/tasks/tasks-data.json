@@ -2286,14 +2286,17 @@
       "acceptance_criteria": [
         "Bổ sung đầy đủ phần tiền ngôn Mẫu 4–6, Danh mục bảng biểu, Danh mục hình vẽ và Abstract vào FINAL-REPORT.MD.",
         "Tích hợp các bài báo khoa học cốt lõi từ docs/academic/references.bib theo chuẩn IEEE và hoàn thiện nội dung Phụ lục.",
+        "Bổ sung tài liệu phân công đóng góp Quang Duy và truy vết V1–V2; các module/hàm kế thừa phải có docstring lineage dựa trên bằng chứng Git.",
         "Đạt PASS check_thesis_formatting.py và 0 vi phạm detect_ai_slop.py --strict trên FINAL-REPORT.MD."
       ],
       "deliverables": [
         "FINAL-REPORT.MD",
-        "docs/academic/references.bib"
+        "docs/academic/references.bib",
+        "docs/academic/PHAN_CONG_DONG_GOP_QUANG_DUY_V1_V2.md",
+        "tests/test_v2_contribution_lineage.py"
       ],
-      "notes": "Có thể tái sử dụng khung tiền ngôn đã đạt chuẩn từ bản lưu trữ docs/academic/BaoCao_TieuLuan_ChuyenNganh_KTDL.md.",
-      "updated_at": "2026-12-05"
+      "notes": "Có thể tái sử dụng khung tiền ngôn đã đạt chuẩn từ bản lưu trữ docs/academic/BaoCao_TieuLuan_ChuyenNganh_KTDL.md. Hạng mục attribution V1–V2 đã được bổ sung nhưng task chỉ hoàn tất sau khi khép kín toàn bộ tiền ngôn, trích dẫn và phụ lục.",
+      "updated_at": "2026-12-13"
     },
     {
       "id": "TASK-DOC-05",

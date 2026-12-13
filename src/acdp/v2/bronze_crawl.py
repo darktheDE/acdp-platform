@@ -7,6 +7,14 @@ Implements the Bronze Purity decision from TASK-BRZ-01:
 - Packages multi-page AdaptiveCrawler results with `ACDP_PAGE_BOUNDARY` markers.
 - Uploads directly to Cloudflare R2 `bronze/` as `.html` objects
   (`text/html; charset=utf-8`) with zero local disk persistence (DIR-021).
+
+Lineage:
+- The Crawl4AI/R2 crawler foundation was contributed by Nguyen Van Quang Duy
+  (``@QuangDuyReal``) in v1 commits ``db48853``, ``b345123``, ``1a53690``, and
+  ``9cce59a``.
+- V2 retains selected helpers while adding raw HTML provenance, immutability,
+  checksums, idempotency, and discovery integration. The symbol-level evidence
+  is recorded in ``docs/academic/PHAN_CONG_DONG_GOP_QUANG_DUY_V1_V2.md``.
 """
 
 from __future__ import annotations
@@ -386,7 +394,12 @@ def upload_to_bronze(
     page_count: int | None = None,
     **kwargs: Any,
 ) -> str | None:
-    """Backward-compatible wrapper returning uploaded R2 object key or None if skipped."""
+    """Return the uploaded R2 key, or ``None`` when an object is skipped.
+
+    V1 lineage:
+        Extends Duy's ``src/acdp/1_crawl_to_bronze.py::upload_to_bronze`` with
+        raw HTML provenance, immutable writes, and idempotency metadata.
+    """
     return upload_to_bronze_with_result(
         html_content,
         dm_name,
@@ -396,7 +409,11 @@ def upload_to_bronze(
 
 
 def _extract_query_list(raw_content: str) -> list[str]:
-    """Normalize LLM JSON output for query expansion (supports list or dict)."""
+    """Normalize LLM JSON output for query expansion (supports list or dict).
+
+    V1 lineage:
+        Retains the query-expansion parser contributed by Duy in the v1 crawler.
+    """
     cleaned = raw_content.strip()
     fence_match = re.search(r"```(?:json)?\s*(.*?)\s*```", cleaned, re.DOTALL)
     if fence_match:
@@ -418,7 +435,12 @@ def _attach_crawler_patches(
     query_provider: str,
     gemini_api_key: str,
 ) -> None:
-    """Attach SPA rendering wait config and resilient query-expansion fallback."""
+    """Attach SPA rendering wait config and resilient query-expansion fallback.
+
+    V1 lineage:
+        Evolves Duy's v1 adaptive-crawler patch with explicit providers and
+        production fallback handling.
+    """
     from crawl4ai import CrawlerRunConfig
     from crawl4ai.adaptive_crawler import EmbeddingStrategy, LinkPreviewConfig
     from crawl4ai.utils import perform_completion_with_backoff

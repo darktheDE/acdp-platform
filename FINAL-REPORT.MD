@@ -1723,3 +1723,7 @@ Từ nền tảng mã nguồn và những giới hạn đã xác định ở tr�
 # PHỤ LỤC
 
 *(Gồm đặc tả lược đồ dữ liệu, hướng dẫn cấu hình biến môi trường và hướng dẫn vận hành hệ thống)*
+
+## Phụ lục A. Phân công đóng góp và truy vết V1–V2
+
+Phạm vi đóng góp của Nguyễn Văn Quang Duy, các thành phần V1 được giữ lại trong V2 và phân công nội dung bảo vệ được trình bày tại [`PHAN_CONG_DONG_GOP_QUANG_DUY_V1_V2.md`](docs/academic/PHAN_CONG_DONG_GOP_QUANG_DUY_V1_V2.md). Tài liệu phân biệt đóng góp mã trực tiếp, kế thừa kỹ thuật và khởi tạo nghiên cứu dựa trên lịch sử Git cùng sổ task của dự án.

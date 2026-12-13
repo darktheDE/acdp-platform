@@ -13,6 +13,14 @@ Implements decisions from TASK-BRZ-01, TASK-SLV-01, DIR-021, and DIR-022:
 4. Validates LLM output with Pydantic v2, applies post-LLM scope & canonical URL
    guards, and uploads Silver JSONs (`silver/extractions/`), batch manifest
    (`silver/batches/`), and transformation audit report (`silver/_reports/`) to R2.
+
+Lineage:
+- Nguyen Van Quang Duy (``@QuangDuyReal``) contributed the v1 Bronze-key
+  parsing, Markdown cleanup, and Instructor/Pydantic extraction foundation in
+  commits ``db48853``, ``b345123``, and ``9cce59a``.
+- V2 adds deterministic pre/post guards, official-site resolution, bounded
+  prompts, entity resolution, and data-contract handoff. See
+  ``docs/academic/PHAN_CONG_DONG_GOP_QUANG_DUY_V1_V2.md``.
 """
 
 from __future__ import annotations
@@ -347,7 +355,12 @@ def _canonical_domain(url: str) -> str:
 
 
 def parse_bronze_key(fkey: str) -> dict[str, Any] | None:
-    """Parse bronze/<domain>/year=<Y>/month=<M>/day=<D>/<ts>[.html]."""
+    """Parse bronze/<domain>/year=<Y>/month=<M>/day=<D>/<ts>[.html].
+
+    V1 lineage:
+        Extends the R2 key parser from Duy's v1 Silver extraction script to
+        accept both legacy Markdown and v2 HTML objects.
+    """
     match = BRONZE_KEY_PATTERN.match(fkey)
     if not match:
         return None
@@ -392,7 +405,12 @@ def split_bronze_pages(raw_content: str, fallback_domain: str) -> list[tuple[str
 
 
 def clean_markdown_text(raw_md: str) -> str:
-    """Remove markdown image/SVG clutter, empty links, anchor links, and duplicate lines."""
+    """Remove markdown image/SVG clutter, empty links, anchors, and duplicates.
+
+    V1 lineage:
+        Evolves Duy's ``clean_markdown_content`` cleanup stage for the v2
+        in-memory HTML-to-Markdown transformation.
+    """
     if not raw_md:
         return ""
     text = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", raw_md)
@@ -1004,7 +1022,12 @@ def extract_competition_hybrid(
     signals: DeterministicSignals,
     clean_md: str,
 ) -> CompetitionExtractionResult:
-    """Run Stage 3 Bounded LLM extraction via Instructor + Pydantic v2."""
+    """Run Stage 3 bounded LLM extraction through Instructor and Pydantic v2.
+
+    V1 lineage:
+        Retains the Instructor structured-output approach contributed by Duy;
+        v2 injects deterministic signals and a bounded prompt before extraction.
+    """
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": build_llm_user_prompt(signals, clean_md)},

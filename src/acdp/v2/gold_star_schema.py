@@ -15,6 +15,14 @@ Implements:
 
 Usage:
     uv run python -m acdp.v2.gold_star_schema --export-silver-r2 --build-gold-r2 --verify
+
+Lineage:
+- Nguyen Van Quang Duy (``@QuangDuyReal``) contributed the v1 R2-only Silver
+  loader, in-memory DuckDB build, and Silver/Gold Parquet export refactor in
+  commit ``9cce59a``.
+- V2 retains those cloud-storage entrypoints while adding the Two-Tier Gold
+  model, explicit schemas, contracts, entity resolution, lineage, and integrity
+  gates. See ``docs/academic/PHAN_CONG_DONG_GOP_QUANG_DUY_V1_V2.md``.
 """
 
 from __future__ import annotations
@@ -321,7 +329,12 @@ def _extract_batch_sort_key(path: Path) -> tuple[int, str]:
 
 
 def load_silver_competitions_from_r2(target_date: str | None = None) -> tuple[list[Competition], str]:
-    """Load latest Silver JSON extraction per domain directly from Cloudflare R2."""
+    """Load the latest Silver JSON extraction per domain from Cloudflare R2.
+
+    V1 lineage:
+        Extends Duy's v1 R2 snapshot selection with v2 entity resolution and
+        season-aware records.
+    """
     if not settings.bucket_name:
         raise RuntimeError("BUCKET_NAME is required in .env to load Silver layer from Cloudflare R2.")
 
@@ -427,7 +440,12 @@ def export_silver_parquet(
     reference_year: int = DEFAULT_REFERENCE_YEAR,
     gate_report_path: Path | None = None,
 ) -> list[str | Path]:
-    """Export Silver v2 competitions, prizes, and timeline_stages to ZSTD Parquet with explicit pa.schema."""
+    """Export Silver v2 tables to ZSTD Parquet with explicit PyArrow schemas.
+
+    V1 lineage:
+        Evolves Duy's v1 R2 Silver Parquet exporter from two tables to three
+        contract-checked v2 tables.
+    """
     comp_rows: list[dict[str, Any]] = []
     prize_rows: list[dict[str, Any]] = []
     stage_rows: list[dict[str, Any]] = []
@@ -1165,7 +1183,11 @@ def export_gold_parquet_and_sync_r2(
     gold_dir: Path | None = None,
     sync_r2: bool = False,
 ) -> list[str | Path]:
-    """Export strictly 15 Gold Parquet entities (9 Core + 6 Marts) to R2 (or local gold_dir)."""
+    """Export 15 Gold Parquet entities to R2 or a local test directory.
+
+    V1 lineage:
+        Extends Duy's v1 R2 Gold export path with the v2 9-core/6-mart contract.
+    """
     exported: list[str | Path] = []
     if gold_dir is not None:
         gold_dir.mkdir(parents=True, exist_ok=True)
@@ -1234,7 +1256,13 @@ def build_gold_star_schema(
     loaded_at_override: datetime | None = None,
     run_id: str | None = None,
 ) -> list[str | Path]:
-    """Build Two-Tier Gold Star Schema in DuckDB (:memory: for R2-only, or atomic swap if db_path given)."""
+    """Build the Two-Tier Gold Star Schema in DuckDB.
+
+    V1 lineage:
+        Retains the in-memory/R2 build mode contributed by Duy; v2 adds
+        contract enforcement, deterministic timestamps, lineage, and 15-table
+        materialization.
+    """
     _ = run_id  # Reserved for caller run manifest correlation without mutating Gold star columns
     loaded_ts = loaded_at_override or datetime.now()
     if enforce_contract:

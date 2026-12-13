@@ -9,6 +9,13 @@ Implements the 3-tier discovery architecture validated in TASK-ING-01:
 - Tier 3 (Pre-Crawl Gatekeeper): URL canonicalization, academic noise filtering,
   multi-source deduplication, relevance scoring, HTTP HEAD/ETag conditional checks,
   and direct Cloudflare R2 manifest persistence (DIR-021).
+
+Research lineage:
+- The competition-source survey and lean crawling problem were initiated by
+  Nguyen Van Quang Duy (``@QuangDuyReal``) in ``docs/rd-tasks/T02.md``.
+- This v2 discovery implementation is new code by Do Kien Hung; it is not a
+  source-code port from the v1 crawler. See the contribution matrix in
+  ``docs/academic/PHAN_CONG_DONG_GOP_QUANG_DUY_V1_V2.md``.
 """
 
 from __future__ import annotations

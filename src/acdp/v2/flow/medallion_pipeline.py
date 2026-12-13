@@ -9,6 +9,13 @@ offline fixture `--dry-run` mode for zero-cost verification and CI gating:
 5. Task 5 (`task_emit_run_manifest`): OpenLineage-inspired `PipelineRunManifest` on R2 `manifests/`.
 
 Preserves legacy v1 flow (`src/acdp/flows/medallion_pipeline.py`) intact per DIR-022.
+
+Lineage:
+- Nguyen Van Quang Duy (``@QuangDuyReal``) contributed the R2-oriented v1
+  orchestration refactor in commit ``9cce59a``.
+- The v2 Prefect 3 DAG, strict quality gates, dry-run fixtures, and run manifest
+  were implemented by Do Kien Hung. See
+  ``docs/academic/PHAN_CONG_DONG_GOP_QUANG_DUY_V1_V2.md``.
 """
 
 from __future__ import annotations
@@ -1056,7 +1063,12 @@ def medallion_lakehouse_flow(
     run_id: str | None = None,
     direct: bool = False,
 ) -> dict[str, Any]:
-    """Main Prefect 3 workflow orchestrating ACDP v2 from Discovery to Run Manifest."""
+    """Orchestrate ACDP v2 from Discovery through the Run Manifest.
+
+    V1 lineage:
+        Evolves the R2-oriented v1 flow contributed by Duy into a five-task
+        Prefect 3 DAG with release gates and reproducible dry-run support.
+    """
     t_flow_start = time.perf_counter()
     started_at_utc = _utc_now_iso()
     active_run_id = run_id or f"acdp-v2-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:8]}"

@@ -9,6 +9,15 @@ Addresses all Silver schema gaps (G1–G7) audited in TASK-SLV-02 while preservi
 - G5: Rich `PrizeTier` (`tier_rank`, `quantity`, `currency`, `prize_type`).
 - G6: Lineage & audit metadata (`competition_key`, `source_url`, `bronze_key`, `extracted_at`, `extractor_model`, `schema_version`).
 - G7: Strict rejection of empty/placeholder `PrizeTier` entries instead of coercing `None -> ""`.
+
+Lineage:
+- Nguyen Van Quang Duy (``@QuangDuyReal``) contributed the v1 Pydantic models
+  ``PrizeTier``, ``TimelineStage``, ``Competition``,
+  ``CompetitionExtractionResult``, and ``clean_placeholder`` in commit
+  ``b345123``.
+- V2 extends those contracts with deterministic identity, typed dates, richer
+  eligibility, and Parquet-oriented fields. See
+  ``docs/academic/PHAN_CONG_DONG_GOP_QUANG_DUY_V1_V2.md``.
 """
 
 from __future__ import annotations
@@ -24,7 +33,11 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 def clean_placeholder(v: Any) -> Any:
-    """Convert LLM placeholder strings ('N/A', 'none', 'unknown', 'tbd', etc.) to None."""
+    """Convert LLM placeholder strings to ``None``.
+
+    V1 lineage:
+        Retains the placeholder normalizer contributed by Duy in v1 schemas.
+    """
     if isinstance(v, str):
         v_strip = v.strip()
         if not v_strip:
@@ -488,7 +501,12 @@ def _clean_string_list(v: Any) -> list[str]:
 
 
 class PrizeTier(BaseModel):
-    """Detailed prize category and rewards (Schema v2 — G5, G7)."""
+    """Represent a detailed prize category and its rewards.
+
+    V1 lineage:
+        Extends Duy's v1 ``PrizeTier`` with typed amount, rank, quantity,
+        currency, and prize-category fields required by Silver v2.
+    """
 
     tier: str = Field(
         ...,
@@ -576,7 +594,11 @@ class PrizeTier(BaseModel):
 
 
 class TimelineStage(BaseModel):
-    """Detailed stage or round in the competition timeline (Schema v2 — G1, G8)."""
+    """Represent a stage or round in a competition timeline.
+
+    V1 lineage:
+        Extends Duy's v1 ``TimelineStage`` with ISO dates and validation rules.
+    """
 
     stage_name: str = Field(
         ...,
@@ -631,7 +653,12 @@ class TimelineStage(BaseModel):
 
 
 class Competition(BaseModel):
-    """Normalized Silver Schema v2 representing a single academic/technical competition."""
+    """Represent one normalized academic or technical competition.
+
+    V1 lineage:
+        Extends Duy's v1 ``Competition`` contract with deterministic identity,
+        official-source fields, richer eligibility, and v2 data-quality fields.
+    """
 
     # Identity & Core Metadata
     competition_key: str | None = Field(
@@ -960,7 +987,12 @@ class Competition(BaseModel):
 
 
 class CompetitionExtractionResult(BaseModel):
-    """Top-level container returned by LLM Instructor extraction (Schema v2)."""
+    """Contain the structured result returned by Instructor extraction.
+
+    V1 lineage:
+        Retains Duy's v1 extraction envelope while v2 applies stricter scope and
+        post-extraction validation.
+    """
 
     is_competition: bool = Field(
         default=True,

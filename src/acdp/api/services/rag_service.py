@@ -1,4 +1,13 @@
-"""Resilient, non-blocking RAG Copilot service with Multi-Provider Fallback & TTL Cache (SPEC-0004, TASK-CLD-06)."""
+"""Serve the non-blocking RAG Copilot with provider fallback and TTL caching.
+
+Lineage:
+- Nguyen Van Quang Duy (``@QuangDuyReal``) replaced the original Ollama query
+  embeddings with Cloudflare BGE-M3 and Gemini configuration in commit
+  ``8d22d49``.
+- The current v2 service extends that cloud adapter with Dual-Layer retrieval,
+  citation enforcement, abstention, caching, and multi-provider fallback. See
+  ``docs/academic/PHAN_CONG_DONG_GOP_QUANG_DUY_V1_V2.md``.
+"""
 
 from __future__ import annotations
 
@@ -199,7 +208,12 @@ def _embed_with_fastembed_fallback(text: str) -> list[float] | None:
 
 
 class CloudflareBgeM3Embedder:
-    """Lightweight REST embedder for Cloudflare Workers AI (@cf/baai/bge-m3, 1024 dims)."""
+    """Embed queries through Cloudflare Workers AI BGE-M3.
+
+    V1 lineage:
+        Retains Duy's Cloudflare REST adapter from commit ``8d22d49`` while the
+        current service adds provider fallbacks and stricter failure handling.
+    """
 
     def __init__(
         self,
@@ -290,6 +304,12 @@ def _get_backup_qdrant() -> QdrantClient | None:
 
 
 def _get_embeddings() -> CloudflareBgeM3Embedder:
+    """Return the process-wide Cloudflare BGE-M3 query embedder.
+
+    V1 lineage:
+        Preserves Duy's migration from Ollama embeddings to Cloudflare Workers
+        AI in the serving path.
+    """
     global _embeddings
     if _embeddings is None:
         _embeddings = CloudflareBgeM3Embedder(
