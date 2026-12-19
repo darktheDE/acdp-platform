@@ -68,7 +68,7 @@ export default function MyTeamsPage() {
           Quản lý &amp; In Thông tin Đội thi
         </h1>
         <p className="mt-2 text-sm text-[var(--color-text-muted)]">
-          Đăng nhập tài khoản để xem các đội bạn đã tạo hoặc tham gia, và xuất bản tóm tắt gửi Giảng viên hướng dẫn.
+          Đăng nhập tài khoản để xem các đội bạn đã tạo hoặc tham gia, và xuất bản tóm tắt thông tin đội thi.
         </p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <Link
@@ -96,7 +96,7 @@ export default function MyTeamsPage() {
             Đội thi của tôi ({items.length})
           </h1>
           <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-            Xem trang tổng hợp thông tin cuộc thi, danh sách thành viên và in PDF gửi Giảng viên hướng dẫn
+            Xem trang tổng hợp thông tin cuộc thi, danh sách thành viên và in PDF hồ sơ đội thi
           </p>
         </div>
         <Link

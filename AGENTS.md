@@ -133,6 +133,9 @@ All agents operating in this repository must strictly adhere to the continuous d
    - All GitHub Actions workflows (`.github/workflows/ci-validation.yml`, `keep-alive.yml`, `deploy-production.yml`) and FE/BE deployment configs (`apps/web/vercel.json`, `render.yaml`) run exclusively when code is merged into `main` (`refs/heads/main`); never run CI/CD jobs or Preview Deployments on `develop`, `*-dev`, or unmerged Pull Requests.
 19. 🧪 **Test Tiering (Local vs CI vs Production) & Zero-Gitignore CI (DIR-026)**:
    - Run `@pytest.mark.docs` (`audit_doc_drift.py`, `check_delivery_package.py`), `@pytest.mark.local_experiment` (`docs/experiments/data/`), and `@pytest.mark.heavy_extras` (Prefect, Crawl4AI, Ragas, LangChain) **locally** via `scripts/run_local_checks.py`; keep GitHub Actions `ci-validation.yml` strictly 0-secret, path-filtered, lean (`base` / `base+dev`), and 100% immune to `.gitignore` exclusions (`tests/test_ci_gitignore_safety.py`), while `deploy-production.yml` runs live `prod_verify --strict-prod` post-deploy.
+20. 🧊 **TLCN Scope Freeze, Neutral FE Branding, `report-diagrams/v2/` & KLTN CRUD/HITL (DIR-027)**:
+   - Freeze new TLCN feature development; focus strictly on core audit fixes (lean Silver Delta Lake + dynamic status + exact `Nguồn tham khảo` URL matching crawled source, full pipeline re-run + derived mock data, neutral FE branding removing university/faculty/class labels while keeping all features, Dashboard & RAG Markdown/citation fixes, updated diagrams under `report-diagrams/v2/` preserving originals in `report-diagrams/`, and report tightened to ≤ 100 pages synced with Google Docs).
+   - Defer expansion plans to KLTN (`Cycle 09–11`), adding Competition CRUD (`TASK-SRV-07`) and URL-to-Extract with Human-in-the-Loop manual DQ review (`TASK-ING-04`) to address legal and data-quality limits of broad crawling.
 
 
 

@@ -8,6 +8,7 @@ import time
 from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date
 from typing import Any, TypeVar
 
 import duckdb
@@ -27,6 +28,7 @@ from acdp.api.schemas.competitions import (
     TimelineStageDTO,
 )
 from acdp.config import settings
+from acdp.v2.gold_star_schema import resolve_effective_registration_status
 
 _T = TypeVar("_T")
 
@@ -133,6 +135,16 @@ def get_gold_mart_cache_stats() -> dict[str, Any]:
     return _gold_mart_cache.stats()
 
 
+def _live_status(raw_status: str | None, deadline_raw: str | None, name: str | None = None) -> str:
+    """Evaluate registration_status dynamically against today's date (DIR-027)."""
+    return resolve_effective_registration_status(
+        raw_status,
+        deadline_raw,
+        reference_date=date.today(),
+        name=name,
+    )
+
+
 def _load_seasonality(con: duckdb.DuckDBPyConnection) -> list[SeasonalityMetricDTO]:
     rows = con.execute("""
         SELECT year, month, academic_year, academic_term, competition_count, total_prize_vnd
@@ -154,6 +166,7 @@ def _load_seasonality(con: duckdb.DuckDBPyConnection) -> list[SeasonalityMetricD
 
 def fetch_analytics_overview(con: duckdb.DuckDBPyConnection) -> AnalyticsDashboardDTO:
     """Fetch KPI overview, domain analytics, seasonality, mode/team matrix, and top organizers (TTL cached)."""
+    today_iso = date.today().isoformat()
 
     def _load() -> AnalyticsDashboardDTO:
         kpi_row = con.execute("""
@@ -169,10 +182,20 @@ def fetch_analytics_overview(con: duckdb.DuckDBPyConnection) -> AnalyticsDashboa
             FROM mart_kpi_overview
         """).fetchone()
 
+        status_rows = con.execute("""
+            SELECT registration_status, registration_deadline_raw, name
+            FROM mart_competition_explorer
+        """).fetchall()
+        live_open_count = sum(
+            1
+            for r in status_rows
+            if _live_status(r[0], r[1], r[2]) == "open"
+        )
+
         kpi = (
             KpiOverviewDTO(
                 total_competitions=int(kpi_row[0]),
-                open_competitions=int(kpi_row[1]),
+                open_competitions=live_open_count if status_rows else int(kpi_row[1]),
                 total_prize_pool_vnd=int(kpi_row[2]),
                 free_participation_pct=float(kpi_row[3] or 0.0),
                 scholarship_competitions=int(kpi_row[4]),
@@ -252,7 +275,7 @@ def fetch_analytics_overview(con: duckdb.DuckDBPyConnection) -> AnalyticsDashboa
             top_organizers=top_organizers,
         )
 
-    return _gold_mart_cache.get_or_set(("overview",), _load)
+    return _gold_mart_cache.get_or_set(("overview", today_iso), _load)
 
 
 def fetch_seasonality(con: duckdb.DuckDBPyConnection) -> list[SeasonalityMetricDTO]:
@@ -277,7 +300,8 @@ def fetch_competitions(
     domain_norm = domain.strip().lower() if domain and domain.strip() else None
     mode_norm = mode.strip().lower() if mode and mode.strip() else None
     status_norm = status.strip().lower() if status and status.strip() else None
-    cache_key = ("competitions", q_norm, domain_norm, mode_norm, is_free, status_norm, sort, page, page_size)
+    today_iso = date.today().isoformat()
+    cache_key = ("competitions", today_iso, q_norm, domain_norm, mode_norm, is_free, status_norm, sort, page, page_size)
 
     def _load() -> tuple[list[CompetitionSummaryDTO], int]:
         clauses: list[str] = []
@@ -296,17 +320,10 @@ def fetch_competitions(
         if is_free is not None:
             clauses.append("is_free = ?")
             params.append(is_free)
-        if status_norm:
-            clauses.append("LOWER(COALESCE(registration_status, '')) = LOWER(?)")
-            params.append(status_norm)
 
         where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         order_sql = _ALLOWED_SORTS.get(sort, _ALLOWED_SORTS["prize_desc"])
 
-        total_row = con.execute(f"SELECT COUNT(*) FROM mart_competition_explorer {where_sql}", params).fetchone()
-        total = int(total_row[0]) if total_row else 0
-
-        offset = (page - 1) * page_size
         rows = con.execute(
             f"""
             SELECT
@@ -328,38 +345,44 @@ def fetch_competitions(
             FROM mart_competition_explorer
             {where_sql}
             ORDER BY {order_sql}
-            LIMIT ? OFFSET ?
             """,
-            [*params, page_size, offset],
+            params,
         ).fetchall()
 
-        items = [
-            CompetitionSummaryDTO(
-                competition_key=str(r[0]),
-                name=str(r[1]),
-                tagline=r[2],
-                canonical_url=str(r[3]),
-                mode_canonical=str(r[4]),
-                is_free=bool(r[5]),
-                total_prize_vnd=int(r[6] or 0),
-                has_scholarship=bool(r[7]),
-                registration_status=r[8],
-                registration_deadline_raw=r[9],
-                domain_groups=list(r[10] or []),
-                domain_slugs=list(r[11] or []),
-                team_size_min=int(r[12]) if r[12] is not None else None,
-                team_size_max=int(r[13]) if r[13] is not None else None,
-                team_profile=r[14],
+        all_items: list[CompetitionSummaryDTO] = []
+        for r in rows:
+            effective_status = _live_status(r[8], r[9], str(r[1]))
+            if status_norm and effective_status != status_norm:
+                continue
+            all_items.append(
+                CompetitionSummaryDTO(
+                    competition_key=str(r[0]),
+                    name=str(r[1]),
+                    tagline=r[2],
+                    canonical_url=str(r[3]),
+                    mode_canonical=str(r[4]),
+                    is_free=bool(r[5]),
+                    total_prize_vnd=int(r[6] or 0),
+                    has_scholarship=bool(r[7]),
+                    registration_status=effective_status,
+                    registration_deadline_raw=r[9],
+                    domain_groups=list(r[10] or []),
+                    domain_slugs=list(r[11] or []),
+                    team_size_min=int(r[12]) if r[12] is not None else None,
+                    team_size_max=int(r[13]) if r[13] is not None else None,
+                    team_profile=r[14],
+                )
             )
-            for r in rows
-        ]
-        return items, total
+        total = len(all_items)
+        offset = (page - 1) * page_size
+        return all_items[offset : offset + page_size], total
 
     return _gold_mart_cache.get_or_set(cache_key, _load)
 
 
 def fetch_competition_detail(con: duckdb.DuckDBPyConnection, competition_key: str) -> CompetitionDetailDTO | None:
     """Fetch complete competition profile including prize tiers and timeline stages (TTL cached)."""
+    today_iso = date.today().isoformat()
 
     def _load() -> CompetitionDetailDTO | None:
         row = con.execute(
@@ -425,7 +448,7 @@ def fetch_competition_detail(con: duckdb.DuckDBPyConnection, competition_key: st
             is_free=bool(row[6]),
             total_prize_vnd=int(row[7] or 0),
             has_scholarship=bool(row[8]),
-            registration_status=row[9],
+            registration_status=_live_status(row[9], row[10], str(row[2])),
             registration_deadline_raw=row[10],
             domain_groups=list(row[11] or []),
             domain_slugs=list(row[12] or []),
@@ -461,7 +484,7 @@ def fetch_competition_detail(con: duckdb.DuckDBPyConnection, competition_key: st
             ],
         )
 
-    return _gold_mart_cache.get_or_set(("competition_detail", competition_key), _load)
+    return _gold_mart_cache.get_or_set(("competition_detail", today_iso, competition_key), _load)
 
 
 def check_competition_name(con: duckdb.DuckDBPyConnection, competition_key: str) -> str | None:
@@ -513,6 +536,7 @@ def fetch_competition_team_constraints(
     con: duckdb.DuckDBPyConnection, competition_key: str
 ) -> CompetitionTeamConstraint | None:
     """Fetch team size rules and canonical metadata for a competition from mart_competition_explorer."""
+    today_iso = date.today().isoformat()
 
     def _load() -> CompetitionTeamConstraint | None:
         row = con.execute(
@@ -524,7 +548,8 @@ def fetch_competition_team_constraints(
                 team_size_max,
                 team_profile,
                 registration_status,
-                canonical_url
+                canonical_url,
+                registration_deadline_raw
             FROM mart_competition_explorer
             WHERE competition_key = ?
             """,
@@ -538,8 +563,8 @@ def fetch_competition_team_constraints(
             team_size_min=int(row[2]) if row[2] is not None else None,
             team_size_max=int(row[3]) if row[3] is not None else None,
             team_profile=str(row[4]) if row[4] is not None else None,
-            registration_status=str(row[5]) if row[5] is not None else None,
+            registration_status=_live_status(row[5], row[7], str(row[1])),
             canonical_url=str(row[6]) if row[6] is not None else None,
         )
 
-    return _gold_mart_cache.get_or_set(("team_constraints", competition_key), _load)
+    return _gold_mart_cache.get_or_set(("team_constraints", today_iso, competition_key), _load)

@@ -109,10 +109,10 @@ export function CompetitionCard({ item }: { item: CompetitionSummaryDTO }) {
             href={item.canonical_url}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`Mở trang chính thức của ${item.name}`}
+            aria-label={`Mở nguồn tham khảo của ${item.name}`}
             className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-[var(--color-brand-primary)] px-2.5 py-1 text-xs font-medium text-white dark:text-slate-950"
           >
-            <span>BTC</span>
+            <span>Nguồn tham khảo</span>
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
           </a>
         </div>

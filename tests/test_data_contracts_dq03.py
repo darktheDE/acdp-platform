@@ -116,7 +116,7 @@ def test_wap_circuit_breaker_blocks_silver_parquet_publish_on_violation(tmp_path
     """Verify export_silver_parquet raises DataContractViolationError and writes 0 Parquet files on violation."""
     dirty_comp = Competition(
         name="MARKETING ARENA 2026",
-        url="https://ybox.vn/su-kien/marketing-arena-2026",
+        url="https://forms.gle/marketing-arena-2026",
         summary="Cuộc thi Marketing và truyền thông thương hiệu toàn quốc.",
         category=["Marketing"],
         mode="offline",

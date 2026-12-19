@@ -26,11 +26,11 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "ACDP | Nền tảng Khám phá Cuộc thi Học thuật HCM-UTE",
-    template: "%s | ACDP HCM-UTE",
+    default: "ACDP | Nền tảng Khám phá Cuộc thi Công nghệ & Học thuật",
+    template: "%s | ACDP",
   },
   description:
-    "Khám phá cuộc thi học thuật & công nghệ, theo dõi xu hướng giải thưởng theo học kỳ và tra cứu thể lệ kèm nguồn xác thực dành cho sinh viên FIT — HCM-UTE.",
+    "Khám phá cuộc thi học thuật & công nghệ, theo dõi xu hướng giải thưởng theo tháng và tra cứu thể lệ kèm nguồn tham khảo xác thực.",
   icons: {
     icon: "/favicon.svg",
   },

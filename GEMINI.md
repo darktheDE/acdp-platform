@@ -100,6 +100,9 @@ All agents operating in this workspace must strictly abide by the rules and adap
     - All GitHub Actions workflows (`.github/workflows/ci-validation.yml`, `keep-alive.yml`, `deploy-production.yml`) and FE/BE deployment configs (`apps/web/vercel.json`, `render.yaml`) execute strictly when code is merged into `main` (`refs/heads/main`); never run CI/CD jobs or Preview Deployments on `develop`, `*-dev`, or unmerged Pull Requests.
 27. **Test Tiering (Local vs CI vs Production) & Zero-Gitignore CI (DIR-026)**:
     - Run `@pytest.mark.docs` (`audit_doc_drift.py`, `check_delivery_package.py`), `@pytest.mark.local_experiment`, and `@pytest.mark.heavy_extras` **locally** (`scripts/run_local_checks.py`). Keep `ci-validation.yml` 0-secret, path-filtered, lean (`base`/`base+dev`), and protected by `tests/test_ci_gitignore_safety.py`; run live `prod_verify --strict-prod` post-deploy in `deploy-production.yml`.
+28. **TLCN Scope Freeze, Neutral FE Branding, `report-diagrams/v2/` & KLTN CRUD/HITL (DIR-027)**:
+    - Freeze new TLCN features; complete only core audit fixes (lean Silver Delta Lake + dynamic status + exact `Nguồn tham khảo` URL, full pipeline re-run + derived mock data, neutral FE branding removing university/faculty labels while preserving all features, Dashboard & RAG Markdown/citation fixes, diagrams updated in `report-diagrams/v2/` preserving `report-diagrams/`, and report ≤ 100 pages synced with Google Docs).
+    - Defer expansion plans to KLTN (`Cycle 09–11`), adding Competition CRUD (`TASK-SRV-07`) and URL-to-Extract with Human-in-the-Loop manual DQ review (`TASK-ING-04`).
 
 
 

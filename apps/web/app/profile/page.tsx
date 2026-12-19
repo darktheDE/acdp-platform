@@ -49,7 +49,7 @@ const SUGGESTED_ROLES = [
   "Business & Pitching",
 ];
 
-const HCMUTE_MAJORS = [
+const TECH_MAJORS = [
   "Kỹ thuật Dữ liệu",
   "Công nghệ Thông tin",
   "Trí tuệ Nhân tạo",
@@ -80,7 +80,7 @@ function ProfileWorkspace() {
 
   const [fullName, setFullName] = useState("");
   const [studentId, setStudentId] = useState("");
-  const [faculty, setFaculty] = useState("Khoa Công nghệ Thông tin");
+  const [faculty, setFaculty] = useState("");
   const [major, setMajor] = useState("");
   const [academicYear, setAcademicYear] = useState("");
   const [phone, setPhone] = useState("");
@@ -98,7 +98,7 @@ function ProfileWorkspace() {
     setProfile(data);
     setFullName(data.full_name || "");
     setStudentId(data.student_or_staff_id || "");
-    setFaculty(data.faculty || "Khoa Công nghệ Thông tin");
+    setFaculty(data.faculty || "");
     setMajor(data.major || "");
     setAcademicYear(data.academic_year || "");
     setPhone(data.phone || "");
@@ -279,11 +279,11 @@ function ProfileWorkspace() {
 
   const advisorSummaryText = useMemo(() => {
     const lines = [
-      `HỒ SƠ MINI-CV SINH VIÊN HCM-UTE`,
+      `HỒ SƠ MINI-CV CÁ NHÂN`,
       `- Họ và tên: ${fullName || user?.full_name || "Chưa cập nhật"}`,
-      `- MSSV: ${studentId || "Chưa cập nhật"}`,
+      `- Mã định danh: ${studentId || "Chưa cập nhật"}`,
       `- Email: ${profile?.email || user?.email || ""}`,
-      `- Khoa / Ngành: ${faculty || "—"} · ${major || "Chưa cập nhật"} (${academicYear || "—"})`,
+      `- Đơn vị / Ngành: ${faculty || "—"} · ${major || "Chưa cập nhật"} (${academicYear || "—"})`,
       phone ? `- Liên hệ: ${phone}` : null,
       `- Vai trò dự kiến: ${preferredRoles.length ? preferredRoles.join(", ") : "Chưa chọn"}`,
       `- Kỹ năng: ${skills.length ? skills.join(", ") : "Chưa cập nhật"}`,
@@ -330,10 +330,10 @@ function ProfileWorkspace() {
       <div className="mx-auto my-8 max-w-lg rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-center">
         <UserCircle className="mx-auto h-10 w-10 text-[var(--color-brand-primary)]" aria-hidden="true" />
         <h1 className="mt-3 text-xl font-bold text-[var(--color-text-primary)]">
-          Hồ sơ Cá nhân Sinh viên (Mini-CV)
+          Hồ sơ Cá nhân (Mini-CV)
         </h1>
         <p className="mt-2 text-sm text-[var(--color-text-muted)]">
-          Vui lòng đăng nhập tài khoản để cập nhật MSSV, ngành học, kỹ năng và đính kèm CV phục vụ ghép đội thi đấu.
+          Vui lòng đăng nhập tài khoản để cập nhật chuyên ngành, kỹ năng và đính kèm CV phục vụ ghép đội thi đấu.
         </p>
         <Link
           href="/login"
@@ -355,7 +355,7 @@ function ProfileWorkspace() {
             Hồ sơ Cá nhân (Mini-CV)
           </h1>
           <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-            Cập nhật thông tin học vụ, kỹ năng và CV để đồng đội tìm kiếm, giảng viên xét duyệt và trợ lý gợi ý cuộc thi phù hợp.
+            Cập nhật thông tin chuyên môn, kỹ năng và CV để đồng đội tìm kiếm, cố vấn xét duyệt và trợ lý gợi ý cuộc thi phù hợp.
           </p>
         </div>
         <button
@@ -366,12 +366,12 @@ function ProfileWorkspace() {
           {copiedSummary ? (
             <>
               <Check className="h-4 w-4 text-[var(--color-status-success)]" aria-hidden="true" />
-              <span>Đã sao chép tóm tắt gửi GVHD</span>
+              <span>Đã sao chép tóm tắt hồ sơ</span>
             </>
           ) : (
             <>
               <Copy className="h-4 w-4 text-[var(--color-brand-primary)]" aria-hidden="true" />
-              <span>Sao chép tóm tắt gửi GVHD</span>
+              <span>Sao chép tóm tắt hồ sơ</span>
             </>
           )}
         </button>
@@ -409,7 +409,7 @@ function ProfileWorkspace() {
       <div className="grid gap-6 lg:grid-cols-12">
         <form onSubmit={(e) => void handleSave(e)} className="space-y-6 lg:col-span-7">
           <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 space-y-4">
-            <h2 className="text-base font-bold text-[var(--color-text-primary)]">1. Thông tin Sinh viên</h2>
+            <h2 className="text-base font-bold text-[var(--color-text-primary)]">1. Thông tin Cá nhân</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="prof-fullname" className="block text-xs font-semibold text-[var(--color-text-primary)]">
@@ -428,7 +428,7 @@ function ProfileWorkspace() {
               </div>
               <div>
                 <label htmlFor="prof-mssv" className="block text-xs font-semibold text-[var(--color-text-primary)]">
-                  MSSV / Mã định danh
+                  Mã định danh (tùy chọn)
                 </label>
                 <input
                   id="prof-mssv"
@@ -468,12 +468,13 @@ function ProfileWorkspace() {
               </div>
               <div>
                 <label htmlFor="prof-faculty" className="block text-xs font-semibold text-[var(--color-text-primary)]">
-                  Khoa
+                  Đơn vị / Khoa (tùy chọn)
                 </label>
                 <input
                   id="prof-faculty"
                   type="text"
                   maxLength={160}
+                  placeholder="Ví dụ: CNTT / Kỹ thuật Dữ liệu"
                   value={faculty}
                   onChange={(e) => setFaculty(e.target.value)}
                   className="mt-1.5 min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] px-3 text-sm"
@@ -481,20 +482,20 @@ function ProfileWorkspace() {
               </div>
               <div>
                 <label htmlFor="prof-major" className="block text-xs font-semibold text-[var(--color-text-primary)]">
-                  Ngành học
+                  Chuyên ngành / Lĩnh vực
                 </label>
                 <input
                   id="prof-major"
                   type="text"
-                  list="hcmute-majors"
+                  list="tech-majors"
                   maxLength={160}
                   placeholder="Ví dụ: Kỹ thuật Dữ liệu"
                   value={major}
                   onChange={(e) => setMajor(e.target.value)}
                   className="mt-1.5 min-h-11 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] px-3 text-sm"
                 />
-                <datalist id="hcmute-majors">
-                  {HCMUTE_MAJORS.map((m) => (
+                <datalist id="tech-majors">
+                  {TECH_MAJORS.map((m) => (
                     <option key={m} value={m} />
                   ))}
                 </datalist>
@@ -750,13 +751,13 @@ function ProfileWorkspace() {
 
             <div>
               <label htmlFor="prof-achievements" className="block text-xs font-semibold text-[var(--color-text-primary)]">
-                Thành tích / Dự án tiêu biểu (hiển thị khi gửi Giảng viên)
+                Thành tích / Dự án tiêu biểu (hiển thị trên phiếu tổng hợp đội)
               </label>
               <textarea
                 id="prof-achievements"
                 rows={3}
                 maxLength={1000}
-                placeholder="VD: Top 10 Data Science Hack 2025; Xây dựng pipeline ETL DuckDB..."
+                placeholder="VD: Top 10 Data Science Hack 2025; Xây dựng hệ thống phân tích dữ liệu..."
                 value={achievementsSummary}
                 onChange={(e) => setAchievementsSummary(e.target.value)}
                 className="mt-1.5 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] p-3 text-sm"
@@ -792,7 +793,7 @@ function ProfileWorkspace() {
               </p>
             ) : (
               <p className="mt-2.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                Hồ sơ Mini-CV đã hoàn thiện 100%, sẵn sàng lập đội và gửi Giảng viên!
+                Hồ sơ Mini-CV đã hoàn thiện 100%, sẵn sàng lập đội và xuất bản tóm tắt!
               </p>
             )}
           </div>
@@ -807,7 +808,7 @@ function ProfileWorkspace() {
                   {fullName || user.full_name}
                 </h3>
                 <p className="text-xs text-[var(--color-text-muted)]">
-                  {studentId ? `MSSV: ${studentId} · ` : ""}
+                  {studentId ? `Mã: ${studentId} · ` : ""}
                   {major || "Chưa chọn ngành"} {academicYear ? `(${academicYear})` : ""}
                 </p>
                 <p className="text-xs text-[var(--color-text-muted)]">{faculty}</p>

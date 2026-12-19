@@ -28,6 +28,7 @@ Lineage:
 from __future__ import annotations
 
 import argparse
+import calendar
 import io
 import json
 import os
@@ -54,7 +55,10 @@ from acdp.v2.data_contracts import (
 from acdp.v2.entity_resolution import resolve_competition_entities
 from acdp.v2.schemas import (
     Competition,
+    canonicalize_organizers,
     compute_competition_key,
+    extract_season_month,
+    extract_season_year,
     normalize_canonical_url,
     parse_date_value,
     slugify,
@@ -859,45 +863,115 @@ def is_participation_free(fee_raw: str | None) -> bool:
     return bool(digits and int(digits) == 0)
 
 
+_CANONICAL_ORG_DISPLAY_NAMES: dict[str, str] = {
+    "qualcomm": "Qualcomm Technologies",
+    "vinuni": "VinUniversity",
+    "meta": "Meta",
+    "vng": "VNG",
+    "zalo": "Zalo AI",
+    "rmit": "RMIT Vietnam",
+    "uit": "ĐH Công nghệ Thông tin (UIT)",
+    "hust": "ĐH Bách khoa Hà Nội (HUST)",
+    "naver": "NAVER Việt Nam",
+    "nic": "Trung tâm Đổi mới sáng tạo Quốc gia (NIC)",
+    "aiv": "AI for Vietnam (AIV)",
+    "netcompany": "Netcompany Vietnam",
+    "code_mely": "Code MeLy",
+    "fpt": "ĐH FPT",
+    "haui": "ĐH Công nghiệp Hà Nội (HaUI)",
+    "nttu": "ĐH Nguyễn Tất Thành",
+    "vnu_hanoi": "ĐHQG Hà Nội",
+    "vnu_hcm": "ĐHQG TP.HCM",
+    "mps_vn": "Bộ Công an",
+    "ipvietnam": "Cục Sở hữu trí tuệ",
+}
+
+
 def classify_organizer_tier(name: str) -> str:
     """Classify organizer or sponsor name into ecosystem tier."""
     lower = name.lower()
     if any(
         tok in lower
-        for tok in ("đại học", "university", "học viện", "khoa ", "rmit", "vinuni", "fulbright", "uit", "hcmute")
+        for tok in (
+            "đại học", "university", "học viện", "khoa ", "rmit", "vinuni", "fulbright", "uit", "hcmute",
+            "hust", "haui", "ntt",
+        )
     ):
         return "University"
     if any(
         tok in lower
-        for tok in ("bộ ", "sở ", "trung tâm", "hiệp hội", "đoàn", "people's committee", "vtv", "nic")
+        for tok in (
+            "tập đoàn", "corp", "company", "group", "bank", "technologies", "qualcomm", "innoex",
+            "ai singapore", "meta", "nvidia", "google", "microsoft", "intel", "aws", "openai",
+            "fpt", "vng", "naver", "zalo", "netcompany", "tinyfish", "sotatek", "axon", "cloudgo",
+            "kyanon", "onyx", "shb", "bitmart", "tether", "fonos", "zalopay", "mindx", "masan",
+            "vnpt", "viettel", "momo", "shopee", "grab",
+        )
+    ):
+        return "Enterprise"
+    if any(
+        tok in lower
+        for tok in (
+            "bộ ", "sở ", "cục ", "trung tâm", "hiệp hội", "đoàn thanh niên", "trung ương đoàn",
+            "thành đoàn", "đoàn trường", "people's committee", "ubnd", "vtv", "nic",
+        )
     ):
         return "Government/Agency"
     if any(
         tok in lower
         for tok in (
-            "corp", "company", "group", "bank", "vietnam", "fpt", "vng", "naver", "zalo", "meta",
-            "aws", "openai", "netcompany", "tinyfish", "sotatek", "axon", "cloudgo", "kyanon",
-            "onyx", "shb", "bitmart", "tether", "fonos", "zalopay", "mindx", "masan",
+            "club", "clb", "team", "community", "liên chi", "hội ", "gdg", "vbi",
+            "code mely", "duaedu", "engineer pro", "ai for vietnam",
         )
     ):
-        return "Enterprise"
-    if any(tok in lower for tok in ("club", "clb", "team", "community", "liên chi", "hội", "gdg", "vbi")):
         return "Community"
     return "Unknown"
+
+
+def _parse_expiry_date(raw: str | None) -> date | None:
+    """Parse deadline/end strings into an inclusive expiry date (month-only resolves to month end)."""
+    if not raw or not isinstance(raw, str):
+        return None
+    lower = raw.strip().lower()
+    my_match = re.match(r"^(?:tháng\s*)?(\d{1,2})[/\-](\d{4})$", lower)
+    if my_match:
+        m, y = int(my_match.group(1)), int(my_match.group(2))
+        if 1 <= m <= 12 and 2020 <= y <= 2035:
+            return date(y, m, calendar.monthrange(y, m)[1])
+    ym_match = re.match(r"^(\d{4})[/\-](\d{1,2})$", lower)
+    if ym_match:
+        y, m = int(ym_match.group(1)), int(ym_match.group(2))
+        if 1 <= m <= 12 and 2020 <= y <= 2035:
+            return date(y, m, calendar.monthrange(y, m)[1])
+    return parse_date_value(raw)
 
 
 def resolve_effective_registration_status(
     raw_status: str | None,
     registration_deadline: str | None,
     reference_date: date | None = None,
+    *,
+    event_end: str | None = None,
+    name: str | None = None,
 ) -> str:
-    """Normalize registration_status and auto-close 'open' contests past their deadline."""
+    """Normalize registration_status and auto-close 'open'/'upcoming' contests past their deadline."""
     normalized = (raw_status or "unknown").strip().lower() or "unknown"
-    if normalized == "open":
-        deadline_dt = parse_date_value(registration_deadline)
+    if normalized in {"open", "upcoming"}:
         today_dt = reference_date or date.today()
+        deadline_dt = _parse_expiry_date(registration_deadline)
         if deadline_dt is not None and deadline_dt < today_dt:
             return "closed"
+        if deadline_dt is None and event_end:
+            event_end_dt = _parse_expiry_date(event_end)
+            if event_end_dt is not None and event_end_dt < today_dt:
+                return "closed"
+        if deadline_dt is None and name:
+            s_month = extract_season_month(name)
+            s_year = extract_season_year(name)
+            if s_month is not None and s_year is not None:
+                month_end = date(s_year, s_month, calendar.monthrange(s_year, s_month)[1])
+                if month_end < today_dt:
+                    return "closed"
     return normalized
 
 
@@ -1327,10 +1401,17 @@ def build_gold_star_schema(
             return sk
 
         def _register_organizer(org_name: str) -> int:
-            org_slug = slugify(org_name)
+            canon_tokens = canonicalize_organizers([org_name])
+            org_slug = canon_tokens[0] if canon_tokens else slugify(org_name)
+            display_name = _CANONICAL_ORG_DISPLAY_NAMES.get(org_slug, org_name.strip())
             if org_slug not in organizers_by_slug:
                 next_sk = len(organizers_by_slug) + 1
-                organizers_by_slug[org_slug] = (next_sk, org_slug, org_name.strip(), classify_organizer_tier(org_name))
+                organizers_by_slug[org_slug] = (
+                    next_sk,
+                    org_slug,
+                    display_name,
+                    classify_organizer_tier(display_name),
+                )
             return organizers_by_slug[org_slug][0]
 
         dim_comp_rows: list[tuple[Any, ...]] = []
@@ -1427,7 +1508,12 @@ def build_gold_star_schema(
             is_free = is_participation_free(c.participation_fee)
             mode_canonical = normalize_mode(c.mode)
             team_profile = classify_team_profile(c.team_size_min, c.team_size_max)
-            effective_status = resolve_effective_registration_status(c.registration_status, c.registration_deadline)
+            effective_status = resolve_effective_registration_status(
+                c.registration_status,
+                c.registration_deadline,
+                event_end=c.event_end,
+                name=c.name,
+            )
 
             dim_comp_rows.append(
                 (
@@ -1546,6 +1632,37 @@ def build_gold_star_schema(
     else:
         print(f">> [STAR SCHEMA COMMITTED] In-memory build synced ({len(exported_files)} Parquet objects).")
     return exported_files
+
+
+def build_gold_from_delta_version(
+    table_uri: str,
+    version: int | None = None,
+    *,
+    storage_options: dict[str, str] | None = None,
+    db_path: Path | None = None,
+    gold_dir: Path | None = None,
+    sync_r2: bool = True,
+    enforce_contract: bool = True,
+    gate_report_path: Path | None = None,
+) -> list[str | Path]:
+    """Rebuild Two-Tier Gold Star Schema from a specific Silver Delta Lake snapshot version."""
+    from acdp.v2.delta_storage import read_competitions_from_delta
+
+    competitions = read_competitions_from_delta(
+        table_uri=table_uri,
+        version=version,
+        storage_options=storage_options,
+    )
+    ver_label = f"v{version}" if version is not None else "latest"
+    return build_gold_star_schema(
+        db_path=db_path,
+        competitions=competitions,
+        source_batch_file=f"delta:{table_uri}@{ver_label}",
+        gold_dir=gold_dir,
+        sync_r2=sync_r2,
+        enforce_contract=enforce_contract,
+        gate_report_path=gate_report_path,
+    )
 
 
 def build_metabase_r2_init_sql() -> str:
@@ -1838,6 +1955,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--verify-motherduck", action="store_true", help="Verify 19 Gold Views & Data Quality Scorecard")
     parser.add_argument("--verify-integrity", action="store_true", help="Run TASK-DQ-05 5-Suite Gold Integrity & Reconciliation Audit on R2")
     parser.add_argument("--date", type=str, default=None, help="Optional Silver extraction date (YYYY-MM-DD)")
+    parser.add_argument("--silver-delta-uri", type=str, default=None, help="Optional Silver Delta table URI")
+    parser.add_argument("--delta-version", type=int, default=None, help="Optional Silver Delta version for Time Travel")
     parser.add_argument("--skip-quality-gate", action="store_true", help="Bypass Data Contract WAP circuit breaker")
     parser.add_argument("--gate-report", type=Path, default=None, help="Optional path to write Quality Gate JSON report")
     args = parser.parse_args(argv)
@@ -1861,6 +1980,20 @@ def main(argv: list[str] | None = None) -> None:
         return
 
     enforce_contract = not args.skip_quality_gate
+    if args.silver_delta_uri:
+        build_gold_from_delta_version(
+            table_uri=args.silver_delta_uri,
+            version=args.delta_version,
+            db_path=None,
+            gold_dir=None,
+            sync_r2=True,
+            enforce_contract=enforce_contract,
+            gate_report_path=args.gate_report,
+        )
+        if args.verify:
+            verify_analytics_from_r2()
+        return
+
     run_all = not (args.export_silver_r2 or args.build_gold_r2 or args.verify)
     if args.export_silver_r2 or args.build_gold_r2 or run_all:
         competitions, source_label = load_silver_competitions_from_r2(target_date=args.date)

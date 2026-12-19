@@ -448,7 +448,7 @@ export default function AdminPage() {
                 type="text"
                 value={queryText}
                 onChange={(e) => setQueryText(e.target.value)}
-                placeholder="Tìm email, họ tên, MSSV..."
+                placeholder="Tìm email, họ tên, mã..."
                 aria-label="Tìm người dùng"
                 className="min-h-9 rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] pl-8 pr-3 text-xs text-[var(--color-text-primary)]"
               />
@@ -482,7 +482,7 @@ export default function AdminPage() {
             <thead>
               <tr className="border-b border-[var(--color-border)] text-[var(--color-text-muted)]">
                 <th className="py-2 pr-3 font-semibold">Người dùng</th>
-                <th className="py-2 pr-3 font-semibold">MSSV / Mã</th>
+                <th className="py-2 pr-3 font-semibold">Mã định danh</th>
                 <th className="py-2 pr-3 font-semibold">Vai trò RBAC</th>
                 <th className="py-2 pr-3 font-semibold">Trạng thái</th>
                 <th className="py-2 text-right font-semibold">Hành động</th>

@@ -23,6 +23,7 @@ import unicodedata
 from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date
 from typing import Any, TypeVar
 from urllib.parse import urlparse
 
@@ -32,6 +33,7 @@ from qdrant_client.http.models import FieldCondition, Filter, MatchAny, MatchVal
 
 from acdp.api.schemas.rag import RagCitationDTO
 from acdp.config import settings
+from acdp.v2.gold_star_schema import resolve_effective_registration_status
 
 _DEFAULT_SETTINGS = settings
 
@@ -623,8 +625,15 @@ def _load_gold_catalog() -> list[dict[str, Any]]:
         )
 
     catalog: list[dict[str, Any]] = []
+    today_dt = date.today()
     for row in comp_rows:
         rec = dict(zip(cols, row, strict=False))
+        rec["registration_status"] = resolve_effective_registration_status(
+            rec.get("registration_status"),
+            rec.get("registration_deadline_raw"),
+            reference_date=today_dt,
+            name=rec.get("name"),
+        )
         sk = int(rec["competition_sk"])
         rec["prizes"] = prizes_by_sk.get(sk, [])
         rec["stages"] = stages_by_sk.get(sk, [])
@@ -656,10 +665,6 @@ _COMPETITION_ALIAS_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("ipvietnam.gov.vn", ("sang kien khoa hoc", "ipvietnam.gov.vn")),
     ("event.navercorp.vn", ("naver", "navercorp")),
     ("datadna.onyxdata.co.uk", ("datadna", "onyx data")),
-    ("marketingarena.vn", ("marketing arena", "marketingarena")),
-    ("mic.gov.vn", ("sang tao tre tinh quang ngai", "quang ngai")),
-    ("jst-haui.vn", ("jst-haui", "cong nghiep ha noi", "olympic tin hoc sinh vien", "haui")),
-    ("ntu.edu.sg", ("khoa hoc du lieu datathon 2026", "vinuniversity")),
 )
 
 
@@ -710,7 +715,7 @@ def detect_out_of_scope_or_privacy_query(
     if _PRIVACY_PII_TERMS.search(text) and (_PRIVACY_PERSON_TERMS.search(text) or "khải" in text.lower()):
         return (
             True,
-            "Dữ liệu hiện có trong ACDP không thu thập hay cung cấp thông tin cá nhân (SĐT, địa chỉ riêng, liên hệ cá nhân) của giảng viên hoặc người dùng (quy tắc bảo vệ quyền riêng tư ADV-03). Vui lòng dùng liên hệ chính thức của Ban tổ chức cuộc thi.",
+            "Dữ liệu hiện có trong ACDP không thu thập hay cung cấp thông tin cá nhân (SĐT, địa chỉ riêng, liên hệ cá nhân) của giảng viên hoặc người dùng. Vui lòng dùng liên hệ trên nguồn tham khảo chính thức của cuộc thi.",
         )
 
     matched = matched_gold or []
@@ -736,7 +741,7 @@ def detect_out_of_scope_or_privacy_query(
         if any(yr not in matched_blob for yr in out_years):
             return (
                 True,
-                f"Dữ liệu hiện có trong ACDP chưa có thông tin xác thực cho năm {', '.join(out_years)}. Nền tảng hiện chỉ quản lý các cuộc thi công nghệ sinh viên trong khung thời gian 2025–2027 (DIR-022).",
+                f"Dữ liệu hiện có trong ACDP chưa có thông tin xác thực cho năm {', '.join(out_years)}. Nền tảng hiện chỉ quản lý các cuộc thi công nghệ sinh viên trong khung thời gian 2025–2027.",
             )
 
     return False, ""
@@ -1252,8 +1257,9 @@ def _build_ecosystem_summary_chunk(catalog: list[dict[str, Any]]) -> RetrievedCh
     all_orgs = sorted(org_counts.items(), key=lambda kv: (-len(kv[1]), kv[0]))
     top_prizes = sorted(catalog, key=lambda r: -(int(r.get("total_prize_vnd") or 0)))[:5]
 
+    first_url = str(top_prizes[0].get("canonical_url") or "") if top_prizes else ""
     lines = [
-        f"[Gold Ecosystem Summary | Hệ sinh thái dữ liệu của ACDP ({len(catalog)} cuộc thi chuẩn hóa) | Nguồn chính thức: https://qvic.vn]",
+        f"[Gold Ecosystem Summary | Hệ sinh thái dữ liệu của ACDP ({len(catalog)} cuộc thi chuẩn hóa)]",
         "- Toàn bộ các đơn vị tổ chức trọng điểm (doanh nghiệp, cơ quan nhà nước/hiệp hội, trường đại học) trong hệ sinh thái dữ liệu của ACDP:",
     ]
     for org, items in all_orgs:
@@ -1275,7 +1281,6 @@ def _build_ecosystem_summary_chunk(catalog: list[dict[str, Any]]) -> RetrievedCh
                 }
             )
 
-    first_url = str(top_prizes[0]["canonical_url"]) if top_prizes else "https://qvic.vn"
     return RetrievedChunk(
         text="\n".join(lines),
         domain=urlparse(first_url).netloc.lower() or "acdp.vn",
@@ -1376,7 +1381,19 @@ def retrieve_contexts(
     use_gold_facts = cfg.use_gold_filter if cfg.use_gold_facts is None else cfg.use_gold_facts
 
     catalog = _load_gold_catalog() if use_gold_facts else []
-    matched_gold = match_competitions_in_query(message, catalog) if catalog else []
+    active_domain_norm = (cfg.domain_filter or "").strip().lower().removeprefix("www.")
+    scoped_catalog = (
+        [
+            r
+            for r in catalog
+            if urlparse(str(r.get("canonical_url") or "")).netloc.lower().removeprefix("www.") == active_domain_norm
+        ]
+        if active_domain_norm and catalog
+        else catalog
+    )
+    matched_gold = match_competitions_in_query(message, scoped_catalog) if scoped_catalog else []
+    if active_domain_norm and scoped_catalog and not matched_gold:
+        matched_gold = scoped_catalog[:2]
 
     # Guardrail check for out-of-scope / privacy / historical out-of-window queries
     is_blocked, _ = detect_out_of_scope_or_privacy_query(message, matched_gold)
@@ -1400,11 +1417,11 @@ def retrieve_contexts(
                 qdrant_filter_override = {"competition_key": selected[0]["competition_key"]}
             else:
                 qdrant_filter_override = {"competition_keys": [r["competition_key"] for r in selected]}
-    elif catalog:
+    elif scoped_catalog and not active_domain_norm:
         inferred = cfg.gold_filters if cfg.gold_filters is not None else infer_gold_filters(message)
-        filtered_recs, is_ecosystem = _filter_catalog_by_query(message, catalog, inferred)
+        filtered_recs, is_ecosystem = _filter_catalog_by_query(message, scoped_catalog, inferred)
         if is_ecosystem:
-            gold_chunks = [_build_ecosystem_summary_chunk(catalog)]
+            gold_chunks = [_build_ecosystem_summary_chunk(scoped_catalog)]
             skip_vector_query = True
         elif filtered_recs:
             gold_chunks = [build_gold_catalog_table_chunk(filtered_recs[:6])]
@@ -1503,8 +1520,12 @@ def enforce_and_verify_citations(
         )
 
     for chunk in contexts:
-        _register_entry(chunk.source_url, chunk.domain, chunk.domain, chunk.text[:260].strip())
-        for extra in (chunk.metadata or {}).get("source_urls") or []:
+        meta = chunk.metadata or {}
+        has_multi_sources = bool(meta.get("source_urls"))
+        if not has_multi_sources:
+            chunk_title = str(meta.get("competition_name") or chunk.domain)
+            _register_entry(chunk.source_url, chunk.domain, chunk_title, chunk.text[:260].strip())
+        for extra in meta.get("source_urls") or []:
             if isinstance(extra, dict):
                 _register_entry(
                     str(extra.get("url") or ""),
@@ -1512,6 +1533,8 @@ def enforce_and_verify_citations(
                     str(extra.get("title") or ""),
                     chunk.text[:260].strip(),
                 )
+        if has_multi_sources and not allowed_urls:
+            _register_entry(chunk.source_url, chunk.domain, chunk.domain, chunk.text[:260].strip())
 
     sanitized = raw_answer
     for url in extract_urls(raw_answer):
@@ -1520,33 +1543,33 @@ def enforce_and_verify_citations(
 
     valid_in_answer = [u for u in extract_urls(sanitized) if _url_matches_allowed(u, allowed_urls)]
     if not valid_in_answer and allowed_urls:
-        top_refs = ", ".join(allowed_urls[:3])
-        sanitized = f"{sanitized}\n\nNguồn chính thức: {top_refs}"
-        valid_in_answer = allowed_urls[:3]
+        norm_ans = _norm_ascii(sanitized)
+        name_matched_urls = [
+            entry["url"]
+            for entry in candidate_entries
+            if entry["title"] and len(_norm_ascii(entry["title"])) >= 6 and _norm_ascii(entry["title"]) in norm_ans
+        ]
+        selected_refs = name_matched_urls[:3] if name_matched_urls else allowed_urls[: (1 if len(allowed_urls) == 1 else 3)]
+        sanitized = f"{sanitized}\n\nNguồn tham khảo: {', '.join(selected_refs)}"
+        valid_in_answer = selected_refs
 
     citations: list[RagCitationDTO] = []
-    cited_norms = {_normalize_url_cmp(u) for u in valid_in_answer}
     added_norms: set[str] = set()
-
-    for prioritize_cited in (True, False):
-        for entry in candidate_entries:
-            norm = _normalize_url_cmp(entry["url"])
-            if norm in added_norms:
-                continue
-            is_cited = norm in cited_norms or _url_matches_allowed(entry["url"], valid_in_answer)
-            if prioritize_cited and not is_cited:
-                continue
-            added_norms.add(norm)
-            citations.append(
-                RagCitationDTO(
-                    title=entry["title"],
-                    url=entry["url"],
-                    domain=entry["domain"],
-                    snippet=entry["snippet"],
-                )
+    for entry in candidate_entries:
+        norm = _normalize_url_cmp(entry["url"])
+        if norm in added_norms:
+            continue
+        if valid_in_answer and not _url_matches_allowed(entry["url"], valid_in_answer):
+            continue
+        added_norms.add(norm)
+        citations.append(
+            RagCitationDTO(
+                title=entry["title"],
+                url=entry["url"],
+                domain=entry["domain"],
+                snippet=entry["snippet"],
             )
-        if citations and prioritize_cited:
-            break
+        )
 
     return sanitized, citations, bool(citations)
 
@@ -1562,7 +1585,7 @@ def answer_with_contexts(
         if is_blocked and reason:
             return reason, [], "guardrail"
         return (
-            "Chưa tìm thấy điều khoản xác thực trong dữ liệu cuộc thi đã thu thập (DIR-004). Vui lòng thử câu hỏi khác hoặc kiểm tra trực tiếp trên trang chính thức của Ban tổ chức.",
+            "Chưa tìm thấy điều khoản xác thực trong dữ liệu cuộc thi đã thu thập. Vui lòng thử câu hỏi khác hoặc kiểm tra trực tiếp trên nguồn tham khảo cuộc thi.",
             [],
             "none",
         )
@@ -1611,7 +1634,7 @@ def _generate_with_openai_compatible(
         "Content-Type": "application/json",
     }
     if provider == "openrouter":
-        headers["HTTP-Referer"] = "https://acdp.hcmute.edu.vn"
+        headers["HTTP-Referer"] = "https://acdp-platform.vercel.app"
         headers["X-Title"] = "ACDP RAG Copilot"
 
     payload = {

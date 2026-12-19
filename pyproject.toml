@@ -42,6 +42,7 @@ rag-ui = [
     "langchain-text-splitters>=1.1.3",
 ]
 pipeline = [
+    "deltalake>=1.7.0",
     "prefect>=3.0.0",
 ]
 eval = [

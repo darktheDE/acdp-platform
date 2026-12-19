@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Bot, ExternalLink, Lock, MessageSquarePlus, Send, Trash2 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import {
   apiFetch,
   ApiError,
@@ -316,16 +318,58 @@ export function CopilotWorkspace({
                   className="mb-3 flex items-center gap-2 rounded-lg border border-[var(--color-status-warning)]/40 bg-amber-50 px-3 py-2 text-xs font-medium text-[var(--color-status-warning)] dark:bg-amber-950/30"
                 >
                   <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Chưa tìm thấy thông tin xác thực trong dữ liệu thể lệ hiện có. Bạn vui lòng xem thêm trên trang chính thức BTC.</span>
+                  <span>Chưa tìm thấy thông tin xác thực trong dữ liệu thể lệ hiện có. Bạn vui lòng xem thêm tại nguồn tham khảo.</span>
                 </div>
               )}
 
-              <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>
+              {m.role === "assistant" ? (
+                <div className="space-y-2 leading-relaxed">
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
+                    components={{
+                      p: ({ children }) => <p className="leading-relaxed last:mb-0">{children}</p>,
+                      ul: ({ children }) => <ul className="list-disc space-y-1 pl-5">{children}</ul>,
+                      ol: ({ children }) => <ol className="list-decimal space-y-1 pl-5">{children}</ol>,
+                      li: ({ children }) => <li className="leading-relaxed">{children}</li>,
+                      strong: ({ children }) => <strong className="font-semibold text-[var(--color-text-primary)]">{children}</strong>,
+                      a: ({ href, children }) => (
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-medium text-[var(--color-brand-primary)] underline underline-offset-2 hover:opacity-80"
+                        >
+                          {children}
+                        </a>
+                      ),
+                      code: ({ children }) => (
+                        <code className="rounded bg-[var(--color-surface-subtle)] px-1.5 py-0.5 font-mono text-xs">
+                          {children}
+                        </code>
+                      ),
+                      table: ({ children }) => (
+                        <div className="overflow-x-auto rounded-lg border border-[var(--color-border)]">
+                          <table className="w-full text-left text-xs">{children}</table>
+                        </div>
+                      ),
+                      thead: ({ children }) => (
+                        <thead className="bg-[var(--color-surface-subtle)] font-semibold">{children}</thead>
+                      ),
+                      th: ({ children }) => <th className="px-3 py-2">{children}</th>,
+                      td: ({ children }) => <td className="border-t border-[var(--color-border)] px-3 py-2">{children}</td>,
+                    }}
+                  >
+                    {m.content}
+                  </ReactMarkdown>
+                </div>
+              ) : (
+                <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>
+              )}
 
               {m.role === "assistant" && m.citations.length > 0 && (
                 <div className="mt-3 border-t border-[var(--color-border)] pt-2.5">
                   <p className="mb-1.5 font-mono text-[11px] font-semibold uppercase text-[var(--color-text-muted)]">
-                    Nguồn tham chiếu ({m.citations.length}) {m.latencyMs ? `· ${m.latencyMs} ms` : ""}
+                    Nguồn tham khảo ({m.citations.length}) {m.latencyMs ? `· ${m.latencyMs} ms` : ""}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {m.citations.map((c) => (
@@ -336,7 +380,7 @@ export function CopilotWorkspace({
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 text-xs font-medium text-[var(--color-brand-primary)] hover:underline"
                       >
-                        <span>{c.domain}</span>
+                        <span>{c.title && c.title !== c.domain ? c.title : c.domain}</span>
                         <ExternalLink className="h-3 w-3" aria-hidden="true" />
                       </a>
                     ))}
