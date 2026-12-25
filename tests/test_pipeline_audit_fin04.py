@@ -147,8 +147,7 @@ def test_dynamic_status_uses_timeline_stages_and_event_end(tmp_path: Path) -> No
         con.close()
 
 
-def test_mock_seed_generates_20_odcs_valid_records_and_delta_roundtrip(tmp_path: Path) -> None:
-    """Verify mock_seed creates 20 unique ODCS-compliant records (12 open, 8 upcoming) and Delta v0->v1->v2->restore."""
+def _build_mock_seed_bases() -> list[Competition]:
     real_bases = [
         Competition(
             name=f"Vietnam AI Contest {i} 2026",
@@ -181,6 +180,12 @@ def test_mock_seed_generates_20_odcs_valid_records_and_delta_roundtrip(tmp_path:
             bronze_key="bronze/qvic.vn/year=2026/month=11/day=23/1001.html",
         )
     )
+    return real_bases
+
+
+def test_mock_seed_generates_20_odcs_valid_records() -> None:
+    """Verify mock_seed creates 20 unique ODCS-compliant records (12 open, 8 upcoming) in lean Core CI."""
+    real_bases = _build_mock_seed_bases()
 
     mocks = mock_seed.generate_derived_mock_competitions(
         real_bases, count=20, open_count=12, reference_date=date(2026, 12, 25)
@@ -198,7 +203,15 @@ def test_mock_seed_generates_20_odcs_valid_records_and_delta_roundtrip(tmp_path:
     failed = [r for r in rules if r.status == "FAIL"]
     assert failed == [], f"ODCS contract failures: {[r.model_dump() for r in failed]}"
 
+
+@pytest.mark.heavy_extras
+def test_mock_seed_delta_lake_v0_v1_v2_restore_roundtrip(tmp_path: Path) -> None:
+    """Verify Delta Lake v0 (real) -> v1 (+20 mock) -> v2 (+14d) -> restore v0 roundtrip."""
     pytest.importorskip("deltalake")
+    real_bases = _build_mock_seed_bases()
+    mocks = mock_seed.generate_derived_mock_competitions(
+        real_bases, count=20, open_count=12, reference_date=date(2026, 12, 25)
+    )
     table_uri = str(tmp_path / "silver_delta")
     r0 = delta_storage.write_or_merge_competitions(table_uri, real_bases, replace_all=True)
     assert r0["version"] == 0 and r0["total_rows"] == len(real_bases)
