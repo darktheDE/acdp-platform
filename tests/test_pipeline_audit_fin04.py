@@ -15,7 +15,7 @@ from acdp.api.routers import admin as admin_router
 from acdp.api.schemas.admin import AdminCacheRefreshRequest
 from acdp.api.services import gold_queries, rag_service
 from acdp.v2 import data_contracts as dc
-from acdp.v2 import delta_storage, mock_seed, rag_ingest, silver_transform
+from acdp.v2 import delta_storage, mock_seed, silver_transform
 from acdp.v2 import gold_star_schema as gold
 from acdp.v2.schemas import Competition, CompetitionExtractionResult, TimelineStage
 
@@ -219,8 +219,20 @@ def test_mock_seed_generates_20_odcs_valid_records_and_delta_roundtrip(tmp_path:
     assert len(delta_storage.read_competitions_from_delta(table_uri)) == len(real_bases)
 
 
-def test_prune_orphan_qdrant_points_and_admin_gold_catalog_invalidation() -> None:
-    """Verify Qdrant orphan pruning removes dropped/stale keys and admin refresh clears gold catalog cache."""
+def test_organizer_tier_classification_fixes() -> None:
+    """Ensure ministries containing 'khoa học', VNU abbreviations, and press sponsors classify accurately."""
+    assert gold.classify_organizer_tier("Bộ Khoa học và Công nghệ") == "Government/Agency"
+    assert gold.classify_organizer_tier("ĐHQG TP.HCM") == "University"
+    assert gold.classify_organizer_tier("Báo VnExpress") == "Enterprise"
+    assert gold.classify_organizer_tier("Khoa Công nghệ Thông tin - Trường Đại học Nguyễn Tất Thành") == "University"
+
+
+@pytest.mark.heavy_extras
+def test_prune_orphan_qdrant_points() -> None:
+    """Verify Qdrant orphan pruning removes dropped/stale keys (requires optional rag-ui extra)."""
+    pytest.importorskip("langchain_core")
+    from acdp.v2 import rag_ingest
+
     qc = MagicMock()
     pts = [
         SimpleNamespace(id="id-valid", payload={"metadata": {"competition_key": "k_valid"}}),
@@ -235,7 +247,9 @@ def test_prune_orphan_qdrant_points_and_admin_gold_catalog_invalidation() -> Non
     assert res["remaining_points"] == 1
     qc.delete.assert_called_once()
 
-    # Verify admin refresh clears _gold_catalog_cache
+
+def test_admin_refresh_invalidates_gold_catalog_cache() -> None:
+    """Verify admin cache refresh clears RAG in-memory Gold catalog cache."""
     rag_service._gold_catalog_cache = (9999999999.0, [{"name": "stale"}])
     fake_admin = SimpleNamespace(email="admin@acdp.vn")
     asyncio.run(admin_router.refresh_admin_caches(AdminCacheRefreshRequest(target="rag"), current_admin=fake_admin))

@@ -899,11 +899,20 @@ _CANONICAL_ORG_DISPLAY_NAMES: dict[str, str] = {
 def classify_organizer_tier(name: str) -> str:
     """Classify organizer or sponsor name into ecosystem tier."""
     lower = name.lower()
+    # Check explicit ministry/agency names before 'khoa ' so 'Bộ Khoa học và Công nghệ' stays Government/Agency.
+    if any(
+        tok in lower
+        for tok in (
+            "bộ ", "sở ", "cục ", "ubnd", "people's committee", "thành đoàn", "tỉnh đoàn",
+            "trung ương đoàn", "đoàn thanh niên", "đoàn trường", "trung tâm", "hiệp hội", "vtv", "nic",
+        )
+    ):
+        return "Government/Agency"
     if any(
         tok in lower
         for tok in (
             "đại học", "university", "học viện", "khoa ", "rmit", "vinuni", "fulbright", "uit", "hcmute",
-            "hust", "haui", "ntt",
+            "hust", "haui", "ntt", "đhqg", "đh ",
         )
     ):
         return "University"
@@ -914,18 +923,10 @@ def classify_organizer_tier(name: str) -> str:
             "ai singapore", "meta", "nvidia", "google", "microsoft", "intel", "aws", "openai",
             "fpt", "vng", "naver", "zalo", "netcompany", "tinyfish", "sotatek", "axon", "cloudgo",
             "kyanon", "onyx", "shb", "bitmart", "tether", "fonos", "zalopay", "mindx", "masan",
-            "vnpt", "viettel", "momo", "shopee", "grab",
+            "vnpt", "viettel", "momo", "shopee", "grab", "vnexpress", "báo ",
         )
     ):
         return "Enterprise"
-    if any(
-        tok in lower
-        for tok in (
-            "bộ ", "sở ", "cục ", "trung tâm", "hiệp hội", "đoàn thanh niên", "trung ương đoàn",
-            "thành đoàn", "đoàn trường", "people's committee", "ubnd", "vtv", "nic",
-        )
-    ):
-        return "Government/Agency"
     if any(
         tok in lower
         for tok in (
