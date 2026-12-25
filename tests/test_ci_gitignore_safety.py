@@ -43,6 +43,7 @@ OPTIONAL_EXTRA_TOP_MODULES = frozenset(
         "datasets",
         "rank_bm25",
         "jsonref",
+        "deltalake",
     }
 )
 EAGER_OPTIONAL_ACDP_MODULES = frozenset(
@@ -53,7 +54,7 @@ EAGER_OPTIONAL_ACDP_MODULES = frozenset(
 )
 
 
-def _decorator_marker_names(node: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
+def _decorator_marker_names(node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef) -> set[str]:
     names: set[str] = set()
     for dec in node.decorator_list:
         if (
@@ -118,7 +119,7 @@ def test_all_ci_fixtures_and_contracts_are_git_tracked() -> None:
 
 
 def test_ci_default_tests_never_reference_gitignored_paths() -> None:
-    """Ensure unmarked CI tests never depend on gitignored paths (.scratchpad, docs/experiments/data/, .env.dev)."""
+    """Ensure unmarked CI tests (module-level, functions, and classes) never depend on gitignored paths."""
     violations: list[str] = []
     for py_file in sorted(TESTS_DIR.rglob("*.py")):
         rel_posix = py_file.relative_to(REPO_ROOT).as_posix()
@@ -131,18 +132,72 @@ def test_ci_default_tests_never_reference_gitignored_paths() -> None:
             continue
 
         for node in tree.body:
-            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                continue
-            if not node.name.startswith("test_"):
-                continue
-            if _decorator_marker_names(node) & EXCLUDED_TEST_MARKERS:
-                continue
-            func_src = "\n".join(lines[node.lineno - 1 : (node.end_lineno or node.lineno)])
-            for token in FORBIDDEN_CI_GITIGNORED_TOKENS:
-                if token in func_src:
-                    violations.append(f"{rel_posix}::{node.name} references gitignored token '{token}'")
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                if not node.name.startswith("test_"):
+                    continue
+                if _decorator_marker_names(node) & EXCLUDED_TEST_MARKERS:
+                    continue
+                func_src = "\n".join(lines[node.lineno - 1 : (node.end_lineno or node.lineno)])
+                for token in FORBIDDEN_CI_GITIGNORED_TOKENS:
+                    if token in func_src:
+                        violations.append(f"{rel_posix}::{node.name} references gitignored token '{token}'")
+            elif isinstance(node, ast.ClassDef):
+                if _decorator_marker_names(node) & EXCLUDED_TEST_MARKERS:
+                    continue
+                for cls_node in node.body:
+                    if isinstance(cls_node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                        if not cls_node.name.startswith("test_"):
+                            continue
+                        if _decorator_marker_names(cls_node) & EXCLUDED_TEST_MARKERS:
+                            continue
+                        method_src = "\n".join(lines[cls_node.lineno - 1 : (cls_node.end_lineno or cls_node.lineno)])
+                        for token in FORBIDDEN_CI_GITIGNORED_TOKENS:
+                            if token in method_src:
+                                violations.append(
+                                    f"{rel_posix}::{node.name}.{cls_node.name} references gitignored token '{token}'"
+                                )
+                    else:
+                        stmt_src = "\n".join(lines[cls_node.lineno - 1 : (cls_node.end_lineno or cls_node.lineno)])
+                        for token in FORBIDDEN_CI_GITIGNORED_TOKENS:
+                            if token in stmt_src:
+                                violations.append(
+                                    f"{rel_posix}::{node.name} (class body L{cls_node.lineno}) references gitignored token '{token}'"
+                                )
+            else:
+                stmt_src = "\n".join(lines[node.lineno - 1 : (node.end_lineno or node.lineno)])
+                for token in FORBIDDEN_CI_GITIGNORED_TOKENS:
+                    if token in stmt_src:
+                        violations.append(
+                            f"{rel_posix} (module L{node.lineno}) references gitignored token '{token}'"
+                        )
 
     assert not violations, "CI tests must not reference gitignored artifacts:\n" + "\n".join(violations)
+
+
+def test_github_workflows_never_run_ai_slop_or_gitignore_doc_audits() -> None:
+    """Ensure GitHub Actions workflows never invoke local AI-slop, doc-drift, or gitignored artifact scans."""
+    workflows_dir = REPO_ROOT / ".github" / "workflows"
+    forbidden_workflow_tokens = (
+        "detect_ai_slop",
+        "audit_doc_drift",
+        "check_delivery_package",
+        "verify_links",
+        ".scratchpad",
+        "docs/experiments/data/",
+    )
+    workflow_files = sorted(list(workflows_dir.glob("*.yml")) + list(workflows_dir.glob("*.yaml")))
+    assert workflow_files, "Expected GitHub Actions workflows under .github/workflows/"
+
+    violations: list[str] = []
+    for wf_path in workflow_files:
+        text = wf_path.read_text(encoding="utf-8")
+        for token in forbidden_workflow_tokens:
+            if token in text:
+                violations.append(f"{wf_path.relative_to(REPO_ROOT).as_posix()} contains forbidden token '{token}'")
+
+    assert not violations, "GitHub Actions workflows must not run local doc/slop/gitignore audits:\n" + "\n".join(
+        violations
+    )
 
 
 def _find_top_level_optional_imports(tree: ast.Module) -> list[tuple[int, str]]:

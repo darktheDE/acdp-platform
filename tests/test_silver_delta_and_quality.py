@@ -15,8 +15,10 @@ from acdp.v2 import gold_star_schema as gold
 from acdp.v2.schemas import Competition, CompetitionExtractionResult
 
 
+@pytest.mark.heavy_extras
 def test_url_preservation_blocks_ad_and_footer_hijacking() -> None:
     """Ensure crawled article URLs are preserved as 'Nguồn tham khảo' unless an explicit official link exists."""
+    pytest.importorskip("bs4")
     ybox_html = (
         "<html><body>"
         "<h1>Cuộc Thi Khoa Học Dữ Liệu DATATHON 2026</h1>"
@@ -54,6 +56,12 @@ def test_url_preservation_blocks_ad_and_footer_hijacking() -> None:
     assert sig_gov.canonical_official_url == gov_url
 
     assert dc._check_official_url_c02(ybox_url) is None
+    assert dc._check_official_url_c02("https://ybox.vn/") is not None
+
+
+def test_c02_official_url_contract_allows_deep_article_and_rejects_aggregator_root() -> None:
+    """Keep ODCS C02 official URL contract coverage in lean Core CI without optional bs4."""
+    assert dc._check_official_url_c02("https://ybox.vn/cuoc-thi/datathon-vinuni-2026") is None
     assert dc._check_official_url_c02("https://ybox.vn/") is not None
 
 
