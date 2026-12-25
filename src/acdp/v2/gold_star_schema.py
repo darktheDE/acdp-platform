@@ -33,7 +33,7 @@ import io
 import json
 import os
 import re
-from collections import defaultdict
+from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -373,19 +373,28 @@ def load_silver_competitions_from_r2(target_date: str | None = None) -> tuple[li
         latest_date = max(it["date"] for it in parsed_items)
         scope_label = f"r2:silver/extractions@latest({latest_date})"
 
-    by_domain: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for it in selected_pool:
-        by_domain[it["domain"]].append(it)
-
-    latest_per_domain = [max(group, key=lambda x: x["timestamp"]) for group in by_domain.values()]
     payloads: list[tuple[str, dict[str, Any]]] = []
-    for snap in sorted(latest_per_domain, key=lambda x: x["domain"]):
+    # Deduplicate by (domain, source_url) across dates so distinct aggregator posts are kept
+    # while re-extractions of the same URL collapse to the newest timestamp.
+    latest_by_source: dict[tuple[str, str], tuple[int, str, dict[str, Any]]] = {}
+    for snap in sorted(parsed_items if not target_date else selected_pool, key=lambda x: (x["domain"], x["timestamp"])):
         body = s3.get_object(Bucket=settings.bucket_name, Key=snap["key"])["Body"]
         raw_text = body.read().decode("utf-8", errors="replace")
         try:
-            payloads.append((snap["key"], json.loads(raw_text)))
+            doc = json.loads(raw_text)
         except json.JSONDecodeError as exc:
             print(f"[WARN] Failed to decode JSON {snap['key']}: {exc}")
+            continue
+        meta = doc.get("_metadata") if isinstance(doc.get("_metadata"), dict) else {}
+        src_url = str(meta.get("source_url") or meta.get("canonical_official_url") or snap["domain"]).strip().rstrip("/").lower()
+        gk = (snap["domain"], src_url)
+        existing = latest_by_source.get(gk)
+        if existing is None or snap["timestamp"] >= existing[0]:
+            latest_by_source[gk] = (snap["timestamp"], snap["key"], doc)
+
+    for _, (_, key, doc) in sorted(latest_by_source.items(), key=lambda kv: (kv[0][0], kv[0][1])):
+        payloads.append((key, doc))
+    latest_per_domain = list(latest_by_source.keys())
 
     competitions = _deduplicate_competition_payloads(payloads)
     if not competitions:
@@ -519,7 +528,7 @@ def export_silver_parquet(
                 {
                     "competition_key": comp_key,
                     "competition_name": c.name,
-                    "tier_rank": p.tier_rank or tier_idx,
+                    "tier_rank": tier_idx,
                     "tier": p.tier,
                     "reward": p.reward,
                     "quantity": max(p.quantity, 1),
@@ -928,7 +937,7 @@ def classify_organizer_tier(name: str) -> str:
     return "Unknown"
 
 
-def _parse_expiry_date(raw: str | None) -> date | None:
+def _parse_expiry_date(raw: str | None, *, fallback_year: int | None = None) -> date | None:
     """Parse deadline/end strings into an inclusive expiry date (month-only resolves to month end)."""
     if not raw or not isinstance(raw, str):
         return None
@@ -943,7 +952,17 @@ def _parse_expiry_date(raw: str | None) -> date | None:
         y, m = int(ym_match.group(1)), int(ym_match.group(2))
         if 1 <= m <= 12 and 2020 <= y <= 2035:
             return date(y, m, calendar.monthrange(y, m)[1])
-    return parse_date_value(raw)
+    parsed = parse_date_value(raw)
+    if parsed is not None:
+        return parsed
+    # Handle yearless month-day strings such as "November 16" or "December 12" when season year is known.
+    if fallback_year is not None and not re.search(r"\b20\d{2}\b", lower):
+        for fmt in ("%B %d %Y", "%b %d %Y", "%d %B %Y", "%d %b %Y"):
+            try:
+                return datetime.strptime(f"{raw.strip()} {fallback_year}", fmt).date()
+            except ValueError:
+                continue
+    return None
 
 
 def resolve_effective_registration_status(
@@ -953,23 +972,32 @@ def resolve_effective_registration_status(
     *,
     event_end: str | None = None,
     name: str | None = None,
+    timeline_end_dates: Sequence[str | None] | None = None,
 ) -> str:
-    """Normalize registration_status and auto-close 'open'/'upcoming' contests past their deadline."""
+    """Normalize registration_status and auto-close expired 'open', 'upcoming', or 'unknown' contests."""
     normalized = (raw_status or "unknown").strip().lower() or "unknown"
-    if normalized in {"open", "upcoming"}:
+    if normalized in {"open", "upcoming", "unknown"}:
         today_dt = reference_date or date.today()
-        deadline_dt = _parse_expiry_date(registration_deadline)
+        fallback_yr = extract_season_year(name) if name else None
+        deadline_dt = _parse_expiry_date(registration_deadline, fallback_year=fallback_yr)
         if deadline_dt is not None and deadline_dt < today_dt:
             return "closed"
         if deadline_dt is None and event_end:
-            event_end_dt = _parse_expiry_date(event_end)
+            event_end_dt = _parse_expiry_date(event_end, fallback_year=fallback_yr)
             if event_end_dt is not None and event_end_dt < today_dt:
                 return "closed"
-        if deadline_dt is None and name:
+        if deadline_dt is None and timeline_end_dates:
+            parsed_stages = [
+                dt
+                for raw in timeline_end_dates
+                if (dt := _parse_expiry_date(raw, fallback_year=fallback_yr)) is not None
+            ]
+            if parsed_stages and max(parsed_stages) < today_dt:
+                return "closed"
+        if normalized in {"open", "upcoming"} and deadline_dt is None and name:
             s_month = extract_season_month(name)
-            s_year = extract_season_year(name)
-            if s_month is not None and s_year is not None:
-                month_end = date(s_year, s_month, calendar.monthrange(s_year, s_month)[1])
+            if s_month is not None and fallback_yr is not None:
+                month_end = date(fallback_yr, s_month, calendar.monthrange(fallback_yr, s_month)[1])
                 if month_end < today_dt:
                     return "closed"
     return normalized
@@ -1513,6 +1541,7 @@ def build_gold_star_schema(
                 c.registration_deadline,
                 event_end=c.event_end,
                 name=c.name,
+                timeline_end_dates=[st.end_date or st.start_date for st in c.timeline_stages],
             )
 
             dim_comp_rows.append(

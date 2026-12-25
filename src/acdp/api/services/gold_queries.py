@@ -135,12 +135,18 @@ def get_gold_mart_cache_stats() -> dict[str, Any]:
     return _gold_mart_cache.stats()
 
 
-def _live_status(raw_status: str | None, deadline_raw: str | None, name: str | None = None) -> str:
+def _live_status(
+    raw_status: str | None,
+    deadline_raw: str | None,
+    name: str | None = None,
+    event_end_raw: str | None = None,
+) -> str:
     """Evaluate registration_status dynamically against today's date (DIR-027)."""
     return resolve_effective_registration_status(
         raw_status,
         deadline_raw,
         reference_date=date.today(),
+        event_end=event_end_raw,
         name=name,
     )
 
@@ -183,13 +189,13 @@ def fetch_analytics_overview(con: duckdb.DuckDBPyConnection) -> AnalyticsDashboa
         """).fetchone()
 
         status_rows = con.execute("""
-            SELECT registration_status, registration_deadline_raw, name
+            SELECT registration_status, registration_deadline_raw, name, event_end_raw
             FROM mart_competition_explorer
         """).fetchall()
         live_open_count = sum(
             1
             for r in status_rows
-            if _live_status(r[0], r[1], r[2]) == "open"
+            if _live_status(r[0], r[1], r[2], r[3]) == "open"
         )
 
         kpi = (
@@ -341,7 +347,8 @@ def fetch_competitions(
                 domain_slugs,
                 team_size_min,
                 team_size_max,
-                team_profile
+                team_profile,
+                event_end_raw
             FROM mart_competition_explorer
             {where_sql}
             ORDER BY {order_sql}
@@ -351,7 +358,7 @@ def fetch_competitions(
 
         all_items: list[CompetitionSummaryDTO] = []
         for r in rows:
-            effective_status = _live_status(r[8], r[9], str(r[1]))
+            effective_status = _live_status(r[8], r[9], str(r[1]), r[15])
             if status_norm and effective_status != status_norm:
                 continue
             all_items.append(
@@ -410,7 +417,8 @@ def fetch_competition_detail(con: duckdb.DuckDBPyConnection, competition_key: st
                 submission_platform,
                 challenge_overview,
                 organizers,
-                partners_and_sponsors
+                partners_and_sponsors,
+                event_end_raw
             FROM mart_competition_explorer
             WHERE competition_key = ?
             """,
@@ -448,7 +456,7 @@ def fetch_competition_detail(con: duckdb.DuckDBPyConnection, competition_key: st
             is_free=bool(row[6]),
             total_prize_vnd=int(row[7] or 0),
             has_scholarship=bool(row[8]),
-            registration_status=_live_status(row[9], row[10], str(row[2])),
+            registration_status=_live_status(row[9], row[10], str(row[2]), row[23]),
             registration_deadline_raw=row[10],
             domain_groups=list(row[11] or []),
             domain_slugs=list(row[12] or []),
@@ -549,7 +557,8 @@ def fetch_competition_team_constraints(
                 team_profile,
                 registration_status,
                 canonical_url,
-                registration_deadline_raw
+                registration_deadline_raw,
+                event_end_raw
             FROM mart_competition_explorer
             WHERE competition_key = ?
             """,
@@ -563,7 +572,7 @@ def fetch_competition_team_constraints(
             team_size_min=int(row[2]) if row[2] is not None else None,
             team_size_max=int(row[3]) if row[3] is not None else None,
             team_profile=str(row[4]) if row[4] is not None else None,
-            registration_status=_live_status(row[5], row[7], str(row[1])),
+            registration_status=_live_status(row[5], row[7], str(row[1]), row[8]),
             canonical_url=str(row[6]) if row[6] is not None else None,
         )
 

@@ -184,6 +184,11 @@ TECH_POSITIVE_TERMS = (
     "power bi",
     "datadna",
 )
+HARD_NON_TECH_EXCLUSION_TERMS = (
+    "marketingarena",
+    "marketing arena",
+    "cuộc thi marketing",
+)
 NON_TECH_EXCLUSION_TERMS = (
     "marketingarena",
     "marketing arena",
@@ -955,6 +960,14 @@ def _contains_tech_term(text_lower: str) -> bool:
     return False
 
 
+def _is_school_only_title(title_or_url: str) -> bool:
+    """Reject K-12 contests like 'Tin học trẻ' when title/URL does not target university students."""
+    lower = (title_or_url or "").lower()
+    if any(tok in lower for tok in ("tin học trẻ", "tin-hoc-tre")):
+        return not any(tok in lower for tok in ("sinh viên", "sinh-vien", "đại học", "dai-hoc", "university"))
+    return False
+
+
 def _has_school_only_audience(text_lower: str) -> bool:
     has_school = any(term in text_lower for term in SCHOOL_ONLY_TERMS)
     has_university = any(term in text_lower for term in STUDENT_POSITIVE_TERMS)
@@ -1024,7 +1037,15 @@ def evaluate_pre_llm_scope(
                 merged_into_official_key=resolved_domain,
             )
 
-    # 2. Domain Relevance Gate (IT / AI / Data / Security / Coding)
+    # 2. Domain Relevance & School-only Title Gate
+    identity_text = " ".join(
+        part for part in (signals.source_domain, signals.source_url, signals.og_title, signals.title, signals.h1_title) if part
+    ).lower()
+    if any(term in identity_text for term in HARD_NON_TECH_EXCLUSION_TERMS):
+        return ScopeDecision(accepted=False, reason="out_of_scope_non_tech")
+    if _is_school_only_title(identity_text):
+        return ScopeDecision(accepted=False, reason="out_of_scope_non_university")
+
     has_tech = _contains_tech_term(lower)
     has_non_tech_marker = any(term in lower for term in NON_TECH_EXCLUSION_TERMS)
     if not has_tech or (has_non_tech_marker and not any(k in lower for k in ("hackathon", "datathon", "lập trình", "trí tuệ nhân tạo", "an toàn thông tin"))):
@@ -1148,13 +1169,16 @@ def apply_post_llm_guards(
             ]
         ).lower()
 
+        identity_blob = f"{comp.name} {resolved_url}".lower()
+        if any(term in identity_blob for term in HARD_NON_TECH_EXCLUSION_TERMS):
+            continue
         has_non_tech_marker = any(term in text_blob for term in NON_TECH_EXCLUSION_TERMS)
         has_tech_override = any(
             k in text_blob for k in ("hackathon", "datathon", "lập trình", "trí tuệ nhân tạo", "an toàn thông tin")
         )
         if not _contains_tech_term(text_blob) or (has_non_tech_marker and not has_tech_override):
             continue
-        if _has_school_only_audience(text_blob):
+        if _is_school_only_title(identity_blob) or _has_school_only_audience(text_blob):
             continue
 
         date_text = " ".join(
@@ -1250,6 +1274,8 @@ def _select_bronze_snapshots(
     bucket_name: str,
     target_date: str | None = None,
     process_all_dates: bool = False,
+    *,
+    v2_html_only: bool = True,
 ) -> tuple[str, list[dict[str, Any]]]:
     """List Bronze objects and deduplicate same-(domain, source_url) crawls by latest timestamp."""
     paginator = s3_client.get_paginator("list_objects_v2")
@@ -1260,25 +1286,26 @@ def _select_bronze_snapshots(
             if obj.get("Size", 0) == 0 or fkey.endswith("/"):
                 continue
             parsed = parse_bronze_key(fkey)
-            if parsed:
-                parsed["size"] = obj.get("Size", 0)
-                raw_items.append(parsed)
+            if not parsed:
+                continue
+            if v2_html_only and parsed["format"] != "html":
+                continue
+            parsed["size"] = obj.get("Size", 0)
+            raw_items.append(parsed)
 
     if not raw_items:
         return "", []
 
     available_dates = sorted({it["date"] for it in raw_items})
-    if process_all_dates:
-        chosen_date = "all_dates"
+    if process_all_dates or target_date is None:
+        # Scan across all dates and keep the latest snapshot per (domain, source_url) so
+        # idempotent-skipped Bronze objects from earlier dates are never dropped (L2-02).
+        chosen_date = "all_dates" if process_all_dates else available_dates[-1]
         selected = raw_items
     else:
-        if target_date:
-            if target_date not in available_dates:
-                raise ValueError(f"Ngày '{target_date}' không có dữ liệu Bronze. Khả dụng: {available_dates}")
-            chosen_date = target_date
-        else:
-            today = datetime.now(UTC).strftime("%Y-%m-%d")
-            chosen_date = today if today in available_dates else available_dates[-1]
+        if target_date not in available_dates:
+            raise ValueError(f"Ngày '{target_date}' không có dữ liệu Bronze. Khả dụng: {available_dates}")
+        chosen_date = target_date
         selected = [it for it in raw_items if it["date"] == chosen_date]
 
     # Read content once and group by (domain, primary_source_url) so distinct URLs on an aggregator
@@ -1322,6 +1349,7 @@ def run_silver_transform(
     reference_year: int = DEFAULT_REFERENCE_YEAR,
     strict_gate: bool = False,
     run_id: str | None = None,
+    v2_html_only: bool = True,
 ) -> dict[str, Any]:
     """Execute Hybrid Deterministic Sandwich Silver transformation over R2 Bronze."""
     if not settings.bucket_name:
@@ -1334,6 +1362,7 @@ def run_silver_transform(
         bucket_name=settings.bucket_name,
         target_date=target_date,
         process_all_dates=process_all_dates,
+        v2_html_only=v2_html_only,
     )
     if not snapshots:
         print(">> [INFO] Không tìm thấy snapshot Bronze hợp lệ.")
@@ -1490,6 +1519,14 @@ def run_silver_transform(
         er_summary_dict = er_report.model_dump(mode="json")
         if er_report.merged_duplicates_count > 0:
             drop_counts["entity_resolution_merged"] += er_report.merged_duplicates_count
+
+        print(f"\n>> [SILVER AUDIT] {len(resolved_comps)} unique competition(s) after ER:")
+        for idx_c, comp in enumerate(resolved_comps, 1):
+            orgs = ", ".join(comp.organizers[:3]) if comp.organizers else "-"
+            print(
+                f"   {idx_c:2d}. [{comp.registration_status:<8}] {comp.name} | "
+                f"url={comp.url} | dl={comp.registration_deadline} | orgs={orgs}"
+            )
 
         ctx_by_bronze_key: dict[str, dict[str, Any]] = {}
         for entry in extracted_stage_items:

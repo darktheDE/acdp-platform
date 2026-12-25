@@ -96,8 +96,6 @@ DEFAULT_URLS: list[str] = [
     "https://www.rmithackaventure.com/",
     "https://www.vjaihackathon.com/",
     "https://qvic.vn/",
-    "https://vbic.vn/",
-    "https://marketingarena.vn/",
     "https://challenge.zalo.ai/",
     "https://event.navercorp.vn/event/naver-vietnam-ai-hackathon-2025/",
 ]

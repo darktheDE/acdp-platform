@@ -342,7 +342,7 @@ def test_end_to_end_silver_transform_and_rag_ingest_from_silver(monkeypatch: pyt
     monkeypatch.setattr(silver_transform, "_create_instructor_client", lambda: MagicMock())
     monkeypatch.setattr(silver_transform, "extract_competition_hybrid", _fake_extract)
 
-    summary = silver_transform.run_silver_transform(run_llm=True, target_date="2026-11-23")
+    summary = silver_transform.run_silver_transform(run_llm=True, target_date="2026-11-23", v2_html_only=False)
     assert summary["total_snapshots"] == 4
     assert summary["uploaded_markdown_count"] == 3
     assert summary["uploaded_json_count"] == 3

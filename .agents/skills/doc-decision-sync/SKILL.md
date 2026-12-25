@@ -37,7 +37,7 @@ Do not activate this skill for:
 1. Single Source of Truth Manifest. Canonical directives, skill registry targets, and banned drift patterns live in [`references/decision_rules.json`](./references/decision_rules.json).
 2. Deterministic Verification Gate. Never manually guess whether related files are synchronized; run [`scripts/audit_doc_drift.py`](./scripts/audit_doc_drift.py) with `--strict` before closing any decision task.
 3. Internal vs. External Link Separation. `doc-decision-sync` validates relative repository Markdown links (`./`, `../`), whereas `url-link-verifier` validates external `http://` and `https://` URLs.
-4. Read-Only Git Policy. Inspect repository status via `git status` or `git diff` only; never execute `git add`, `git commit`, or `git push`.
+4. Explicit-Request Git Policy (`DIR-028`). Read-only inspection (`git status`, `git diff`) is always allowed; mutating commands (`git add`, `git commit`, `git push`, `git merge`) are allowed only when explicitly requested by the user (never force-push `main` or commit secrets/dumps).
 
 ---
 

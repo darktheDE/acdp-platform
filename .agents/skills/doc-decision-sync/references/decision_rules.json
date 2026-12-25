@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "last_updated": "2026-12-19",
+  "last_updated": "2026-12-25",
   "directive_source": "docs/frameworks/TEAM_DIRECTIVES.md",
   "agent_contract_files": [
     "AGENTS.md",
@@ -25,7 +25,8 @@
     "DIR-024",
     "DIR-025",
     "DIR-026",
-    "DIR-027"
+    "DIR-027",
+    "DIR-028"
   ],
   "scoped_directives": [
     "DIR-001",

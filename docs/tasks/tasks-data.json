@@ -2768,7 +2768,7 @@
       "task_type": "Engineering",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Sau khi tinh gọn và sửa xong pipeline (TASK-FIN-01..03), cần chạy lại toàn bộ luồng dữ liệu thật (Bronze -> Silver Delta Lake -> Gold Parquets -> Qdrant Cloud) để làm sạch 100% dữ liệu đang phục vụ trên Production. Vì phần lớn cuộc thi thật năm 2026 đã qua hạn tại thời điểm 12/2026, cần bổ sung có kiểm soát tập mock data phái sinh trực tiếp từ dữ liệu cào thật (gắn nhãn rõ ràng cho chế độ demo) nhằm đảm bảo bộ lọc Đang mở/Sắp mở, Ghép đội và Dashboard hoạt động trọn vẹn.",
       "acceptance_criteria": [
@@ -2779,10 +2779,12 @@
       "deliverables": [
         "src/acdp/v2/flow/medallion_pipeline.py",
         "src/acdp/v2/mock_seed.py",
-        "docs/deliverables/TASK-FIN-04-pipeline-rerun-and-mock-dataset.md"
+        "tests/test_pipeline_audit_fin04.py",
+        "docs/deliverables/TASK-FIN-04-pipeline-rerun-and-mock-dataset.md",
+        "docs/deliverables/TASK-FIN-04-pipeline-rerun-and-mock-dataset-visual-dossier.html"
       ],
-      "notes": "Phụ thuộc TASK-FIN-01, TASK-FIN-02, TASK-FIN-03; mở khóa TASK-TST-01 và TASK-DOC-05.",
-      "updated_at": "2026-12-19"
+      "notes": "Đã hoàn tất 2026-12-25: sửa 12 lỗi nghiệp vụ theo từng layer, cào bổ sung 4 nguồn mới (38/38 Bronze PASS), commit Silver Delta v0 (25 thật) -> v1 (+20 mock 2027 = 45) -> v2 (+14d Time Travel), Gold DQ-05 50/50 & 19/19 BQ PASS (0 URL lỗi), Qdrant dọn 174 orphan còn 488 vector (45/45 parity), Render/Vercel 8/8 OWASP gates PASS.",
+      "updated_at": "2026-12-25"
     },
     {
       "id": "TASK-FIN-05",

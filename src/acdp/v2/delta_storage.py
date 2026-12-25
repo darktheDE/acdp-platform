@@ -70,6 +70,7 @@ def build_r2_storage_options() -> dict[str, str]:
         "AWS_ENDPOINT_URL": endpoint,
         "AWS_REGION": "auto",
         "AWS_S3_ALLOW_UNSAFE_RENAME": "false",
+        "AWS_CONDITIONAL_PUT": "etag",
     }
 
 
@@ -135,8 +136,10 @@ def write_or_merge_competitions(
     table_uri: str,
     competitions: list[Competition],
     storage_options: dict[str, str] | None = None,
+    *,
+    replace_all: bool = False,
 ) -> dict[str, Any]:
-    """Create or ACID-MERGE validated Competition records into a Silver Delta table."""
+    """Create, overwrite (clean rebuild), or ACID-MERGE validated Competition records into a Silver Delta table."""
     if not competitions:
         raise ValueError("Cannot commit an empty competitions batch to Silver Delta table.")
 
@@ -157,6 +160,26 @@ def write_or_merge_competitions(
 
     source_rows = list(dedup_rows.values())
     source_table = enforce_delta_schema(source_rows)
+
+    if replace_all:
+        write_deltalake(
+            table_uri,
+            source_table,
+            mode="overwrite",
+            schema_mode="overwrite",
+            storage_options=opts,
+        )
+        dt_replaced = DeltaTable(table_uri, storage_options=opts)
+        return {
+            "table_uri": table_uri,
+            "version": int(dt_replaced.version()),
+            "inserted": len(source_rows),
+            "updated": 0,
+            "unchanged": 0,
+            "total_rows": len(source_rows),
+            "committed": True,
+            "mode": "overwrite",
+        }
 
     try:
         dt = DeltaTable(table_uri, storage_options=opts)

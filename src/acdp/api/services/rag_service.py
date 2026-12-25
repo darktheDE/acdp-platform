@@ -650,7 +650,7 @@ _COMPETITION_ALIAS_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("challenge.zalo.ai", ("zalo ai", "zaic", "challenge.zalo.ai")),
     ("qvic.vn", ("qvic", "qualcomm vietnam innovation", "qualcomm")),
     ("hbac.io.vn", ("hbaac", "hust business analytics", "hbac.io.vn")),
-    ("tracuu.citd.edu.vn", ("uit data science", "tracuu.citd.edu.vn")),
+    ("uit.edu.vn", ("uit data science", "uit.edu.vn")),
     ("codetour.org", ("code tour", "codetour")),
     ("vietnamdatathon.com", ("datastorm", "vietnam datathon")),
     ("ai-arena-vietnam.vnu.edu.vn", ("ai arena", "ai-arena-vietnam")),

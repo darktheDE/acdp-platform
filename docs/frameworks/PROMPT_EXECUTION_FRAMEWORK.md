@@ -82,7 +82,7 @@ Full Academic & Spec     Rapid Prototyping        Direct Knowledge
 
 Every AI agent must strictly enforce these invariants across all interactions:
 
-1. ❌ **NO Git Execution**: **Never run `git add`, `git commit`, `git push`, or branch commands**. All Git version control is strictly executed by the human developers.
+1. ⚠️ **Explicit-Request Git Policy (`DIR-028`)**: Read-only inspection is always allowed. Agents may run `git add`, `git commit`, `git push`, `git merge`, `git checkout`, and `git stash` only when explicitly requested by the user; force-pushing to `main`, destructive history rewrites, and committing secrets/dumps remain prohibited.
 2. ❌ **NO Empty Directory Skeletons**: Only create folders when populating them with tested, active implementation files (Just-In-Time inception).
 3. ❌ **NO Database Dumps or Secrets in Git**: Never generate or commit `.parquet`, `.duckdb`, `.db`, `.env`, or API credentials.
 4. ❌ **NO RAG Hallucinations**: When answering contest rules or eligibility questions, strictly cite official source clauses and URLs.
