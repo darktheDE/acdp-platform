@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
 import httpx
@@ -42,15 +43,16 @@ def test_parse_sitemap_xml_urlset_and_index() -> None:
     assert children == ["https://ybox.vn/sitemap-contests.xml"]
     assert items == []
 
-    urlset_xml = """<?xml version="1.0" encoding="UTF-8"?>
+    recent_lastmod = (datetime.now(UTC) - timedelta(days=5)).strftime("%Y-%m-%dT10:00:00Z")
+    urlset_xml = f"""<?xml version="1.0" encoding="UTF-8"?>
     <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
       <url>
         <loc>https://ybox.vn/cuoc-thi/ai-hackathon-2026?utm_source=test</loc>
-        <lastmod>2026-11-20T10:00:00Z</lastmod>
+        <lastmod>{recent_lastmod}</lastmod>
       </url>
       <url>
         <loc>https://ybox.vn/tin-tuc/thoi-tiet-hom-nay</loc>
-        <lastmod>2026-11-20T10:00:00Z</lastmod>
+        <lastmod>{recent_lastmod}</lastmod>
       </url>
     </urlset>"""
     children2, items2 = discover_mod.parse_sitemap_xml(urlset_xml, "https://ybox.vn/sitemap-contests.xml", lookback_days=30)
