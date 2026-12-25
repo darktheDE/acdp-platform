@@ -9,6 +9,14 @@ Implements Dual-Layer RAG (Silver Clean Text + Gold Mart Metadata):
    `team_size_max`, `team_profile`) for Qdrant pre-filtering.
 3. Runs SemanticChunker + Cloudflare Workers AI `@cf/baai/bge-m3` (1024 dims)
    and upserts deterministic UUIDv5 points into Qdrant Cloud.
+
+Lineage:
+- Nguyen Van Quang Duy (``@QuangDuyReal``) contributed the v1 Cloudflare
+  BGE-M3 embedder, retry handling, semantic chunking, Qdrant collection setup,
+  and ingestion flow in commits ``0d54ebe``, ``1a53690``, and ``9cce59a``.
+- V2 replaces Bronze input with Silver Clean Markdown, enriches payloads with
+  Gold metadata, and adds deterministic UUIDv5 idempotency. See
+  ``docs/academic/PHAN_CONG_DONG_GOP_QUANG_DUY_V1_V2.md``.
 """
 
 from __future__ import annotations
@@ -67,7 +75,11 @@ EMBED_MAX_RETRIES = int(os.getenv("EMBED_MAX_RETRIES", "4"))
 
 
 class EmbeddingRateLimitError(RuntimeError):
-    """Raised when Cloudflare Workers AI returns HTTP 429 after exhausting retries."""
+    """Report exhausted Cloudflare Workers AI rate-limit retries.
+
+    V1 lineage:
+        Retains the specialized retry error introduced in Duy's v1 RAG ingest.
+    """
 
 
 def _is_rate_limit_error(exc: Exception) -> bool:
@@ -78,7 +90,12 @@ def _is_rate_limit_error(exc: Exception) -> bool:
 
 
 class CloudflareWorkersAIEmbeddings(Embeddings):
-    """Cloudflare Workers AI REST embedder (@cf/baai/bge-m3) with batching and 429 retry."""
+    """Embed text with Cloudflare BGE-M3, batching, and HTTP 429 retry.
+
+    V1 lineage:
+        Extends Duy's v1 Cloudflare Workers AI embedding adapter with bounded
+        batches and configuration-driven limits.
+    """
 
     def __init__(
         self,
@@ -347,20 +364,142 @@ def enrich_document_with_gold_metadata(
     return doc
 
 
+def _build_gold_fallback_document(gold_rec: dict[str, Any]) -> Document:
+    """Synthesize a clean Markdown Document from Gold mart metadata when no dedicated Silver MD file exists."""
+    name = str(gold_rec.get("competition_name") or "")
+    canon_url = str(gold_rec.get("canonical_url") or "")
+    host = urlparse(canon_url).netloc.lower() or "acdp.vn"
+    tagline = str(gold_rec.get("tagline") or "").strip()
+    summary = str(gold_rec.get("summary") or "").strip()
+    domains = ", ".join(gold_rec.get("domain_groups") or []) or "Chưa phân loại"
+    orgs = ", ".join(gold_rec.get("organizers") or []) or "Đang cập nhật"
+    prize_vnd = int(gold_rec.get("total_prize_vnd") or 0)
+    deadline = str(gold_rec.get("registration_deadline_raw") or "Chưa công bố")
+    status = str(gold_rec.get("registration_status") or "unknown")
+    mode = str(gold_rec.get("mode_canonical") or "Unknown")
+    team_profile = str(gold_rec.get("team_profile") or "Unspecified")
+    challenge = str(gold_rec.get("challenge_overview") or "").strip()
+    is_mock = "mô phỏng" in name.lower() or "mô phỏng" in tagline.lower()
+
+    lines = [
+        f"# {name}",
+        tagline if tagline else "",
+        "",
+        f"- Trạng thái đăng ký: {status}",
+        f"- Hạn đăng ký: {deadline}",
+        f"- Hình thức: {mode} | Quy mô đội: {team_profile}",
+        f"- Tổng giải thưởng: {prize_vnd:,} VND" if prize_vnd > 0 else "- Tổng giải thưởng: Hiện vật / Chứng nhận",
+        f"- Lĩnh vực: {domains}",
+        f"- Đơn vị tổ chức: {orgs}",
+        f"- Nguồn tham khảo: {canon_url}",
+    ]
+    if summary:
+        lines.extend(["", "## Tổng quan", summary])
+    if challenge:
+        lines.extend(["", "## Thể lệ & Nội dung", challenge[:3000]])
+
+    source_key = f"gold/synthetic/{gold_rec.get('competition_key', host)}.md"
+    return Document(
+        page_content="\n".join(line for line in lines if line is not None).strip(),
+        metadata={
+            "domain": host,
+            "competition_key": gold_rec.get("competition_key", ""),
+            "competition_name": name,
+            "source_url": canon_url,
+            "canonical_url": canon_url,
+            "source_key": source_key,
+            "bronze_key": "",
+            "crawl_date": datetime.now(UTC).strftime("%Y-%m-%d"),
+            "crawl_timestamp": int(datetime.now(UTC).timestamp()),
+            "domain_groups": gold_rec.get("domain_groups", []),
+            "domain_slugs": gold_rec.get("domain_slugs", []),
+            "mode_canonical": mode,
+            "is_free": bool(gold_rec.get("is_free", False)),
+            "total_prize_vnd": prize_vnd,
+            "has_scholarship": bool(gold_rec.get("has_scholarship", False)),
+            "registration_status": status,
+            "registration_deadline_raw": gold_rec.get("registration_deadline_raw"),
+            "team_size_min": gold_rec.get("team_size_min"),
+            "team_size_max": gold_rec.get("team_size_max"),
+            "team_profile": team_profile,
+            "is_mock": is_mock,
+            "layer": "silver+gold",
+            "gold_enriched": True,
+        },
+    )
+
+
+def _list_all_silver_markdown_latest(
+    s3_client: Any,
+    bucket_name: str,
+    target_date: str | None = None,
+) -> tuple[str, list[dict[str, Any]]]:
+    """List latest Clean Markdown snapshot per (domain, canonical_url/source_key) across dates when target_date is None."""
+    items: list[dict[str, Any]] = []
+    paginator = s3_client.get_paginator("list_objects_v2")
+    for page in paginator.paginate(Bucket=bucket_name, Prefix="silver/markdown/"):
+        for obj in page.get("Contents", []):
+            match = SILVER_MD_KEY_PATTERN.match(obj["Key"])
+            if not match or obj.get("Size", 0) == 0:
+                continue
+            domain, year, month, day, ts = match.groups()
+            items.append(
+                {
+                    "key": obj["Key"],
+                    "domain": domain,
+                    "date": f"{year}-{month}-{day}",
+                    "timestamp": int(ts),
+                }
+            )
+    if not items:
+        return "", []
+    available_dates = sorted({it["date"] for it in items})
+    if target_date:
+        if target_date not in available_dates:
+            raise ValueError(f"Ngày {target_date} không có trong silver/markdown/. Khả dụng: {available_dates}")
+        chosen_date = target_date
+        pool = [it for it in items if it["date"] == chosen_date]
+    else:
+        chosen_date = available_dates[-1]
+        pool = items
+    return chosen_date, sorted(pool, key=lambda x: (x["domain"], x["timestamp"]))
+
+
 def load_competition_documents_from_silver(
     s3_client: Any,
     bucket_name: str,
     target_date: str | None = None,
 ) -> tuple[str, list[Document]]:
-    """Load Clean Markdown Documents from R2 `silver/markdown/` and enrich with Gold `mart_competition_explorer`."""
-    chosen_date, snapshots = list_latest_silver_markdown_snapshots(
+    """Load Clean Markdown Documents aligned 1-to-1 with active Gold mart_competition_explorer."""
+    gold_by_url, gold_by_domain = load_gold_explorer_metadata(s3_client, bucket_name)
+    # Also fetch tagline/summary/challenge_overview from Gold for derived mock/synthetic fallbacks
+    gold_full_by_ckey: dict[str, dict[str, Any]] = {}
+    if gold_by_url:
+        try:
+            raw = s3_client.get_object(Bucket=bucket_name, Key=GOLD_EXPLORER_KEY)["Body"].read()
+            for row in pq.read_table(io.BytesIO(raw)).to_pylist():
+                ckey = str(row.get("competition_key") or "")
+                if ckey:
+                    gold_full_by_ckey[ckey] = {
+                        **row,
+                        "competition_name": str(row.get("name") or ""),
+                    }
+        except Exception as exc:
+            print(f"[WARN] Unable to load full Gold rows for fallback docs: {exc}")
+
+    chosen_date, snapshots = _list_all_silver_markdown_latest(
         s3_client=s3_client,
         bucket_name=bucket_name,
         target_date=target_date,
     )
-    ext_index = load_silver_extraction_index(s3_client, bucket_name, chosen_date)
-    gold_by_url, gold_by_domain = load_gold_explorer_metadata(s3_client, bucket_name)
-    docs: list[Document] = []
+    if not snapshots and not gold_full_by_ckey:
+        raise RuntimeError(
+            "Không tìm thấy Clean Markdown nào trong silver/markdown/ và Gold cũng rỗng."
+        )
+
+    ext_index = load_silver_extraction_index(s3_client, bucket_name, chosen_date) if chosen_date else {}
+    docs_by_ckey: dict[str, tuple[int, Document]] = {}
+    unmatched_docs: list[Document] = []
 
     for snap in snapshots:
         resp = s3_client.get_object(Bucket=bucket_name, Key=snap["key"])
@@ -395,8 +534,27 @@ def load_competition_documents_from_silver(
                 "gold_enriched": False,
             },
         )
-        docs.append(enrich_document_with_gold_metadata(doc, gold_by_url, gold_by_domain))
-    return chosen_date, docs
+        # Try strict URL/domain match against Gold; skip non-Gold (dropped) Silver files when Gold is populated
+        enriched = enrich_document_with_gold_metadata(doc, gold_by_url, gold_by_domain)
+        if gold_full_by_ckey:
+            ckey = str(enriched.metadata.get("competition_key") or "").strip()
+            if not ckey or ckey not in gold_full_by_ckey:
+                continue
+            prev = docs_by_ckey.get(ckey)
+            if prev is None or snap["timestamp"] >= prev[0]:
+                docs_by_ckey[ckey] = (snap["timestamp"], enriched)
+        else:
+            unmatched_docs.append(enriched)
+
+    if gold_full_by_ckey:
+        docs: list[Document] = [item[1] for item in docs_by_ckey.values()]
+        for ckey, gold_rec in sorted(gold_full_by_ckey.items()):
+            if ckey not in docs_by_ckey:
+                docs.append(_build_gold_fallback_document(gold_rec))
+        return chosen_date or datetime.now(UTC).strftime("%Y-%m-%d"), sorted(
+            docs, key=lambda d: (str(d.metadata.get("domain") or ""), str(d.metadata.get("competition_key") or ""))
+        )
+    return chosen_date, unmatched_docs
 
 
 class PercentileSemanticChunker:
@@ -478,6 +636,11 @@ class PercentileSemanticChunker:
 
 
 def build_chunker(embeddings: Embeddings) -> PercentileSemanticChunker:
+    """Build the v2 percentile semantic chunker.
+
+    V1 lineage:
+        Preserves the semantic-chunking stage from Duy's v1 Qdrant ingestion.
+    """
     return PercentileSemanticChunker(
         embeddings=embeddings,
         breakpoint_percentile=90.0,
@@ -487,6 +650,11 @@ def build_chunker(embeddings: Embeddings) -> PercentileSemanticChunker:
 
 
 def chunk_single_document(chunker: PercentileSemanticChunker, doc: Document) -> list[Document]:
+    """Chunk one document and attach its citation header.
+
+    V1 lineage:
+        Retains Duy's source-label and URL citation prefix for every chunk.
+    """
     parts = chunker.split_documents([doc])
     label = doc.metadata.get("competition_name") or doc.metadata["domain"]
     url = doc.metadata.get("canonical_url") or doc.metadata["source_url"]
@@ -525,6 +693,12 @@ def ensure_collection(
     collection_name: str,
     expected_dim: int,
 ) -> None:
+    """Ensure that the Qdrant collection matches the configured vector size.
+
+    V1 lineage:
+        Extends Duy's collection creation and dimension check with v2 payload
+        indexes and explicit client injection.
+    """
     if not qdrant_client.collection_exists(collection_name):
         if embeddings is None:
             raise RuntimeError(f"Collection '{collection_name}' does not exist and embeddings is None.")
@@ -622,7 +796,17 @@ def ingest_documents_idempotent(
             collection_name=collection_name,
             points_selector=delete_filter,
         )
-        store.add_documents(parts, ids=ids, batch_size=batch_size)
+        upsert_batch_size = max(1, min(batch_size, 16))
+        for attempt in range(1, 4):
+            try:
+                store.add_documents(parts, ids=ids, batch_size=upsert_batch_size)
+                break
+            except Exception as exc:  # noqa: BLE001 - Retry transient Qdrant write/network timeouts
+                if attempt >= 3:
+                    raise
+                if not quiet:
+                    print(f">> [WARN] Qdrant upsert retry {attempt}/3 for {domain}: {exc}")
+                time.sleep(3.0 * attempt)
         completed_domains.append(domain)
         total_chunks += len(parts)
         point_ids_by_domain[domain].extend(ids)
@@ -640,12 +824,59 @@ def ingest_documents_idempotent(
     }
 
 
+def prune_orphan_qdrant_points(
+    qdrant_client: QdrantClient,
+    collection_name: str,
+    valid_competition_keys: set[str],
+    *,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Delete any Qdrant point whose metadata.competition_key is missing or absent from Gold."""
+    orphan_ids: list[Any] = []
+    scanned = 0
+    offset = None
+    while True:
+        batch, offset = qdrant_client.scroll(
+            collection_name=collection_name,
+            limit=256,
+            offset=offset,
+            with_payload=True,
+            with_vectors=False,
+        )
+        for pt in batch:
+            scanned += 1
+            meta = (pt.payload or {}).get("metadata") or {}
+            ckey = str(meta.get("competition_key") or "").strip()
+            if not ckey or ckey not in valid_competition_keys:
+                orphan_ids.append(pt.id)
+        if offset is None:
+            break
+
+    if orphan_ids and not dry_run:
+        qdrant_client.delete(
+            collection_name=collection_name,
+            points_selector=PointIdsList(points=orphan_ids),
+        )
+    return {
+        "scanned_points": scanned,
+        "deleted_orphan_points": len(orphan_ids),
+        "remaining_points": scanned - len(orphan_ids),
+        "dry_run": dry_run,
+    }
+
+
 def ingest(
     target_date: str | None = None,
     dry_run: bool = False,
     max_docs: int = 0,
+    prune_orphans: bool = True,
 ) -> dict[str, Any]:
-    """Ingest Clean Markdown from R2 `silver/markdown/` into Qdrant Cloud."""
+    """Ingest Clean Markdown from R2 into Qdrant Cloud.
+
+    V1 lineage:
+        Evolves Duy's v1 Bronze-to-Qdrant ingestion to the v2 Silver/Gold
+        dual-layer input and idempotent UUIDv5 upsert path.
+    """
     if not settings.bucket_name:
         raise RuntimeError("BUCKET_NAME is required in .env.")
 
@@ -677,6 +908,7 @@ def ingest(
     qdrant_client = QdrantClient(
         url=settings.get_qdrant_url(),
         api_key=settings.get_qdrant_api_key(),
+        timeout=60,
     )
     from acdp.v2.silver_transform import EXTRACTION_PROMPT_SHA256, LLM_PROVIDER, SILVER_SCHEMA_SHA256
 
@@ -701,6 +933,22 @@ def ingest(
         print(f"\n>> [429 STOP] {exc}")
         raise SystemExit(1) from exc
 
+    prune_summary: dict[str, Any] = {}
+    if prune_orphans and max_docs == 0:
+        valid_keys = {str(d.metadata.get("competition_key") or "").strip() for d in docs if d.metadata.get("competition_key")}
+        if valid_keys:
+            prune_summary = prune_orphan_qdrant_points(
+                qdrant_client=qdrant_client,
+                collection_name=collection_name,
+                valid_competition_keys=valid_keys,
+                dry_run=False,
+            )
+            print(
+                f">> [QDRANT PRUNE] scanned={prune_summary['scanned_points']} | "
+                f"deleted_orphans={prune_summary['deleted_orphan_points']} | "
+                f"remaining={prune_summary['remaining_points']}"
+            )
+
     print(
         f">> Hoàn tất ingest {res['total_chunks']} chunk ({len(res['completed_domains'])} domain) "
         f"từ silver/markdown/ vào '{collection_name}'."
@@ -710,6 +958,7 @@ def ingest(
         "docs_loaded": res["docs_loaded"],
         "completed_domains": res["completed_domains"],
         "total_chunks": res["total_chunks"],
+        "prune_summary": prune_summary,
         "dry_run": False,
     }
 

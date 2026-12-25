@@ -114,7 +114,7 @@ export default async function CompetitionDetailPage({
             rel="noopener noreferrer"
             className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--color-brand-primary)] px-4 py-2 text-sm font-semibold text-white dark:text-slate-950"
           >
-            <span>Trang chính thức BTC</span>
+            <span>Nguồn tham khảo</span>
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
           </a>
           <Link
@@ -153,7 +153,7 @@ export default async function CompetitionDetailPage({
             </h2>
             {comp.prizes.length === 0 ? (
               <p className="mt-2 text-sm text-[var(--color-text-muted)]">
-                Thông tin cơ cấu giải chi tiết đang được cập nhật trên trang chính thức BTC.
+                Thông tin cơ cấu giải chi tiết xem thêm tại nguồn tham khảo.
               </p>
             ) : (
               <div className="mt-3 overflow-x-auto">
@@ -188,7 +188,7 @@ export default async function CompetitionDetailPage({
             </h2>
             {comp.timeline_stages.length === 0 ? (
               <p className="mt-2 text-sm text-[var(--color-text-muted)]">
-                Lịch trình chi tiết các vòng thi xem thêm trên trang chính thức BTC.
+                Lịch trình chi tiết các vòng thi xem thêm tại nguồn tham khảo.
               </p>
             ) : (
               <ol className="mt-4 space-y-4 border-l-2 border-[var(--color-border)] pl-4">

@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "project": "ACDP (Academic Competition Discovery Platform)",
-  "last_updated": "2026-12-06",
+  "last_updated": "2026-12-19",
   "cycles": [
     {
       "id": "Cycle 01",
@@ -62,6 +62,18 @@
       "name": "KLTN Branding, Community & No-Code Ops",
       "scope": "KLTN (Phase 2)",
       "goal": "Roll out media branding, Fanpage, and external No-Code feedback/ticketing platform."
+    },
+    {
+      "id": "Cycle 11",
+      "name": "Delta Lake Integration & Data Versioning",
+      "scope": "KLTN (Phase 2)",
+      "goal": "Mở rộng Delta Lake toàn diện (RFC/ADR đầy đủ, benchmark 10.000 bản ghi, đánh giá Iceberg/DuckLake) cho quy mô KLTN; bản Delta Lake gọn cho TLCN triển khai tại Cycle 12 (TASK-FIN-01)."
+    },
+    {
+      "id": "Cycle 12",
+      "name": "TLCN Scope Freeze, Audit Fixes & Final Delivery",
+      "scope": "TLCN (Phase 1)",
+      "goal": "Ngưng phát triển tính năng mới; tinh gọn pipeline kèm Delta Lake gọn ở Silver, trung lập hóa thương hiệu FE (giữ nguyên chức năng), sửa Dashboard và RAG, chạy lại full pipeline + mock data phái sinh, cập nhật sơ đồ vào report-diagrams/v2/ và chốt báo cáo TLCN <= 100 trang."
     }
   ],
   "tasks": [
@@ -392,17 +404,17 @@
       "owner": "Hung & Duy",
       "status": "in_progress",
       "priority": "high",
-      "problem_statement": "Hoàn thiện báo cáo Tiểu luận chuyên ngành Kỹ thuật Dữ liệu chuẩn FIT-HCMUTE với tệp chính thức là FINAL-REPORT.MD (thay thế bản nháp cũ docs/academic/BaoCao_TieuLuan_ChuyenNganh_KTDL.md). Khép kín các đầu mục P0/P1 từ TASK-DOC-01, TASK-DOC-03, TASK-DOC-04, TASK-DOC-05 và cập nhật số liệu Ragas từ NT-012/TASK-QA-07.",
+      "problem_statement": "Hoàn thiện báo cáo Tiểu luận chuyên ngành Kỹ thuật Dữ liệu chuẩn FIT-HCMUTE với tệp chính thức là FINAL-REPORT.MD đồng bộ cùng Google Doc 1OOZDBHiyTwpjZOozhGkcbwJueVUh5Fb3 (tối đa 100 trang gồm cả hình). Khép kín qua TASK-FIN-05 (sơ đồ v2/), TASK-DOC-03 (đã xong), TASK-DOC-04 (đối chiếu/tinh gọn/tiền ngôn) và TASK-DOC-05 (ảnh UI v2).",
       "acceptance_criteria": [
-        "Hoàn tất toàn bộ TASK-DOC-01, TASK-DOC-03, TASK-DOC-04, TASK-DOC-05 và cập nhật số liệu Ragas từ NT-012/TASK-QA-07 vào Bảng 4.9.",
-        "FINAL-REPORT.MD vượt qua check_thesis_formatting.py, detect_ai_slop.py --strict và verify_links.py (0 BROKEN)."
+        "Hoàn tất TASK-FIN-05, TASK-DOC-04, TASK-DOC-05 và giữ tổng độ dài báo cáo <= 100 trang (bao gồm cả hình).",
+        "FINAL-REPORT.MD vượt qua check_thesis_formatting.py, detect_ai_slop.py --strict, verify_links.py (0 BROKEN) và đồng bộ hoàn chỉnh với Google Docs."
       ],
       "deliverables": [
         "FINAL-REPORT.MD",
         "docs/tasks/tlcn-final-closure-plan.md"
       ],
-      "notes": "Tệp báo cáo chính thức: FINAL-REPORT.MD (docs/academic/BaoCao_TieuLuan_ChuyenNganh_KTDL.md chỉ giữ làm bản lưu trữ lịch sử Tuần 10). Tham chiếu kế hoạch đóng TLCN tại docs/tasks/tlcn-final-closure-plan.md.",
-      "updated_at": "2026-12-05"
+      "notes": "Phụ thuộc TASK-FIN-05, TASK-DOC-04, TASK-DOC-05 theo DIR-027.",
+      "updated_at": "2026-12-19"
     },
     {
       "id": "NT-022",
@@ -803,8 +815,8 @@
         "src/acdp/4_analytics_gold.py",
         "tests/test_gold_star_schema.py"
       ],
-      "notes": "Phụ thuộc TASK-GLD-01, TASK-GLD-02 và TASK-ING-02.",
-      "updated_at": "2026-11-23"
+      "notes": "Phụ thuộc TASK-GLD-01, TASK-GLD-02 và TASK-ING-02. Tham chiếu Cycle 11 (TASK-DLT-06) để lấy snapshot Silver nếu được duyệt. SCD Type 2 và CDC Gold vẫn thuộc KLTN.",
+      "updated_at": "2026-12-13"
     },
     {
       "id": "TASK-CLD-01",
@@ -1235,7 +1247,7 @@
     {
       "id": "TASK-TST-01",
       "title": "Kiểm thử E2E Toàn luồng Cloud & Diễn tập Demo Day (T-15 phút)",
-      "cycle": "Cycle 08",
+      "cycle": "Cycle 12",
       "scope": "TLCN (Phase 1)",
       "layer": "Serving & Web",
       "task_type": "Engineering",
@@ -1243,17 +1255,18 @@
       "owner": "Hung & Duy",
       "status": "todo",
       "priority": "high",
-      "problem_statement": "Kiểm thử tích hợp toàn luồng người dùng (Auth -> /profile -> Tạo/Tham gia đội -> One-Pager -> RAG Chatbot) trên hạ tầng Full Cloud (Vercel + HF Spaces + Supabase + Qdrant Cloud) và diễn tập kịch bản Pre-warm T-15 phút trước khi bảo vệ. [Phụ thuộc nhóm Correctness Assurance TLCN: TASK-QA-01..03, TASK-DQ-01..06, TASK-QA-07..09 phải hoàn tất và đạt ngưỡng trước khi chạy E2E Demo Day.]",
+      "problem_statement": "Kiểm thử E2E trên môi trường Production (https://acdp-platform.vercel.app/) sau TASK-FIN-04 để xác nhận: trạng thái đăng ký động chính xác, nút Nguồn tham khảo trỏ đúng nguồn đã cào, FE trung lập thương hiệu, Dashboard hiển thị số liệu có ý nghĩa, RAG Copilot render Markdown & trích dẫn đúng nguồn, và kịch bản Delta Lake Time Travel (history/restore) sẵn sàng cho Demo Day 15 phút.",
       "research_questions": [],
       "acceptance_criteria": [
-        "Toàn bộ luồng E2E chạy thông suốt trên URL công khai không lỗi 500/CORS.",
-        "Hoàn thành checklist Pre-warm T-15 phút và kiểm chứng fallback local-offline."
+        "Toàn bộ luồng E2E trên Production hoạt động ổn định không lỗi 500/CORS, status động và Nguồn tham khảo khớp 100%.",
+        "RAG Copilot render Markdown sạch và chỉ trích đúng URL cuộc thi đang hỏi hoặc câu trả lời xác thực.",
+        "Hoàn thành checklist Pre-warm T-15 phút, demo Delta Lake Time Travel và kịch bản dự phòng Docker local."
       ],
       "deliverables": [
         "tests/api"
       ],
-      "notes": "Phụ thuộc TASK-CLD-05, TASK-CLD-08 (Production Cloud live), TASK-SEC-01..03, TASK-QA-07 và TASK-SRV-01..03 (phải vượt qua Pre-Deployment Security Gate trước khi mở Public Demo Day). Xem lộ trình tại docs/tasks/tlcn-final-closure-plan.md.",
-      "updated_at": "2026-12-05"
+      "notes": "Phụ thuộc TASK-FIN-01..04. Thực hiện theo DIR-027.",
+      "updated_at": "2026-12-19"
     },
     {
       "id": "TASK-ACD-01",
@@ -1266,7 +1279,7 @@
       "owner": "Hung & Duy",
       "status": "todo",
       "priority": "high",
-      "problem_statement": "Xây dựng bộ slide bảo vệ cuối kỳ TLCN tổng hợp các kết quả đạt được (Medallion R2, Two-Tier Gold, Hybrid DE+LLM, Full Cloud Free-Tier, Ghép đội OLTP & RAG) kèm ngân hàng câu hỏi phản biện từ Hội đồng. [Phụ thuộc nhóm Correctness Assurance TLCN: TASK-QA-01..03, TASK-DQ-01..06, TASK-QA-07..09 cung cấp số liệu kiểm chứng lý thuyết, thực tiễn doanh nghiệp và output người dùng cho slide và phần phản biện.]",
+      "problem_statement": "Xây dựng bộ slide bảo vệ cuối kỳ TLCN tinh gọn (12–15 slide) bám sát phạm vi đã đóng băng (DIR-027): trục Kỹ thuật Dữ liệu (Bronze Raw HTML -> Silver Hybrid ETL + Delta Lake ACID/Time Travel -> Gold Kimball Star/OBT -> Dual-Layer RAG), kết quả sửa Web/Dashboard/RAG và lộ trình chuyển CRUD + HITL sang KLTN, kèm bộ Q&A phản biện Hội đồng.",
       "research_questions": [],
       "acceptance_criteria": [
         "Xuất bản docs/academic/Slide_BaoVe_TLCN.html và hoàn thiện kịch bản thuyết trình."
@@ -1274,8 +1287,8 @@
       "deliverables": [
         "docs/academic/Slide_BaoVe_TLCN.html"
       ],
-      "notes": "Phụ thuộc TASK-ACD-02 (chốt công cụ Slide), NT-021 (FINAL-REPORT.MD), NT-012/TASK-QA-07 và TASK-TST-01. Xem lộ trình tại docs/tasks/tlcn-final-closure-plan.md.",
-      "updated_at": "2026-12-05"
+      "notes": "Phụ thuộc NT-021, TASK-FIN-05 và TASK-TST-01 theo DIR-027 (không cần chờ TASK-ACD-02 đã chuyển sang KLTN).",
+      "updated_at": "2026-12-19"
     },
     {
       "id": "TASK-EVL-01",
@@ -1851,8 +1864,8 @@
       "deliverables": [
         "docs/deliverables/TASK-DQ-12-incremental-load-and-schema-evolution.md"
       ],
-      "notes": "Phụ thuộc TASK-GLD-03 và TASK-DQ-03 (KLTN).",
-      "updated_at": "2026-11-25"
+      "notes": "Phụ thuộc TASK-GLD-03 và TASK-DQ-03 (KLTN). Kế thừa kết quả MERGE và schema Silver của Cycle 11 (TASK-DLT-04) nếu được duyệt, tập trung vào tải tăng dần toàn pipeline và migration đa phiên bản.",
+      "updated_at": "2026-12-13"
     },
     {
       "id": "TASK-DQ-13",
@@ -1986,8 +1999,8 @@
     {
       "id": "TASK-DOC-01",
       "title": "Xây dựng Trọn bộ Sơ đồ Kỹ thuật (BA, CNPM, System, BE, FE, Data/AI Pipeline) & Tối ưu Báo cáo TLCN",
-      "cycle": "Cycle 08",
-      "scope": "TLCN (Phase 1)",
+      "cycle": "Cycle 10",
+      "scope": "KLTN (Phase 2)",
       "layer": "Academic & Ops",
       "task_type": "Academic",
       "is_no_code": false,
@@ -2007,8 +2020,8 @@
         "report-diagrams",
         "docs/deliverables/TASK-DOC-01-tlcn-complete-diagrams-and-report-polish.md"
       ],
-      "notes": "Đã có sẵn bộ sơ đồ Data/AI Pipeline, Cloud Deployment, Gold Star ERD, OLTP ERD và Orchestration trong report-diagrams/. Phần còn lại cần bổ sung: BA (Use Case, Activity/BPMN), UML Sequence (Auth/Team Join/RAG), FE (Sitemap/Component Flow), dọn acdp-pipeline.png cũ và nhúng vào FINAL-REPORT.MD (NT-021). Tham chiếu docs/tasks/tlcn-final-closure-plan.md.",
-      "updated_at": "2026-12-05"
+      "notes": "Chuyển mở rộng sơ đồ BA/Sequence/FE mới sang KLTN theo DIR-027; TLCN cập nhật bộ sơ đồ cốt lõi trong report-diagrams/v2/ tại TASK-FIN-05.",
+      "updated_at": "2026-12-19"
     },
     {
       "id": "TASK-AI-01",
@@ -2248,7 +2261,7 @@
       "task_type": "Academic",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Kết quả review FINAL-REPORT.MD phát hiện 7 lỗi mâu thuẫn nội bộ và sai lệch mã nguồn (Gold 6/2/1 vs 4/3/2, RTM 30 API/266 cột vs 40 API/293 cột, tên bảng OLTP sai ở Bảng 3.4, 3 đường dẫn sai ở Bảng 3.3, backups/postgres vs backups/oltp, mâu thuẫn DuckDB read_only, mô tả Prefect v1/v2).",
       "research_questions": [
@@ -2260,15 +2273,18 @@
       ],
       "deliverables": [
         "FINAL-REPORT.MD",
+        "docs/deliverables/TASK-DOC-03-report-consistency.md",
+        "docs/deliverables/TASK-DOC-03-report-consistency-visual-dossier.html",
+        "tests/test_doc03_report_consistency.py",
         "docs/tasks/tlcn-final-closure-plan.md"
       ],
-      "notes": "Phụ thuộc TASK-OPS-05 cho hạng mục Prefect v2; chặn đóng NT-021.",
-      "updated_at": "2026-12-05"
+      "notes": "Đã sửa sáu nhóm sai lệch trong FINAL-REPORT.MD và xác nhận Prefect v2; 3/3 test, 7/7 delivery gate, 0 drift, 2/2 URL hợp lệ. Tiền ngôn toàn văn thuộc TASK-DOC-04; NT-021 vẫn đang mở.",
+      "updated_at": "2026-12-10"
     },
     {
       "id": "TASK-DOC-04",
-      "title": "Hoàn thiện Tiền ngôn FIT-HCMUTE (Mẫu 4–6), Trích dẫn Khoa học & Phụ lục cho FINAL-REPORT.MD",
-      "cycle": "Cycle 08",
+      "title": "Đối chiếu Google Docs vs FINAL-REPORT.MD, Tinh gọn Báo cáo (≤ 100 trang) & Hoàn thiện Tiền ngôn/Trích dẫn",
+      "cycle": "Cycle 12",
       "scope": "TLCN (Phase 1)",
       "layer": "Academic & Ops",
       "task_type": "Academic",
@@ -2276,26 +2292,30 @@
       "owner": "Hung & Duy",
       "status": "todo",
       "priority": "high",
-      "problem_statement": "FINAL-REPORT.MD hiện thiếu phần tiền ngôn bắt buộc theo quy định FIT-HCMUTE (Bìa chính/phụ, Phiếu nhận xét GVHD/GVPB Mẫu 6, Lời cảm ơn, Đề cương Mẫu 4, Danh mục bảng/hình, Abstract tiếng Anh), mục Phụ lục còn trống, và Tài liệu tham khảo mới chỉ có 17 tài liệu công cụ chưa trích dẫn bài báo khoa học trong references.bib.",
+      "problem_statement": "FINAL-REPORT.MD (~38.572 từ) hiện quá dài, dàn trải vào nhiều hạng mục phụ khiến người đọc khó nắm trục Kỹ thuật Dữ liệu, còn thiếu tiền ngôn FIT-HCMUTE (Mẫu 4–6), trích dẫn bài báo từ references.bib và Phụ lục; đồng thời cần đọc và đối chiếu trực tiếp với Google Doc 1OOZDBHiyTwpjZOozhGkcbwJueVUh5Fb3 để thống nhất thành một bản báo cáo tinh gọn tối đa 100 trang (bao gồm cả hình vẽ). Làm rõ lý do làm từng tầng dữ liệu (Bronze Raw HTML -> Silver Delta Lake ACID/Time Travel -> Gold Kimball Star/OBT -> Dual-Layer RAG) và định vị web crawling như bước minh họa kỹ thuật dữ liệu trước khi chuyển sang CRUD + nhập link HITL ở KLTN.",
       "research_questions": [
         "Làm thế nào tích hợp đầy đủ 14 phần chuẩn FIT-HCMUTE vào FINAL-REPORT.MD nhưng vẫn thuận tiện xuất sang Google Docs/PDF khi nộp?"
       ],
       "acceptance_criteria": [
-        "Bổ sung đầy đủ phần tiền ngôn Mẫu 4–6, Danh mục bảng biểu, Danh mục hình vẽ và Abstract vào FINAL-REPORT.MD.",
-        "Tích hợp các bài báo khoa học cốt lõi từ docs/academic/references.bib theo chuẩn IEEE và hoàn thiện nội dung Phụ lục.",
-        "Đạt PASS check_thesis_formatting.py và 0 vi phạm detect_ai_slop.py --strict trên FINAL-REPORT.MD."
+        "Đọc và đối chiếu đầy đủ nội dung giữa Google Doc (1OOZDBHiyTwpjZOozhGkcbwJueVUh5Fb3) và FINAL-REPORT.MD.",
+        "Tinh gọn toàn văn báo cáo đạt tối đa <= 100 trang (bao gồm cả hình vẽ và sơ đồ), loại bỏ nội dung dư thừa ngoài trục Kỹ thuật Dữ liệu.",
+        "Giải trình mạch lạc lý do thiết kế từng tầng, cập nhật Delta Lake Silver, bỏ thông tin trường/lớp trên mô tả FE sản phẩm và ghi rõ hướng CRUD + HITL cho KLTN.",
+        "Hoàn thiện tiền ngôn FIT-HCMUTE (Mẫu 4–6), Danh mục bảng/hình, Abstract, trích dẫn IEEE từ references.bib, Phụ lục và tài liệu truy vết V1–V2.",
+        "Đạt PASS check_thesis_formatting.py, 0 vi phạm detect_ai_slop.py --strict và đồng bộ ngược lên Google Docs."
       ],
       "deliverables": [
         "FINAL-REPORT.MD",
-        "docs/academic/references.bib"
+        "docs/academic/references.bib",
+        "docs/academic/PHAN_CONG_DONG_GOP_QUANG_DUY_V1_V2.md",
+        "tests/test_v2_contribution_lineage.py"
       ],
-      "notes": "Có thể tái sử dụng khung tiền ngôn đã đạt chuẩn từ bản lưu trữ docs/academic/BaoCao_TieuLuan_ChuyenNganh_KTDL.md.",
-      "updated_at": "2026-12-05"
+      "notes": "Delivery quan trọng nhất theo DIR-027. Phụ thuộc TASK-FIN-01..05.",
+      "updated_at": "2026-12-19"
     },
     {
       "id": "TASK-DOC-05",
       "title": "Chụp & Nhúng 9 Ảnh Giao diện Web Production (Hình 5.1–5.9) vào Chương 5 FINAL-REPORT.MD",
-      "cycle": "Cycle 08",
+      "cycle": "Cycle 12",
       "scope": "TLCN (Phase 1)",
       "layer": "Academic & Ops",
       "task_type": "Academic",
@@ -2303,26 +2323,26 @@
       "owner": "Hung & Duy",
       "status": "todo",
       "priority": "high",
-      "problem_statement": "Toàn bộ 9 hình minh họa ứng dụng ở Chương 5 FINAL-REPORT.MD (Bảng 5.1, Hình 5.1 đến Hình 5.9) hiện vẫn là khung giữ chỗ chưa có ảnh chụp màn hình thực tế, và thư mục report-diagrams/ còn sót ảnh cũ acdp-pipeline.png không còn dùng.",
+      "problem_statement": "Sau khi triển khai các bản sửa lỗi giao diện trung lập, Dashboard mới, RAG Markdown và dữ liệu sau rerun (TASK-FIN-01..04), chụp lại bộ ảnh màn hình độ phân giải cao lưu vào report-diagrams/v2/ui/ (giữ nguyên toàn bộ file cũ trong report-diagrams/) và nhúng thay thế các khung hình ở Chương 5 của FINAL-REPORT.MD.",
       "research_questions": [
         "Bộ ảnh chụp màn hình độ phân giải cao nào thể hiện rõ đủ 4 kịch bản người dùng (P1–P4) và bản in A4 trang /teams/[teamId]?"
       ],
       "acceptance_criteria": [
-        "Chụp đủ 9 ảnh giao diện thực tế từ môi trường Production (TASK-CLD-08) lưu trong report-diagrams/ui/ và nhúng thay thế 9 placeholder ở Chương 5 FINAL-REPORT.MD.",
-        "Dọn tệp ảnh cũ không sử dụng report-diagrams/acdp-pipeline.png và xác nhận 100% ảnh liên kết hợp lệ."
+        "Chụp đủ bộ ảnh giao diện Production sau khi trung lập hóa thương hiệu và sửa Dashboard/RAG lưu tại report-diagrams/v2/ui/.",
+        "Nhúng đầy đủ ảnh mới vào Chương 5 FINAL-REPORT.MD và xác nhận không làm hỏng hoặc xóa các file gốc trong report-diagrams/."
       ],
       "deliverables": [
         "FINAL-REPORT.MD",
-        "report-diagrams"
+        "report-diagrams/v2/ui"
       ],
-      "notes": "Phụ thuộc TASK-CLD-08 (Web Production live).",
-      "updated_at": "2026-12-05"
+      "notes": "Phụ thuộc TASK-FIN-02, TASK-FIN-03, TASK-FIN-04. Lưu ảnh vào report-diagrams/v2/ui/ theo DIR-027.",
+      "updated_at": "2026-12-19"
     },
     {
       "id": "TASK-ACD-02",
       "title": "Nghiên cứu & Chốt Công cụ Làm Slide Bảo vệ TLCN (HTML/CSS vs Marp/Reveal.js vs Canva/PPT MCP)",
-      "cycle": "Cycle 08",
-      "scope": "TLCN (Phase 1)",
+      "cycle": "Cycle 10",
+      "scope": "KLTN (Phase 2)",
       "layer": "Academic & Ops",
       "task_type": "Research & Theory",
       "is_no_code": false,
@@ -2342,8 +2362,8 @@
         "docs/deliverables/TASK-ACD-02-defense-slide-tooling-evaluation.md",
         "docs/tasks/tlcn-final-closure-plan.md"
       ],
-      "notes": "Thực hiện trước TASK-ACD-01; áp dụng nguyên tắc Tabula Rasa (DIR-011) và kiểm chứng thực tế MCP/tool khả dụng.",
-      "updated_at": "2026-12-05"
+      "notes": "Chuyển sang KLTN theo DIR-027; TLCN dựng thẳng slide bảo vệ tinh gọn tại TASK-ACD-01.",
+      "updated_at": "2026-12-19"
     },
     {
       "id": "TASK-SRV-06",
@@ -2456,6 +2476,390 @@
       ],
       "notes": "Phụ thuộc TASK-AI-01 và TASK-CLD-10; cung cấp số liệu Ablation cho TASK-EVL-01 và Luận văn KLTN (TASK-KLT-01).",
       "updated_at": "2026-12-06"
+    },
+    {
+      "id": "TASK-DLT-01",
+      "title": "RFC và đặc tả kiến trúc Delta Lake",
+      "cycle": "Cycle 11",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Silver",
+      "task_type": "Architecture",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Cần thống nhất cách quản lý phiên bản Silver trước khi đổi định dạng bảng.",
+      "acceptance_criteria": [
+        "Đối chiếu NT-018, lịch sử Git, RFC-0002 và bốn phương án lưu trữ.",
+        "Ghi nhận đồng thuận Hưng và Duy theo PROCESS trước khi ban hành ADR và cập nhật SPEC-0001/0002/0003.",
+        "Chưa thay dependency hoặc pipeline trước khi hoàn tất phê duyệt và đặc tả."
+      ],
+      "deliverables": [
+        "docs/rfc/RFC-0003-delta-lake-silver-integration.md",
+        "docs/deliverables/TASK-DLT-01-silver-architecture.md",
+        "docs/deliverables/TASK-DLT-01-silver-architecture-visual-dossier.html"
+      ],
+      "notes": "Chuyển sang KLTN (Phase 2) theo DIR-027; TLCN chỉ triển khai bản Delta Lake gọn tại TASK-FIN-01 (Cycle 12).",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "id": "TASK-DLT-02",
+      "title": "Tích hợp delta-rs và kiểm chứng Cloudflare R2",
+      "cycle": "Cycle 11",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Cloud & Infra",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Cần chứng minh cơ chế commit an toàn trên R2 với môi trường Python của dự án.",
+      "acceptance_criteria": [
+        "Kiểm tra Python 3.13, PyArrow, DuckDB trước khi khóa deltalake ở nhóm pipeline.",
+        "Kiểm thử ghi có điều kiện, commit xung đột và lỗi giữa lần ghi trên prefix cách ly. Không dùng unsafe rename.",
+        "Mặc định parquet chạy được khi chưa cài extras Delta."
+      ],
+      "deliverables": [
+        "src/acdp/v2/delta_storage.py",
+        "docs/deliverables/TASK-DLT-02-r2-commit.md",
+        "docs/deliverables/TASK-DLT-02-r2-commit-visual-dossier.html"
+      ],
+      "notes": "Chuyển sang KLTN (Phase 2) theo DIR-027; TLCN chỉ triển khai bản Delta Lake gọn tại TASK-FIN-01 (Cycle 12).",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "id": "TASK-DLT-03",
+      "title": "Xây dựng bảng Delta Silver và di chuyển dữ liệu",
+      "cycle": "Cycle 11",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Silver",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Cần tạo snapshot đầu tiên có thể đối soát từ JSON Silver mà vẫn bảo toàn nguồn.",
+      "acceptance_criteria": [
+        "Nạp JSON qua Data Contracts vào một bảng không partition chứa cả giải thưởng và giai đoạn.",
+        "Đối soát 100% khóa và nội dung hợp lệ, báo bản ghi lỗi, giữ nguyên nguồn và không tạo lịch sử giả.",
+        "Xuất đủ ba Parquet tương thích từ cùng phiên bản."
+      ],
+      "deliverables": [
+        "docs/deliverables/TASK-DLT-03-silver-migration.md",
+        "docs/deliverables/TASK-DLT-03-silver-migration-visual-dossier.html"
+      ],
+      "notes": "Chuyển sang KLTN (Phase 2) theo DIR-027; TLCN chỉ triển khai bản Delta Lake gọn tại TASK-FIN-01 (Cycle 12).",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "id": "TASK-DLT-04",
+      "title": "MERGE, khử trùng và kiểm soát schema",
+      "cycle": "Cycle 11",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Silver",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Cập nhật cuộc thi có thể gây trùng hoặc mất dữ liệu khi batch thiếu nguồn.",
+      "acceptance_criteria": [
+        "Một writer, MERGE theo competition_key và SHA-256 nghiệp vụ, không xóa khóa vắng mặt.",
+        "Kiểm thử chạy lại, cập nhật deadline và xung đột khóa trong batch.",
+        "Từ chối sai kiểu, thiếu trường bắt buộc và thay đổi ngoài trường nullable đã duyệt."
+      ],
+      "deliverables": [
+        "docs/deliverables/TASK-DLT-04-merge-schema.md",
+        "docs/deliverables/TASK-DLT-04-merge-schema-visual-dossier.html"
+      ],
+      "notes": "Chuyển sang KLTN (Phase 2) theo DIR-027; TLCN chỉ triển khai bản Delta Lake gọn tại TASK-FIN-01 (Cycle 12).",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "id": "TASK-DLT-05",
+      "title": "Tích hợp Delta Silver với DuckDB Gold",
+      "cycle": "Cycle 11",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Gold",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Gold đang nhận bản ghi trong bộ nhớ nên chưa bảo đảm đọc đúng snapshot đã commit.",
+      "acceptance_criteria": [
+        "Prefect và CLI đọc đúng URI, version và checksum trong chế độ delta.",
+        "Chạy parquet, dual, delta và đối soát 9 bảng lõi cùng 6 mart, giữ hợp đồng API.",
+        "Lỗi đọc hoặc lệch checksum chặn xuất Gold ở chế độ delta."
+      ],
+      "deliverables": [
+        "src/acdp/v2/flow/medallion_pipeline.py",
+        "src/acdp/v2/gold_star_schema.py",
+        "docs/deliverables/TASK-DLT-05-gold-parity.md",
+        "docs/deliverables/TASK-DLT-05-gold-parity-visual-dossier.html"
+      ],
+      "notes": "Chuyển sang KLTN (Phase 2) theo DIR-027; TLCN chỉ triển khai bản Delta Lake gọn tại TASK-FIN-01 (Cycle 12).",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "id": "TASK-DLT-06",
+      "title": "Time Travel, phục hồi và truy vết dữ liệu",
+      "cycle": "Cycle 11",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Silver",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Run manifest hiện chưa xác định phiên bản bảng để tái lập Gold.",
+      "acceptance_criteria": [
+        "CLI history, inspect, compare và restore có dry-run, xác nhận khi ghi, tạo commit phục hồi mới.",
+        "Ghi URI, version, run_id, checksum, số insert/update/unchanged vào manifest.",
+        "Tái dựng Gold theo version, không tự VACUUM."
+      ],
+      "deliverables": [
+        "src/acdp/v2/run_manifest.py",
+        "docs/deliverables/TASK-DLT-06-time-travel.md",
+        "docs/deliverables/TASK-DLT-06-time-travel-visual-dossier.html"
+      ],
+      "notes": "Chuyển sang KLTN (Phase 2) theo DIR-027; TLCN chỉ triển khai bản Delta Lake gọn tại TASK-FIN-01 (Cycle 12).",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "id": "TASK-DLT-07",
+      "title": "Benchmark, chất lượng dữ liệu và kiểm thử E2E",
+      "cycle": "Cycle 11",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Silver",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Cần bằng chứng về độ đúng, chi phí và khả năng quay lại Parquet trước khi chuyển nguồn.",
+      "acceptance_criteria": [
+        "Đo đọc, ghi, cập nhật 10%, RAM, metadata và request R2 trên dữ liệu thật và 100/1.000/10.000 cuộc thi mô phỏng.",
+        "Kiểm thử atomicity, cạnh tranh ghi, schema, idempotency, phục hồi, API và rollback.",
+        "Ba lần dual liên tiếp đạt đối soát Silver và 15 đầu ra Gold, phục hồi thành công trước khi chuyển nguồn."
+      ],
+      "deliverables": [
+        "docs/deliverables/TASK-DLT-07-benchmark-e2e.md",
+        "docs/deliverables/TASK-DLT-07-benchmark-e2e-visual-dossier.html"
+      ],
+      "notes": "Chuyển sang KLTN (Phase 2) theo DIR-027; TLCN chỉ triển khai bản Delta Lake gọn tại TASK-FIN-01 (Cycle 12).",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "id": "TASK-DLT-08",
+      "title": "Đồng bộ tài liệu, báo cáo và demo bảo vệ",
+      "cycle": "Cycle 11",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Academic & Ops",
+      "task_type": "Academic",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Tài liệu cần phân biệt transaction log, lineage và Data Contracts theo kết quả triển khai.",
+      "acceptance_criteria": [
+        "Cập nhật README, sơ đồ Medallion, SPEC, runbook và FINAL-REPORT.MD theo kết quả thực đo.",
+        "Demo đổi deadline, MERGE, lịch sử, truy vấn cũ và dựng lại Gold.",
+        "Hoàn tất DIR-024, kiểm tra liên kết, drift và đồng bộ registry."
+      ],
+      "deliverables": [
+        "README.md",
+        "FINAL-REPORT.MD",
+        "docs/deliverables/TASK-DLT-08-defense-demo.md",
+        "docs/deliverables/TASK-DLT-08-defense-demo-visual-dossier.html"
+      ],
+      "notes": "Chuyển sang KLTN (Phase 2) theo DIR-027; TLCN chỉ triển khai bản Delta Lake gọn tại TASK-FIN-01 (Cycle 12).",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "id": "TASK-FIN-01",
+      "title": "Tinh gọn Pipeline dữ liệu (URL, Trạng thái động, BTC) & Tích hợp Delta Lake gọn tại Silver",
+      "cycle": "Cycle 12",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Silver",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Audit phát hiện 4 cuộc thi trỏ sai URL do heuristic bắt nhầm outbound link quảng cáo/footer (VinUni Datathon -> ntu.edu.sg, UIT -> tracuu.citd.edu.vn, HaUI -> jst-haui.vn, Quảng Ngãi -> mic.gov.vn), lọt MARKETING ARENA 2026, trạng thái đăng ký bị sai do upcoming quá hạn không tự đóng và Gold không tính động theo ngày hiện tại, tên Ban tổ chức bị trùng (Qualcomm, VinUni) và phân loại sai (Meta thành Government/Agency do từ khóa 'đoàn'). Đồng thời cần bổ sung gói Delta Lake gọn tại Silver (delta-rs trên R2, không Spark/JVM) với ACID MERGE, Schema Enforcement và Time Travel (history/restore) để đảm bảo đúng bản chất Kỹ thuật Dữ liệu Lakehouse.",
+      "acceptance_criteria": [
+        "Gỡ bỏ heuristic tự nhảy outbound link trong src/acdp/v2/silver_transform.py; url/source_url phản ánh đúng URL trang nguồn đã cào nội dung hiển thị, loại MARKETING ARENA 2026.",
+        "Sửa resolve_effective_registration_status() cho cả open và upcoming, đồng thời tính trạng thái động theo date.today() tại src/acdp/api/services/gold_queries.py.",
+        "Sửa gộp tên Ban tổ chức (canonicalize_organizers) và sửa lỗi classify_organizer_tier() trong src/acdp/v2/gold_star_schema.py.",
+        "Triển khai Delta Lake gọn tại Silver (src/acdp/v2/delta_storage.py qua delta-rs trên R2 silver/delta/competitions/) hỗ trợ ACID MERGE theo competition_key, Schema Enforcement và Time Travel history/restore."
+      ],
+      "deliverables": [
+        "src/acdp/v2/silver_transform.py",
+        "src/acdp/v2/delta_storage.py",
+        "src/acdp/v2/gold_star_schema.py",
+        "src/acdp/api/services/gold_queries.py",
+        "tests/test_silver_delta_and_quality.py"
+      ],
+      "notes": "Task lõi Kỹ thuật Dữ liệu Cycle 12 theo DIR-027; mở khóa TASK-FIN-04.",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "id": "TASK-FIN-02",
+      "title": "Trung lập hóa thương hiệu Web FE (xóa tên trường/khoa, giữ đủ chức năng) & Tinh gọn Trang Thống kê (/dashboard)",
+      "cycle": "Cycle 12",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Giao diện Web FE hiện gắn cứng tên trường HCM-UTE, FIT, Khoa CNTT, học kỳ HCM-UTE ở 14 tệp apps/web/; cần trung lập hóa hoàn toàn thành cổng khám phá cuộc thi chung nhưng vẫn giữ nguyên toàn bộ tính năng (Hồ sơ, Ghép đội, Phiếu tổng hợp, Thống kê, Trợ lý, Quản trị). Đổi nút 'Trang chính thức BTC'/'BTC' thành 'Nguồn tham khảo'. Đồng thời tinh gọn /dashboard để mọi KPI và 4 biểu đồ mang lại giá trị hành động thực tế cho người dùng (bỏ số TB quy mô đội 4.1 vô nghĩa, sửa biểu đồ ngành/mùa vụ/hình thức có drill-down lọc trực tiếp, sửa bảng BTC).",
+      "acceptance_criteria": [
+        "Xóa toàn bộ tên trường HCM-UTE, FIT, Khoa CNTT khỏi giao diện apps/web/ mà không làm mất bất kỳ chức năng nào của ứng dụng.",
+        "Đổi nhãn nút liên kết nguồn trên CompetitionCard và trang chi tiết cuộc thi thành 'Nguồn tham khảo'.",
+        "Nâng cấp /dashboard: 4 thẻ KPI chính xác và có liên kết hành động; DomainBarChart, SeasonalityChart (theo tháng T1-T12 trung lập), ModeDonutChart (có click lọc & hiển thị quy mô đội) và bảng/biểu đồ xếp hạng sạch trùng lặp."
+      ],
+      "deliverables": [
+        "apps/web/app/layout.tsx",
+        "apps/web/app/page.tsx",
+        "apps/web/app/dashboard/page.tsx",
+        "apps/web/components/charts",
+        "apps/web/components/competitions/CompetitionCard.tsx",
+        "apps/web/app/competitions/[key]/page.tsx"
+      ],
+      "notes": "Thực hiện theo DIR-027; giữ nguyên toàn bộ chức năng Profile, Teams, Summary Sheet, Copilot, Admin.",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "id": "TASK-FIN-03",
+      "title": "Sửa lỗi Trợ lý Thể lệ RAG (/copilot): Render Markdown & Chấm dứt trích dẫn sai nguồn",
+      "cycle": "Cycle 12",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "CopilotWorkspace.tsx hiện render câu trả lời bằng <p className='whitespace-pre-wrap'> nên chưa xử lý Markdown (**bold**, list, bảng, link). Ở backend rag_service.py, nhánh Gold Fact bỏ qua domain_filter khi người dùng chọn cuộc thi trong dropdown, còn hardcode ntu.edu.sg và qvic.vn, trộn lẫn source_url trong chunk Gold nhiều cuộc thi gây trích dẫn sai nguồn, và lộ chuỗi nội bộ (DIR-004, DIR-022, ADV-03, acdp.hcmute.edu.vn).",
+      "acceptance_criteria": [
+        "Cài đặt react-markdown và remark-gfm trong apps/web/ để render sạch Markdown (in đậm, danh sách, bảng, hyperlink bấm được) trên /copilot.",
+        "Sửa retrieve_contexts() trong src/acdp/api/services/rag_service.py tôn trọng tuyệt đối domain_filter ở cả nhánh Gold Fact lẫn Qdrant.",
+        "Xóa hardcode ntu.edu.sg và qvic.vn, cô lập URL trích dẫn theo đúng từng cuộc thi và loại bỏ toàn bộ mã chỉ thị nội bộ khỏi câu trả lời.",
+        "Bổ sung unit test xác nhận chọn scope cuộc thi bất kỳ không bao giờ trả citation của cuộc thi khác."
+      ],
+      "deliverables": [
+        "apps/web/package.json",
+        "apps/web/components/copilot/CopilotWorkspace.tsx",
+        "src/acdp/api/services/rag_service.py",
+        "tests/api/test_rag_citations_and_scope.py"
+      ],
+      "notes": "Thực hiện theo DIR-027; mở khóa TASK-FIN-04.",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "id": "TASK-FIN-04",
+      "title": "Chạy lại Full Pipeline dữ liệu thật & Tạo Mock Data phái sinh có kiểm soát",
+      "cycle": "Cycle 12",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Bronze",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Sau khi tinh gọn và sửa xong pipeline (TASK-FIN-01..03), cần chạy lại toàn bộ luồng dữ liệu thật (Bronze -> Silver Delta Lake -> Gold Parquets -> Qdrant Cloud) để làm sạch 100% dữ liệu đang phục vụ trên Production. Vì phần lớn cuộc thi thật năm 2026 đã qua hạn tại thời điểm 12/2026, cần bổ sung có kiểm soát tập mock data phái sinh trực tiếp từ dữ liệu cào thật (gắn nhãn rõ ràng cho chế độ demo) nhằm đảm bảo bộ lọc Đang mở/Sắp mở, Ghép đội và Dashboard hoạt động trọn vẹn.",
+      "acceptance_criteria": [
+        "Chạy lại full pipeline v2 end-to-end qua R2 Bronze -> Silver Delta Lake -> 15 Gold Parquets -> Qdrant Cloud với 0 lỗi trích dẫn/URL.",
+        "Tạo tập mock data phái sinh từ dữ liệu thật (kịch bản demo trạng thái đang mở/sắp mở và kịch bản cập nhật deadline cho Delta Time Travel) được tách biệt rõ ràng.",
+        "Xác minh API Production (/api/v1/health, /competitions, /analytics/overview, /rag/chat) phản ánh đầy đủ dữ liệu mới."
+      ],
+      "deliverables": [
+        "src/acdp/v2/flow/medallion_pipeline.py",
+        "src/acdp/v2/mock_seed.py",
+        "tests/test_pipeline_audit_fin04.py",
+        "docs/deliverables/TASK-FIN-04-pipeline-rerun-and-mock-dataset.md",
+        "docs/deliverables/TASK-FIN-04-pipeline-rerun-and-mock-dataset-visual-dossier.html"
+      ],
+      "notes": "Đã hoàn tất 2026-12-25: sửa 12 lỗi nghiệp vụ theo từng layer, cào bổ sung 4 nguồn mới (38/38 Bronze PASS), commit Silver Delta v0 (25 thật) -> v1 (+20 mock 2027 = 45) -> v2 (+14d Time Travel), Gold DQ-05 50/50 & 19/19 BQ PASS (0 URL lỗi), Qdrant dọn 174 orphan còn 488 vector (45/45 parity), Render/Vercel 8/8 OWASP gates PASS.",
+      "updated_at": "2026-12-25"
+    },
+    {
+      "id": "TASK-FIN-05",
+      "title": "Cập nhật bộ Sơ đồ Excalidraw sang report-diagrams/v2/ (giữ nguyên bản cũ)",
+      "cycle": "Cycle 12",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Academic & Ops",
+      "task_type": "Architecture",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Các sơ đồ Excalidraw hiện tại trong report-diagrams/ vẫn ghi HF Spaces/Koyeb (thay vì Render Free), còn chữ HCM-UTE/Metabase/MotherDuck, chưa thể hiện Delta Lake tại Silver và chưa vẽ rõ nhánh Gold Fact lookup trong RAG. Cần tạo thư mục report-diagrams/v2/, sao chép các tệp .excalidraw liên quan sang đó để chỉnh sửa đồng bộ 100% với kiến trúc thực tế và giữ nguyên toàn bộ file gốc trong report-diagrams/.",
+      "acceptance_criteria": [
+        "Giữ nguyên 100% tệp cũ trong report-diagrams/; tạo thư mục report-diagrams/v2/ chứa bản sao và bản cập nhật .excalidraw + .png.",
+        "Cập nhật đủ các sơ đồ cốt lõi: kiến trúc tổng thể, Bronze Discovery, Silver Hybrid + Delta Lake, Gold Pipeline + Star ERD, Dual-Layer RAG (có Gold Fact lookup), Serving OLTP ERD, Cloud Deployment (Render Free + trung lập người dùng) và Orchestration.",
+        "Nhúng bộ ảnh report-diagrams/v2/ vào FINAL-REPORT.MD và Google Docs."
+      ],
+      "deliverables": [
+        "report-diagrams/v2",
+        "FINAL-REPORT.MD"
+      ],
+      "notes": "Thực hiện theo DIR-027; đầu vào trực tiếp cho TASK-DOC-04, NT-021 và TASK-ACD-01.",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "id": "TASK-ING-04",
+      "title": "Luồng Nhập Link / Danh sách Link Tự động Trích xuất & Kiểm định Dữ liệu Thủ công (HITL DQ Review)",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Discovery",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Web crawling diện rộng gặp giới hạn về pháp lý/chính sách (robots.txt, bản quyền) và biến động chất lượng dữ liệu. Ở giai đoạn KLTN, cần bổ sung luồng cho phép quản trị viên/cộng tác viên nhập trực tiếp 1 URL hoặc danh sách URL cuộc thi để hệ thống tự động cào & trích xuất bản nháp có cấu trúc (Hybrid Extract), hiển thị đối chiếu song song với nguồn gốc để con người kiểm tra chất lượng dữ liệu (Human-in-the-Loop DQ Review) trước khi duyệt ghi vào Silver Delta Lake, Gold và Qdrant.",
+      "acceptance_criteria": [
+        "Xây dựng endpoint và giao diện Admin cho phép dán 1 hoặc nhiều URL cuộc thi để chạy trích xuất tự động vào hàng đợi nháp (staging).",
+        "Hiển thị form đối chiếu giữa nội dung trích xuất và trang nguồn để người kiểm duyệt chỉnh sửa các trường sai/thiếu (deadline, giải thưởng, link nguồn).",
+        "Chỉ ghi dữ liệu vào Silver Delta Lake, tái dựng Gold và cập nhật Qdrant sau khi người kiểm duyệt nhấn Phê duyệt."
+      ],
+      "deliverables": [
+        "src/acdp/api/routers/admin.py",
+        "src/acdp/v2/silver_transform.py",
+        "apps/web/app/admin/page.tsx",
+        "docs/deliverables/TASK-ING-04-url-ingest-and-hitl-dq-review.md"
+      ],
+      "notes": "Bổ sung cho KLTN (Phase 2) theo DIR-027 để giải quyết giới hạn pháp lý và chất lượng dữ liệu của crawling.",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "id": "TASK-SRV-07",
+      "title": "Hệ thống CRUD Quản lý Cuộc thi cho Quản trị viên & Cộng tác viên (Competition CRUD Portal)",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Để không phụ thuộc hoàn toàn vào crawler và cho phép cập nhật kịp thời khi BTC thay đổi thể lệ, gia hạn đăng ký hoặc đóng cuộc thi, cần xây dựng bộ API và giao diện CRUD hoàn chỉnh (Tạo mới, Xem, Chỉnh sửa, Ẩn/Xóa mềm) cho thực thể cuộc thi, giải thưởng và lịch trình tại trang quản trị, ghi nhận lịch sử thay đổi vào Silver Delta Lake.",
+      "acceptance_criteria": [
+        "Triển khai bộ API CRUD cuộc thi có phân quyền RBAC (Admin) và validation Pydantic v2 đầy đủ.",
+        "Triển khai giao diện quản lý cuộc thi trên /admin (tạo mới, sửa hạn đăng ký/trạng thái/giải thưởng/lịch trình, ẩn cuộc thi).",
+        "Mọi thao tác cập nhật được ghi phiên bản vào Silver Delta Lake và tự động đồng bộ lại Gold + Qdrant."
+      ],
+      "deliverables": [
+        "src/acdp/api/routers/admin.py",
+        "apps/web/app/admin/page.tsx",
+        "docs/deliverables/TASK-SRV-07-competition-crud-portal.md"
+      ],
+      "notes": "Bổ sung cho KLTN (Phase 2) theo DIR-027; phối hợp cùng TASK-ING-04.",
+      "updated_at": "2026-12-19"
     }
   ]
 }

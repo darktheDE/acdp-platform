@@ -394,7 +394,7 @@ flowchart LR
       document.getElementById('modalTitle').textContent = t ? `Chỉnh sửa ${t.id}` : 'Tạo Task Mới';
       f.id.value = t ? t.id : '';
       f.id.readOnly = !!t;
-      f.cycle.value = t ? t.cycle : 'Cycle 06';
+      f.cycle.value = t ? t.cycle : (appData.cycles?.at(-1)?.id ?? '');
       f.scope.value = t ? t.scope : 'TLCN (Phase 1)';
       f.title.value = t ? t.title : '';
       f.layer.value = t ? t.layer : 'Discovery';

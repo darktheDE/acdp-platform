@@ -32,7 +32,7 @@ All operations in this repository are governed by the master specifications:
 ---
 
 ## Invariant Guardrails
-- **Git Policy**: Never execute mutating git commands (`git add`, `git commit`, `git push`). Read-only inspection (`git status`, `git log`, `git diff`, `git show`) is allowed.
+- **Git Policy (`DIR-028`)**: Read-only inspection (`git status`, `git log`, `git diff`, `git show`) is always allowed. Mutating git commands (`git add`, `git commit`, `git push`, `git merge`, `git checkout`, `git stash`) are allowed when explicitly requested by the user; force-push to `main`, destructive history rewrites, and committing secrets/dumps remain prohibited.
 - **No Empty Directories**: Folders are created strictly Just-In-Time.
 - **In-Repo Task Sync**: Log deliverables to `docs/deliverables/[TASK_ID]-[slug].md` and update `docs/tasks/tasks-data.json` + `docs/tasks/task-registry.md` (`DIR-018`).
 - **Zero Parametric Trust**: Never trust pre-trained model weights blindly. Always search Google/internet/scholar first to ground and verify claims.

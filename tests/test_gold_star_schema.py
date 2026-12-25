@@ -121,9 +121,9 @@ def test_star_schema_bridge_allocation_and_edge_cases(tmp_path: Path) -> None:
         participation_fee="Miễn phí",
         total_prize_pool="100 triệu VNĐ",
         prizes=[PrizeTier(tier="1st", reward="60M", estimated_value_vnd=60_000_000)],
-        timeline_stages=[TimelineStage(stage_name="Round 1", start_date="01/10/2026", end_date="15/10/2026")],
-        event_start="01/10/2026",
-        event_end="15/10/2026",
+        timeline_stages=[TimelineStage(stage_name="Round 1", start_date="01/10/2027", end_date="15/10/2027")],
+        event_start="01/10/2027",
+        event_end="15/10/2027",
         registration_status="open",
         team_size_min=2,
         team_size_max=4,
@@ -371,4 +371,5 @@ def test_expired_open_status_normalizes_to_closed() -> None:
     assert gold.resolve_effective_registration_status("open", "16/11/2026", reference_date=ref) == "closed"
     assert gold.resolve_effective_registration_status("open", "2026-12-01", reference_date=ref) == "open"
     assert gold.resolve_effective_registration_status("open", "TBD", reference_date=ref) == "open"
-    assert gold.resolve_effective_registration_status("upcoming", "10/11/2026", reference_date=ref) == "upcoming"
+    assert gold.resolve_effective_registration_status("upcoming", "10/11/2026", reference_date=ref) == "closed"
+    assert gold.resolve_effective_registration_status("upcoming", "01/12/2026", reference_date=ref) == "upcoming"

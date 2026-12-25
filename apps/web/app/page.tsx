@@ -34,14 +34,14 @@ export default async function HomePage() {
     <div className="space-y-10">
       <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-10">
         <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--color-brand-accent)]">
-          FIT — Trường Đại học Công nghệ Kỹ thuật TP.HCM (HCM-UTE)
+          Nền tảng Khám phá Cuộc thi Công nghệ &amp; Học thuật
         </p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-4xl">
           Khám phá Cuộc thi Công nghệ &amp; Tra cứu Thể lệ Xác thực
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--color-text-muted)] sm:text-base">
           Tìm kiếm nhanh hackathon, cuộc thi AI, Lập trình, An toàn thông tin phù hợp với kỹ năng của bạn,
-          theo dõi mùa vụ học kỳ HCM-UTE và hỏi đáp điều lệ kèm liên kết gốc từ Ban tổ chức.
+          theo dõi xu hướng cuộc thi theo tháng và hỏi đáp điều lệ kèm liên kết nguồn tham khảo.
         </p>
 
         <form action="/competitions" method="get" className="mt-6 flex max-w-2xl flex-col gap-2.5 sm:flex-row">
@@ -168,7 +168,7 @@ export default async function HomePage() {
             3. Lưu theo dõi &amp; canh mùa thi
           </h2>
           <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-text-muted)]">
-            Đánh dấu cuộc thi mục tiêu, ghi chú tìm đồng đội và đối chiếu cao điểm cuộc thi theo lịch học kỳ HK1, HK2, Hè tại HCM-UTE.
+            Đánh dấu cuộc thi mục tiêu, ghi chú tìm đồng đội và đối chiếu mùa cao điểm theo tháng để chuẩn bị đội sớm.
           </p>
         </div>
       </section>

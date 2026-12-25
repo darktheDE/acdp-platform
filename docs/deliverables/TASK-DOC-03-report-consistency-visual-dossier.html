@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TASK-DOC-03 | Đối chiếu báo cáo TLCN</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans">
+<main class="max-w-5xl mx-auto px-6 py-10 space-y-8">
+<header><p class="text-cyan-400 text-sm">TASK-DOC-03 · TLCN · 10/12/2026</p><h1 class="text-3xl font-bold">Đối chiếu báo cáo với hệ thống</h1><p class="text-slate-400 mt-2">Bảy nhóm kiểm tra; sáu nhóm cần sửa văn bản, một nhóm Prefect đã đúng.</p></header>
+<section class="grid sm:grid-cols-3 gap-4" aria-label="KPI summary">
+<div class="rounded-xl bg-slate-900 p-5"><p class="text-slate-400">Nhóm kiểm tra</p><p class="text-3xl font-bold">7</p></div>
+<div class="rounded-xl bg-slate-900 p-5"><p class="text-slate-400">RTM</p><p class="text-3xl font-bold">27 / 40 / 293</p><p class="text-sm">Stories / routes / cột</p></div>
+<div class="rounded-xl bg-slate-900 p-5"><p class="text-slate-400">OpenAPI công bố</p><p class="text-3xl font-bold">37</p><p class="text-sm">Thao tác trong JSON</p></div>
+</section>
+<section class="grid lg:grid-cols-2 gap-6"><div class="bg-slate-900 rounded-xl p-5"><h2 class="text-xl font-semibold mb-4">Luồng bằng chứng</h2><pre class="mermaid">flowchart LR
+ A[RTM JSON] --> R[FINAL-REPORT.MD]
+ B[Models và Gold] --> R
+ C[DuckDB và Prefect] --> R
+ D[Workflow backup] --> R
+ R --> E[Kiểm tra hồi quy]
+ </pre></div><div class="bg-slate-900 rounded-xl p-5"><h2 class="text-xl font-semibold mb-4">Các nhóm đối chiếu</h2><canvas id="groups" aria-label="Bảy nhóm đối chiếu"></canvas></div></section>
+<section class="bg-slate-900 rounded-xl p-5"><h2 class="text-xl font-semibold mb-4">Chi tiết kiểm tra</h2>
+<details class="mb-3"><summary class="cursor-pointer">Gold và RTM</summary><p class="pt-2 text-slate-300">Gold: 4 chiều, 3 sự kiện, 2 cầu. RTM: 27 stories, 40 routes, 293 cột; OpenAPI JSON: 37 thao tác.</p></details>
+<details class="mb-3"><summary class="cursor-pointer">Đường dẫn và mô hình giao dịch</summary><p class="pt-2 text-slate-300">Bảng Bạc ODCS, app/, tests/ và hai bảng saved_competitions, competition_teams được đối chiếu với cây mã nguồn.</p></details>
+<details><summary class="cursor-pointer">Vận hành và phiên DuckDB</summary><p class="pt-2 text-slate-300">Backup dùng backups/oltp/. DuckDB dùng :memory: và tạo view hoặc bảng trong bộ nhớ. Prefect sử dụng luồng v2 gồm năm tác vụ.</p></details>
+</section><p class="text-sm text-slate-400">Bằng chứng và lệnh kiểm chứng: <a class="text-cyan-400 underline" href="./TASK-DOC-03-report-consistency.md">tài liệu đối chiếu</a>.</p>
+</main><script>mermaid.initialize({startOnLoad:true,theme:'dark'});new Chart(document.getElementById('groups'),{type:'bar',data:{labels:['Nội dung sửa','Prefect đã đúng'],datasets:[{label:'Nhóm',data:[6,1],backgroundColor:['#22d3ee','#34d399']}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}});</script>
+</body></html>

@@ -244,8 +244,9 @@ def test_option_a_date_parser_and_sidebar_noise_regression() -> None:
     )
     pages = [("https://ybox.vn/su-kien/datathon-2026", ybox_ad_html)]
     sig = silver_transform.extract_deterministic_signals(pages, "DATATHON 2026", "ybox.vn", is_html=True)
-    assert sig.has_official_website is False
-    assert sig.canonical_official_url == ""
+    assert sig.has_official_website is True
+    assert sig.canonical_official_url == "https://ybox.vn/su-kien/datathon-2026"
+    assert "ntu.edu.sg" not in sig.canonical_official_url
 
     zalo_html = (
         "<html><body>"

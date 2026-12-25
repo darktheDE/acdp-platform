@@ -118,6 +118,6 @@ Khi Duy muốn đặt ra một bài toán nghiên cứu mới, hãy tạo file `
 
 1. ❌ **Không tự ý code khi chưa cross-review**: Không bắt đầu viết mã nguồn cho các tính năng phức tạp nếu chưa có sự thống nhất và phê duyệt chéo của cả Duy và Hưng trên file R&D task tương ứng.
 2. ❌ **Không suy diễn thiếu căn cứ khoa học**: Mọi đề xuất kiến trúc thu thập, trích xuất hay mô hình hóa dữ liệu đều phải có căn cứ từ các công trình nghiên cứu được trích dẫn trong [`docs/academic/references.bib`](../academic/references.bib) hoặc thực tiễn của các nền tảng hàng đầu thế giới.
-3. ❌ **Không vi phạm quy chuẩn Git**: Mọi thao tác git (`git add`, `git commit`, `git push`) đều do 2 nhà phát triển con người thực hiện, tuyệt đối không chạy lệnh git tự động.
+3. ⚠️ **Tuân thủ quy chuẩn Git (`DIR-028`)**: Chỉ chạy lệnh ghi Git (`git add`, `git commit`, `git push`, `git merge`) khi có yêu cầu rõ ràng từ tác giả; nghiêm cấm `force-push` lên `main` và commit secret/dump dữ liệu.
 4. 🛡️ **Nguyên tắc "Tabula Rasa" trong nghiên cứu công nghệ**: Quên đi các công nghệ đã setup sẵn hoặc có tên trong repo/readme (vì đó chỉ là tài liệu mẫu sơ khai chưa qua kiểm chứng). Phải nghiên cứu khách quan từ đầu dựa trên bản chất bài toán (first principles), phân tích ưu/nhược điểm (pros/cons) và điều kiện chuyển đổi cụ thể.
 5. ⚖️ **Phản biện nội bộ trước khi chốt ADR**: Kết quả nghiên cứu là tài liệu/luận cứ để hai tác giả (Hưng & Duy) thảo luận, bảo vệ và phản biện lẫn nhau. Tuyệt đối không tự ý viết ADR hoặc áp đặt công nghệ vào dự án cho đến khi hoàn tất phản biện và đạt đồng thuận hoàn toàn.

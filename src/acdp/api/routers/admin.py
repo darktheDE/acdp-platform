@@ -28,7 +28,11 @@ from acdp.api.schemas.admin import (
     AdminUserUpdateRequest,
 )
 from acdp.api.services.gold_queries import get_gold_mart_cache_stats, invalidate_gold_mart_cache
-from acdp.api.services.rag_service import get_rag_cache_stats, invalidate_rag_cache
+from acdp.api.services.rag_service import (
+    get_rag_cache_stats,
+    invalidate_gold_catalog_cache,
+    invalidate_rag_cache,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -170,6 +174,9 @@ async def refresh_admin_caches(
         except Exception as exc:
             invalidate_gold_mart_cache()
             duckdb_info = {"status": "cache_invalidated", "detail": str(exc)}
+
+    if req.target in {"all", "duckdb_r2", "rag"}:
+        invalidate_gold_catalog_cache()
 
     if req.target in {"all", "rag"}:
         invalidate_rag_cache()

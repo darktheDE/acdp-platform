@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartCard } from "@/components/charts/ChartCard";
 import type { DomainMetricDTO } from "@/lib/api-client";
-import { formatVndCompact, formatVndFull } from "@/lib/formatters";
+import { formatVndCompact } from "@/lib/formatters";
 
 export function DomainBarChart({ data }: { data: DomainMetricDTO[] }) {
   const router = useRouter();
@@ -22,17 +22,18 @@ export function DomainBarChart({ data }: { data: DomainMetricDTO[] }) {
 
   return (
     <ChartCard
-      title="Phân bổ Cuộc thi & Quỹ Giải thưởng theo Ngành"
-      subtitle="Phân bổ theo nhóm ngành công nghệ; nhấp vào cột để xem danh sách cuộc thi"
-      ariaLabel="Biểu đồ phân bổ cuộc thi và quỹ giải thưởng theo nhóm ngành"
+      title="Số lượng Cuộc thi theo Lĩnh vực"
+      subtitle="Nhấp vào thanh lĩnh vực để lọc nhanh danh sách cuộc thi phù hợp"
+      ariaLabel="Biểu đồ số lượng cuộc thi theo lĩnh vực"
       tableContent={
         <table className="w-full text-left text-xs">
-          <caption className="visually-hidden">Số liệu phân bổ cuộc thi theo nhóm ngành</caption>
+          <caption className="visually-hidden">Số liệu phân bổ cuộc thi theo lĩnh vực</caption>
           <thead className="bg-[var(--color-surface-subtle)] text-[var(--color-text-primary)]">
             <tr>
-              <th scope="col" className="px-3 py-2">Nhóm ngành</th>
+              <th scope="col" className="px-3 py-2">Lĩnh vực</th>
               <th scope="col" className="px-3 py-2 text-right">Số cuộc thi</th>
-              <th scope="col" className="px-3 py-2 text-right">Quỹ giải thưởng</th>
+              <th scope="col" className="px-3 py-2 text-right">Miễn phí</th>
+              <th scope="col" className="px-3 py-2 text-right">Quỹ ước tính</th>
             </tr>
           </thead>
           <tbody>
@@ -40,6 +41,7 @@ export function DomainBarChart({ data }: { data: DomainMetricDTO[] }) {
               <tr key={d.domain_slug} className="border-t border-[var(--color-border)]">
                 <td className="px-3 py-2 font-medium">{d.domain_group}</td>
                 <td className="px-3 py-2 text-right font-mono tabular-nums">{d.competition_count}</td>
+                <td className="px-3 py-2 text-right font-mono tabular-nums">{d.free_count}</td>
                 <td className="px-3 py-2 text-right font-mono tabular-nums">{formatVndCompact(d.allocated_prize_vnd)}</td>
               </tr>
             ))}
@@ -51,7 +53,7 @@ export function DomainBarChart({ data }: { data: DomainMetricDTO[] }) {
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={chartData} layout="vertical" margin={{ top: 8, right: 20, left: 16, bottom: 8 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-            <XAxis type="number" tick={{ fill: "var(--color-text-muted)", fontSize: 11 }} />
+            <XAxis type="number" allowDecimals={false} tick={{ fill: "var(--color-text-muted)", fontSize: 11 }} />
             <YAxis
               type="category"
               dataKey="domain_group"
@@ -65,16 +67,15 @@ export function DomainBarChart({ data }: { data: DomainMetricDTO[] }) {
                 color: "var(--color-text-primary)",
                 fontSize: "12px",
               }}
-              formatter={(value, name) => {
-                if (name === "prizeMillions") {
-                  return [formatVndFull(Number(value) * 1_000_000), "Quỹ phân bổ"];
-                }
-                return [String(value), "Số cuộc thi"];
+              formatter={(value, _name, item) => {
+                const payload = item?.payload as (DomainMetricDTO & { prizeMillions: number }) | undefined;
+                const prizeText = payload ? formatVndCompact(payload.allocated_prize_vnd) : "";
+                return [`${String(value)} cuộc thi (${prizeText})`, "Quy mô"];
               }}
             />
             <Bar
-              dataKey="prizeMillions"
-              name="prizeMillions"
+              dataKey="competition_count"
+              name="Số cuộc thi"
               fill="var(--color-chart-1)"
               radius={[0, 4, 4, 0]}
               cursor="pointer"

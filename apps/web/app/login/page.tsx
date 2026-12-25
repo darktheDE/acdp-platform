@@ -89,7 +89,7 @@ export default function LoginPage() {
       </div>
 
       <h1 className="mt-5 text-xl font-bold text-[var(--color-text-primary)]">
-        {mode === "login" ? "Đăng nhập ACDP Portal" : "Tạo tài khoản Sinh viên HCM-UTE"}
+        {mode === "login" ? "Đăng nhập ACDP Portal" : "Tạo tài khoản mới"}
       </h1>
       <p className="mt-1 text-xs text-[var(--color-text-muted)]">
         Lưu danh sách cuộc thi theo dõi, ghi chú lập đội và lịch sử hỏi đáp thể lệ cá nhân
@@ -116,7 +116,7 @@ export default function LoginPage() {
             </div>
             <div>
               <label htmlFor="auth-mssv" className="block text-xs font-semibold text-[var(--color-text-primary)]">
-                MSSV / Mã giảng viên (tùy chọn)
+                Mã định danh (tùy chọn)
               </label>
               <input
                 id="auth-mssv"

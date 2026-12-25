@@ -182,10 +182,10 @@ export function TeamSummarySheet({ data }: { data: TeamSummaryResponse }) {
           <LogoMonochrome size={24} />
           <div>
             <p className="text-xs font-bold uppercase tracking-wide text-slate-900">
-              ACDP — Khoa Công nghệ Thông tin, HCM-UTE
+              ACDP — Nền tảng Khám phá Cuộc thi Công nghệ
             </p>
             <p className="text-[11px] text-slate-600">
-              Phiếu tổng hợp thông tin đội thi &amp; cuộc thi (gửi Giảng viên hướng dẫn)
+              Phiếu tổng hợp thông tin đội thi &amp; cuộc thi
             </p>
           </div>
         </div>
@@ -259,7 +259,7 @@ export function TeamSummarySheet({ data }: { data: TeamSummaryResponse }) {
           <div className="flex items-start gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] px-3.5 py-2.5 text-xs text-[var(--color-text-muted)] print:hidden">
             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-brand-primary)]" aria-hidden="true" />
             <span>
-              Email liên hệ, ghi chú nội bộ và tệp CV PDF chỉ hiển thị đầy đủ cho thành viên chính thức trong đội hoặc tài khoản Giảng viên.
+              Email liên hệ, ghi chú nội bộ và tệp CV PDF chỉ hiển thị đầy đủ cho thành viên chính thức trong đội hoặc cố vấn được cấp quyền.
             </span>
           </div>
         )}
@@ -481,7 +481,7 @@ export function TeamSummarySheet({ data }: { data: TeamSummaryResponse }) {
                       )}
                       {m.student_or_staff_id && (
                         <span className="font-mono text-xs text-[var(--color-text-muted)]">
-                          MSSV: {m.student_or_staff_id}
+                          Mã: {m.student_or_staff_id}
                         </span>
                       )}
                     </div>

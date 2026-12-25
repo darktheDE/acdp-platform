@@ -477,7 +477,7 @@ export function CompetitionTeamsSection({
                 maxLength={120}
                 value={teamName}
                 onChange={(e) => setTeamName(e.target.value)}
-                placeholder="Ví dụ: HCMUTE Data Hunters"
+                placeholder="Ví dụ: Data Hunters Team"
                 className="mt-1 min-h-9 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text-primary)]"
               />
             </div>

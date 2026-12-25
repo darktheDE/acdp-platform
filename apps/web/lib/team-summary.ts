@@ -37,7 +37,7 @@ export function buildTeamEmailSummaryText(
       `- Giải thưởng: ${prizeText}`,
       `- Quy mô đội theo thể lệ: ${competition.team_profile || "Theo thể lệ BTC"}`,
       `- Đơn vị tổ chức: ${organizersText}`,
-      `- Trang chính thức BTC: ${competition.canonical_url}`,
+      `- Nguồn tham khảo: ${competition.canonical_url}`,
     );
   } else {
     lines.push(
@@ -67,7 +67,7 @@ export function buildTeamEmailSummaryText(
         ? ` - ${m.desired_position}`
         : "";
     const academicParts = [m.faculty, m.major, m.academic_year].filter(Boolean);
-    const mssvPart = m.student_or_staff_id ? ` | MSSV: ${m.student_or_staff_id}` : "";
+    const mssvPart = m.student_or_staff_id ? ` | Mã: ${m.student_or_staff_id}` : "";
     lines.push(
       `${idx + 1}. ${m.full_name} (${roleLabel}${positionPart})${mssvPart}`,
     );

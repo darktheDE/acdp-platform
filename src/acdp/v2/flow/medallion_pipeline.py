@@ -9,6 +9,13 @@ offline fixture `--dry-run` mode for zero-cost verification and CI gating:
 5. Task 5 (`task_emit_run_manifest`): OpenLineage-inspired `PipelineRunManifest` on R2 `manifests/`.
 
 Preserves legacy v1 flow (`src/acdp/flows/medallion_pipeline.py`) intact per DIR-022.
+
+Lineage:
+- Nguyen Van Quang Duy (``@QuangDuyReal``) contributed the R2-oriented v1
+  orchestration refactor in commit ``9cce59a``.
+- The v2 Prefect 3 DAG, strict quality gates, dry-run fixtures, and run manifest
+  were implemented by Do Kien Hung. See
+  ``docs/academic/PHAN_CONG_DONG_GOP_QUANG_DUY_V1_V2.md``.
 """
 
 from __future__ import annotations
@@ -445,6 +452,21 @@ def task_silver_hybrid_and_odcs(
             output_dir=silver_dir,
             enforce_contract=strict_gate,
         )
+        delta_metrics: dict[str, Any] = {}
+        try:
+            from acdp.v2 import delta_storage
+
+            delta_uri = str(Path(work_dir) / "silver_delta")
+            dres = delta_storage.write_or_merge_competitions(delta_uri, resolved_comps)
+            delta_metrics = {
+                "delta_uri": delta_uri,
+                "delta_version": dres["version"],
+                "delta_inserted": dres["inserted"],
+                "delta_updated": dres["updated"],
+                "delta_unchanged": dres["unchanged"],
+            }
+        except RuntimeError:
+            delta_metrics = {"delta_skipped": "deltalake_not_installed"}
 
         raw_by_ckey: dict[str, list[tuple[Competition, dict[str, Any]]]] = {}
         for orig_comp, b_info in zip(raw_comps, bronze_records, strict=True):
@@ -532,6 +554,7 @@ def task_silver_hybrid_and_odcs(
                 "resolved_entities": len(resolved_comps),
                 "merged_duplicates": er_report.merged_duplicates_count,
                 "silver_parquet_files": len(silver_paths),
+                **delta_metrics,
             },
         )
         print(
@@ -547,6 +570,8 @@ def task_silver_hybrid_and_odcs(
             "lineage_seeds": lineage_seeds,
             "bronze_hashes_by_source_key": bronze_hashes_by_source_key,
             "silver_dir": str(silver_dir),
+            "silver_delta_uri": delta_metrics.get("delta_uri"),
+            "silver_delta_version": delta_metrics.get("delta_version"),
             "silver_stage": silver_stage.model_dump(mode="json"),
         }
 
@@ -581,6 +606,26 @@ def task_silver_hybrid_and_odcs(
         output_dir=None,
         enforce_contract=strict_gate,
     )
+    delta_metrics: dict[str, Any] = {}
+    try:
+        from acdp.v2 import delta_storage
+
+        delta_uri = delta_storage.default_silver_delta_uri()
+        dres = delta_storage.write_or_merge_competitions(delta_uri, competitions)
+        delta_metrics = {
+            "delta_uri": delta_uri,
+            "delta_version": dres["version"],
+            "delta_inserted": dres["inserted"],
+            "delta_updated": dres["updated"],
+            "delta_unchanged": dres["unchanged"],
+        }
+        print(
+            f">> [TASK 2: DELTA SILVER] {delta_uri} -> v{dres['version']} "
+            f"(ins={dres['inserted']}, upd={dres['updated']}, unch={dres['unchanged']})"
+        )
+    except RuntimeError:
+        delta_metrics = {"delta_skipped": "deltalake_not_installed"}
+
     silver_hash = _sha256_json([c.model_dump(mode="json") for c in competitions])
     silver_stage = StageExecutionRecord(
         stage_name="silver",
@@ -605,6 +650,7 @@ def task_silver_hybrid_and_odcs(
             "silver_competitions": len(competitions),
             "silver_parquet_uris": [str(u) for u in silver_uris],
             "llm_extracted": llm_summary.get("uploaded_json_count", 0) if llm_summary else 0,
+            **delta_metrics,
         },
     )
     print(f">> [TASK 2: LIVE R2] Silver validated {len(competitions)} competitions & synced {len(silver_uris)} Parquets.")
@@ -614,6 +660,8 @@ def task_silver_hybrid_and_odcs(
         "silver_count": len(competitions),
         "competitions": [c.model_dump(mode="json") for c in competitions],
         "silver_uris": [str(u) for u in silver_uris],
+        "silver_delta_uri": delta_metrics.get("delta_uri"),
+        "silver_delta_version": delta_metrics.get("delta_version"),
         "silver_stage": silver_stage.model_dump(mode="json"),
     }
 
@@ -883,8 +931,8 @@ def task_ingest_qdrant_v2(
             "qdrant_stage": qdrant_stage.model_dump(mode="json"),
         }
 
-    # Live R2 -> Qdrant Cloud ingestion
-    res = rag_ingest.ingest(target_date=target_date, dry_run=False, max_docs=max_items)
+    # Live R2 -> Qdrant Cloud ingestion (auto-prunes orphan points to match Gold 1-to-1)
+    res = rag_ingest.ingest(target_date=target_date, dry_run=False, max_docs=max_items, prune_orphans=True)
     collection_name = settings.get_qdrant_collection()
     snap_digest = _sha256_json(res)
     qdrant_stage = StageExecutionRecord(
@@ -1056,7 +1104,12 @@ def medallion_lakehouse_flow(
     run_id: str | None = None,
     direct: bool = False,
 ) -> dict[str, Any]:
-    """Main Prefect 3 workflow orchestrating ACDP v2 from Discovery to Run Manifest."""
+    """Orchestrate ACDP v2 from Discovery through the Run Manifest.
+
+    V1 lineage:
+        Evolves the R2-oriented v1 flow contributed by Duy into a five-task
+        Prefect 3 DAG with release gates and reproducible dry-run support.
+    """
     t_flow_start = time.perf_counter()
     started_at_utc = _utc_now_iso()
     active_run_id = run_id or f"acdp-v2-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:8]}"

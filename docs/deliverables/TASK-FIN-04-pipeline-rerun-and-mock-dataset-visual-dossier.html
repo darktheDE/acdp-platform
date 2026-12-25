@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TASK-FIN-04 — Visual Dossier: Full Pipeline Rerun, Delta Lake & Mock Data 2027</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: 'neutral' });</script>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans">
+  <div class="max-w-7xl mx-auto px-6 py-8 space-y-8">
+    <header class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="inline-block px-3 py-1 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800">TASK-FIN-04 • COMPLETED • DIR-027</span>
+          <h1 class="mt-2 text-2xl font-bold text-slate-900">Audit Từng Layer, Silver Delta Lake, Full Pipeline Rerun &amp; Mock Data 2027</h1>
+          <p class="mt-1 text-sm text-slate-600">Cloudflare R2 (<code>acdp-lakehouse</code>) • Delta Lake (<code>delta-rs 1.7.0</code>) • Qdrant Cloud • Render Free • Vercel Hobby (2026-12-25)</p>
+        </div>
+        <div class="text-right text-xs font-mono text-slate-500">
+          <div>Manifest: acdp-v2-fin04-20261225T005755Z</div>
+          <div>Gold SHA-256: 361f92dd49c55511</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Tier 1: KPI Cards -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 uppercase">Bronze v2 HTML</div>
+        <div class="mt-1 text-3xl font-bold text-slate-900">38/38</div>
+        <div class="mt-1 text-xs text-emerald-700">+4 URL mới • 17.998 MB • 100% PASS</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 uppercase">Silver Delta Lake</div>
+        <div class="mt-1 text-3xl font-bold text-indigo-700">v0 → v2</div>
+        <div class="mt-1 text-xs text-slate-600">25 thật + 20 mô phỏng = 45 dòng</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 uppercase">Gold DQ-05 &amp; URLs</div>
+        <div class="mt-1 text-3xl font-bold text-emerald-700">50/50</div>
+        <div class="mt-1 text-xs text-slate-600">19/19 BQ • 0 URL lỗi • 0.01 VND drift</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 uppercase">Qdrant Cloud Parity</div>
+        <div class="mt-1 text-3xl font-bold text-sky-700">45/45</div>
+        <div class="mt-1 text-xs text-slate-600">488 vector • Dọn 174 point mồ côi</div>
+      </div>
+    </section>
+
+    <!-- Tier 2: Architecture Diagram & Charts -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm lg:col-span-2">
+        <h2 class="text-lg font-semibold mb-4">Luồng Medallion v2 Đã Vá &amp; Tích hợp Delta Lake Silver</h2>
+        <div class="mermaid">
+flowchart LR
+    B["Bronze R2<br/>38 Raw HTML v2<br/>(DQ-01: 100% PASS)"] --> S["Silver Hybrid<br/>25 thật (loại 7 rác, 3 trùng)"]
+    S --> D0["Delta v0<br/>WRITE 25 thật<br/>157 ms"]
+    D0 --> D1["Delta v1<br/>MERGE +20 mock 2027<br/>270 ms"]
+    D1 --> D2["Delta v2<br/>MERGE +14d deadline<br/>627 ms"]
+    D2 --> G["Gold Star Schema<br/>15 Parquets • 45 rows<br/>DQ-05: 50/50 PASS"]
+    G --> Q["Qdrant Cloud<br/>488 vectors (45/45)<br/>Pruned 174 orphans"]
+    G --> API["Render Free + Vercel<br/>OWASP 8/8 • p50 ~97ms"]
+    Q --> API
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+        <h2 class="text-lg font-semibold mb-3">Phân bổ Trạng thái Cuộc thi trên Production (45 dòng)</h2>
+        <canvas id="statusChart" height="220"></canvas>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+        <h2 class="text-lg font-semibold mb-3">So sánh Qdrant Points Trước / Sau Prune Orphans</h2>
+        <canvas id="qdrantChart" height="220"></canvas>
+      </div>
+    </section>
+
+    <!-- Tier 3: Collapsible Audit Evidence -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+      <details open class="border border-slate-200 rounded-xl p-4">
+        <summary class="font-semibold cursor-pointer text-slate-900">12 Lỗi Nghiệp vụ Đã Phát hiện &amp; Vá Trước Rerun</summary>
+        <div class="mt-3 overflow-x-auto">
+          <table class="min-w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="border-b bg-slate-100">
+                <th class="p-2">Mã</th><th class="p-2">Layer</th><th class="p-2">Vấn đề cũ</th><th class="p-2">Cách sửa</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y">
+              <tr><td class="p-2 font-mono">L1-01</td><td class="p-2">Bronze</td><td class="p-2">Seed mặc định chứa <code>marketingarena.vn</code>, <code>vbic.vn</code></td><td class="p-2">Gỡ khỏi <code>DEFAULT_URLS</code></td></tr>
+              <tr><td class="p-2 font-mono">L2-01..02</td><td class="p-2">Silver</td><td class="p-2">Trộn 59 file v1 legacy &amp; mất dữ liệu khi idempotent-skip</td><td class="p-2"><code>v2_html_only=True</code>, gom mới nhất đa ngày theo <code>(domain, source_url)</code></td></tr>
+              <tr><td class="p-2 font-mono">L2-03</td><td class="p-2">Silver</td><td class="p-2">Lọt <code>marketingarena.vn</code> &amp; Tin học trẻ Huế</td><td class="p-2">Hard exclusion + <code>_is_school_only_title()</code> Pre/Post-LLM</td></tr>
+              <tr><td class="p-2 font-mono">L2-05</td><td class="p-2">Delta</td><td class="p-2">R2 <code>silver/delta/competitions</code> rỗng, chưa nối pipeline</td><td class="p-2">Thêm <code>AWS_CONDITIONAL_PUT="etag"</code>, nối vào Task 2 Prefect flow</td></tr>
+              <tr><td class="p-2 font-mono">L2-06</td><td class="p-2">Silver</td><td class="p-2">ODCS <code>C10(6)</code> trùng <code>tier_rank</code> (UIT 2026)</td><td class="p-2">Dùng <code>tier_idx</code> tuần tự trong <code>export_silver_parquet()</code></td></tr>
+              <tr><td class="p-2 font-mono">L3-01</td><td class="p-2">Gold/API</td><td class="p-2"><code>Zalo AI</code>, <code>LotusHacks</code>, <code>OLP</code> sai trạng thái</td><td class="p-2">Fallback <code>timeline_end_dates</code>, parse ngày thiếu năm, auto-close <code>unknown</code></td></tr>
+              <tr><td class="p-2 font-mono">L4-01..03</td><td class="p-2">RAG</td><td class="p-2">Point mồ côi, alias cũ <code>tracuu.citd.edu.vn</code>, timeout</td><td class="p-2">Prune 174 orphans, đổi alias sang <code>uit.edu.vn</code>, <code>timeout=60</code> + retry</td></tr>
+              <tr><td class="p-2 font-mono">L5-01</td><td class="p-2">Admin API</td><td class="p-2">Refresh cache quên xóa <code>_gold_catalog_cache</code></td><td class="p-2">Gọi <code>invalidate_gold_catalog_cache()</code> trong <code>admin.py</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="border border-slate-200 rounded-xl p-4">
+        <summary class="font-semibold cursor-pointer text-slate-900">Production Cloud Telemetry &amp; Delta Time Travel Evidence</summary>
+        <pre class="mt-3 p-3 bg-slate-900 text-emerald-300 text-xs rounded-lg overflow-x-auto">LIVE /health: 200 {"status":"ok","postgres":"up","duckdb":"up","qdrant":"up","gold_competitions_count":45}
+LIVE /competitions: open=12 | upcoming=9 | closed=24
+Warm Latency p50: /health 206.7ms | /analytics/overview 97.0ms | /competitions?size=20 98.3ms
+Vercel SSR: 5/5 200 OK | Security Gate: 8/8 OWASP PASS
+Delta v1 -> v2 Diff: AI Arena Viet Nam 2027 (Mô phỏng 2027) deadline 2027-01-18 -> 2027-02-01</pre>
+      </details>
+    </section>
+  </div>
+
+  <script>
+    new Chart(document.getElementById('statusChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Đã đóng (24 thật)', 'Đang mở (12 mô phỏng 2027)', 'Sắp mở (1 thật + 8 mô phỏng)'],
+        datasets: [{
+          data: [24, 12, 9],
+          backgroundColor: ['#64748b', '#10b981', '#f59e0b'],
+          borderWidth: 1
+        }]
+      },
+      options: { plugins: { legend: { position: 'bottom' } } }
+    });
+
+    new Chart(document.getElementById('qdrantChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Trước rerun (cũ)', 'Sau ingest trước prune', 'Sau prune (chốt)'],
+        datasets: [
+          { label: 'Tổng Qdrant Points', data: [581, 662, 488], backgroundColor: ['#94a3b8', '#f59e0b', '#0284c7'] },
+          { label: 'Points rác / URL lỗi', data: [147, 174, 0], backgroundColor: ['#ef4444', '#ef4444', '#10b981'] }
+        ]
+      },
+      options: { responsive: true, scales: { y: { beginAtZero: true } } }
+    });
+  </script>
+</body>
+</html>

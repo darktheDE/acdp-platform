@@ -13,6 +13,14 @@ Implements decisions from TASK-BRZ-01, TASK-SLV-01, DIR-021, and DIR-022:
 4. Validates LLM output with Pydantic v2, applies post-LLM scope & canonical URL
    guards, and uploads Silver JSONs (`silver/extractions/`), batch manifest
    (`silver/batches/`), and transformation audit report (`silver/_reports/`) to R2.
+
+Lineage:
+- Nguyen Van Quang Duy (``@QuangDuyReal``) contributed the v1 Bronze-key
+  parsing, Markdown cleanup, and Instructor/Pydantic extraction foundation in
+  commits ``db48853``, ``b345123``, and ``9cce59a``.
+- V2 adds deterministic pre/post guards, official-site resolution, bounded
+  prompts, entity resolution, and data-contract handoff. See
+  ``docs/academic/PHAN_CONG_DONG_GOP_QUANG_DUY_V1_V2.md``.
 """
 
 from __future__ import annotations
@@ -176,9 +184,16 @@ TECH_POSITIVE_TERMS = (
     "power bi",
     "datadna",
 )
+HARD_NON_TECH_EXCLUSION_TERMS = (
+    "marketingarena",
+    "marketing arena",
+    "cuộc thi marketing",
+)
 NON_TECH_EXCLUSION_TERMS = (
     "marketingarena",
+    "marketing arena",
     "cuộc thi marketing",
+    "marketing",
     "truyền thông thương hiệu",
     "infographic",
     "vẽ tranh",
@@ -347,7 +362,12 @@ def _canonical_domain(url: str) -> str:
 
 
 def parse_bronze_key(fkey: str) -> dict[str, Any] | None:
-    """Parse bronze/<domain>/year=<Y>/month=<M>/day=<D>/<ts>[.html]."""
+    """Parse bronze/<domain>/year=<Y>/month=<M>/day=<D>/<ts>[.html].
+
+    V1 lineage:
+        Extends the R2 key parser from Duy's v1 Silver extraction script to
+        accept both legacy Markdown and v2 HTML objects.
+    """
     match = BRONZE_KEY_PATTERN.match(fkey)
     if not match:
         return None
@@ -392,7 +412,12 @@ def split_bronze_pages(raw_content: str, fallback_domain: str) -> list[tuple[str
 
 
 def clean_markdown_text(raw_md: str) -> str:
-    """Remove markdown image/SVG clutter, empty links, anchor links, and duplicate lines."""
+    """Remove markdown image/SVG clutter, empty links, anchors, and duplicates.
+
+    V1 lineage:
+        Evolves Duy's ``clean_markdown_content`` cleanup stage for the v2
+        in-memory HTML-to-Markdown transformation.
+    """
     if not raw_md:
         return ""
     text = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", raw_md)
@@ -540,6 +565,40 @@ def is_media_or_aggregator_url(url: str) -> bool:
     if any(marker in path for marker in MEDIA_NEWS_PATH_MARKERS):
         return True
     return False
+
+
+EXPLICIT_OFFICIAL_ANCHOR_KEYWORDS = (
+    "website chính thức",
+    "trang chủ chính thức",
+    "trang chủ cuộc thi",
+    "trang chính thức",
+    "official website",
+    "official site",
+    "landing page",
+    "trang web cuộc thi",
+)
+GENERIC_ROOT_BLACKLIST_HOSTS = frozenset(
+    {
+        "mic.gov.vn",
+        "www.mic.gov.vn",
+        "moet.gov.vn",
+        "www.moet.gov.vn",
+        "most.gov.vn",
+        "www.most.gov.vn",
+    }
+)
+
+
+def _is_explicit_official_contest_link(abs_url: str, anchor_text: str, source_domain: str) -> bool:
+    """Return True only when anchor text explicitly names an official contest website and passes anti-noise checks."""
+    text_lower = " ".join((anchor_text or "").lower().split())
+    if not any(kw in text_lower for kw in EXPLICIT_OFFICIAL_ANCHOR_KEYWORDS):
+        return False
+    parsed = urlparse(abs_url)
+    host = parsed.netloc.lower()
+    if host in GENERIC_ROOT_BLACKLIST_HOSTS and (parsed.path or "").strip("/") == "":
+        return False
+    return _score_official_link(abs_url, anchor_text, source_domain) > 0
 
 
 def _score_official_link(
@@ -703,6 +762,30 @@ def _extract_links_from_soup(
     return dedup_official, rulebook_urls
 
 
+def _extract_explicit_official_links_from_soup(
+    soup: BeautifulSoup,
+    base_url: str,
+    source_domain: str,
+) -> list[str]:
+    """Extract only explicit official contest website links from main page content."""
+    explicit_official: list[str] = []
+    main_soup = _prune_layout_noise(soup)
+    scan_soup = main_soup if main_soup.find("a", href=True) else soup
+    for a in scan_soup.find_all("a", href=True):
+        raw_href = str(a["href"]).strip()
+        if not raw_href or raw_href.startswith(("#", "mailto:", "tel:", "javascript:")):
+            continue
+        abs_url = normalize_url(urljoin(base_url, raw_href))
+        if not abs_url:
+            continue
+        if urlparse(abs_url).path.lower().endswith((".pdf", ".docx", ".doc")):
+            continue
+        anchor_text = a.get_text(" ", strip=True)
+        if _is_explicit_official_contest_link(abs_url, anchor_text, source_domain) and abs_url not in explicit_official:
+            explicit_official.append(abs_url)
+    return explicit_official
+
+
 def _extract_regex_hints(clean_md: str) -> dict[str, Any]:
     """Extract deterministic dates, years, prizes, team size, mode, and fee hints from Markdown."""
     dates = re.findall(r"\b(?:\d{1,2}/\d{1,2}/20\d{2}|20\d{2}-\d{2}-\d{2})\b", clean_md)
@@ -776,6 +859,7 @@ def extract_deterministic_signals(
         page_urls=[normalize_url(u) or u for u, _ in pages],
     )
 
+    explicit_official_urls: list[str] = []
     if is_html:
         from bs4 import BeautifulSoup
 
@@ -821,9 +905,13 @@ def extract_deterministic_signals(
                 continue
 
             cand_official, cand_rules = _extract_links_from_soup(soup, page_url, source_domain)
+            cand_explicit = _extract_explicit_official_links_from_soup(soup, page_url, source_domain)
             for u in cand_official:
                 if u not in all_official_candidates:
                     all_official_candidates.append(u)
+            for u in cand_explicit:
+                if u not in explicit_official_urls:
+                    explicit_official_urls.append(u)
             for r in cand_rules:
                 if r not in all_rules:
                     all_rules.append(r)
@@ -833,24 +921,21 @@ def extract_deterministic_signals(
 
     base_source = signals.canonical_url or signals.source_url
     signals.is_media_or_aggregator = is_media_or_aggregator_url(base_source)
-    base_host = _canonical_domain(base_source) if base_source else ""
-    is_third_party_aggregator = base_host in AGGREGATOR_HOSTS
 
     if signals.is_media_or_aggregator:
         ld_url = normalize_url(str(signals.json_ld.get("url") or ""))
-        if ld_url and not is_media_or_aggregator_url(ld_url) and urlparse(ld_url).netloc.lower() not in SOCIAL_OR_FORM_HOSTS:
+        ld_valid = bool(ld_url) and _score_official_link(ld_url, "official website", source_domain) > 0
+        if ld_valid:
             signals.canonical_official_url = ld_url
             signals.has_official_website = True
-        elif signals.candidate_official_urls:
-            signals.canonical_official_url = signals.candidate_official_urls[0]
+        elif explicit_official_urls:
+            signals.canonical_official_url = explicit_official_urls[0]
             signals.has_official_website = True
-        elif not is_third_party_aggregator and (base_host.endswith(".edu.vn") or base_host.endswith(".gov.vn")):
-            # Official university/government announcement without a separate microsite serves as its own official URL
+        else:
+            # DIR-027: When no explicit official microsite exists, preserve the exact crawled article URL
+            # as the reference source ('Nguồn tham khảo') instead of guessing random outbound/ad links.
             signals.canonical_official_url = base_source
             signals.has_official_website = bool(base_source)
-        else:
-            signals.canonical_official_url = ""
-            signals.has_official_website = False
     else:
         signals.canonical_official_url = base_source
         signals.has_official_website = bool(base_source)
@@ -872,6 +957,14 @@ def _contains_tech_term(text_lower: str) -> bool:
                 return True
         elif term in text_lower:
             return True
+    return False
+
+
+def _is_school_only_title(title_or_url: str) -> bool:
+    """Reject K-12 contests like 'Tin học trẻ' when title/URL does not target university students."""
+    lower = (title_or_url or "").lower()
+    if any(tok in lower for tok in ("tin học trẻ", "tin-hoc-tre")):
+        return not any(tok in lower for tok in ("sinh viên", "sinh-vien", "đại học", "dai-hoc", "university"))
     return False
 
 
@@ -944,7 +1037,15 @@ def evaluate_pre_llm_scope(
                 merged_into_official_key=resolved_domain,
             )
 
-    # 2. Domain Relevance Gate (IT / AI / Data / Security / Coding)
+    # 2. Domain Relevance & School-only Title Gate
+    identity_text = " ".join(
+        part for part in (signals.source_domain, signals.source_url, signals.og_title, signals.title, signals.h1_title) if part
+    ).lower()
+    if any(term in identity_text for term in HARD_NON_TECH_EXCLUSION_TERMS):
+        return ScopeDecision(accepted=False, reason="out_of_scope_non_tech")
+    if _is_school_only_title(identity_text):
+        return ScopeDecision(accepted=False, reason="out_of_scope_non_university")
+
     has_tech = _contains_tech_term(lower)
     has_non_tech_marker = any(term in lower for term in NON_TECH_EXCLUSION_TERMS)
     if not has_tech or (has_non_tech_marker and not any(k in lower for k in ("hackathon", "datathon", "lập trình", "trí tuệ nhân tạo", "an toàn thông tin"))):
@@ -1004,7 +1105,12 @@ def extract_competition_hybrid(
     signals: DeterministicSignals,
     clean_md: str,
 ) -> CompetitionExtractionResult:
-    """Run Stage 3 Bounded LLM extraction via Instructor + Pydantic v2."""
+    """Run Stage 3 bounded LLM extraction through Instructor and Pydantic v2.
+
+    V1 lineage:
+        Retains the Instructor structured-output approach contributed by Duy;
+        v2 injects deterministic signals and a bounded prompt before extraction.
+    """
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": build_llm_user_prompt(signals, clean_md)},
@@ -1042,10 +1148,15 @@ def apply_post_llm_guards(
     min_year, max_year = reference_year - 1, reference_year + 1
     filtered: list[Competition] = []
     for comp in result.competitions:
-        resolved_url = normalize_url(comp.url) or signals.canonical_official_url
-        if is_media_or_aggregator_url(resolved_url) and signals.canonical_official_url:
+        comp_url_norm = normalize_url(comp.url)
+        if signals.canonical_official_url and (not comp_url_norm or is_media_or_aggregator_url(comp_url_norm)):
             resolved_url = signals.canonical_official_url
-        if not resolved_url or is_media_or_aggregator_url(resolved_url):
+        else:
+            resolved_url = comp_url_norm or signals.canonical_official_url or signals.source_url
+        if not resolved_url:
+            continue
+        resolved_host = urlparse(resolved_url).netloc.lower()
+        if resolved_host in SOCIAL_OR_FORM_HOSTS:
             continue
 
         text_blob = " ".join(
@@ -1058,9 +1169,16 @@ def apply_post_llm_guards(
             ]
         ).lower()
 
-        if not _contains_tech_term(text_blob):
+        identity_blob = f"{comp.name} {resolved_url}".lower()
+        if any(term in identity_blob for term in HARD_NON_TECH_EXCLUSION_TERMS):
             continue
-        if _has_school_only_audience(text_blob):
+        has_non_tech_marker = any(term in text_blob for term in NON_TECH_EXCLUSION_TERMS)
+        has_tech_override = any(
+            k in text_blob for k in ("hackathon", "datathon", "lập trình", "trí tuệ nhân tạo", "an toàn thông tin")
+        )
+        if not _contains_tech_term(text_blob) or (has_non_tech_marker and not has_tech_override):
+            continue
+        if _is_school_only_title(identity_blob) or _has_school_only_audience(text_blob):
             continue
 
         date_text = " ".join(
@@ -1083,7 +1201,7 @@ def apply_post_llm_guards(
             comp.model_copy(
                 update={
                     "url": resolved_url,
-                    "source_url": comp.source_url or signals.source_url,
+                    "source_url": signals.source_url or comp.source_url,
                     "official_rules_url": comp.official_rules_url or default_rules_url,
                 }
             )
@@ -1156,6 +1274,8 @@ def _select_bronze_snapshots(
     bucket_name: str,
     target_date: str | None = None,
     process_all_dates: bool = False,
+    *,
+    v2_html_only: bool = True,
 ) -> tuple[str, list[dict[str, Any]]]:
     """List Bronze objects and deduplicate same-(domain, source_url) crawls by latest timestamp."""
     paginator = s3_client.get_paginator("list_objects_v2")
@@ -1166,25 +1286,26 @@ def _select_bronze_snapshots(
             if obj.get("Size", 0) == 0 or fkey.endswith("/"):
                 continue
             parsed = parse_bronze_key(fkey)
-            if parsed:
-                parsed["size"] = obj.get("Size", 0)
-                raw_items.append(parsed)
+            if not parsed:
+                continue
+            if v2_html_only and parsed["format"] != "html":
+                continue
+            parsed["size"] = obj.get("Size", 0)
+            raw_items.append(parsed)
 
     if not raw_items:
         return "", []
 
     available_dates = sorted({it["date"] for it in raw_items})
-    if process_all_dates:
-        chosen_date = "all_dates"
+    if process_all_dates or target_date is None:
+        # Scan across all dates and keep the latest snapshot per (domain, source_url) so
+        # idempotent-skipped Bronze objects from earlier dates are never dropped (L2-02).
+        chosen_date = "all_dates" if process_all_dates else available_dates[-1]
         selected = raw_items
     else:
-        if target_date:
-            if target_date not in available_dates:
-                raise ValueError(f"Ngày '{target_date}' không có dữ liệu Bronze. Khả dụng: {available_dates}")
-            chosen_date = target_date
-        else:
-            today = datetime.now(UTC).strftime("%Y-%m-%d")
-            chosen_date = today if today in available_dates else available_dates[-1]
+        if target_date not in available_dates:
+            raise ValueError(f"Ngày '{target_date}' không có dữ liệu Bronze. Khả dụng: {available_dates}")
+        chosen_date = target_date
         selected = [it for it in raw_items if it["date"] == chosen_date]
 
     # Read content once and group by (domain, primary_source_url) so distinct URLs on an aggregator
@@ -1228,6 +1349,7 @@ def run_silver_transform(
     reference_year: int = DEFAULT_REFERENCE_YEAR,
     strict_gate: bool = False,
     run_id: str | None = None,
+    v2_html_only: bool = True,
 ) -> dict[str, Any]:
     """Execute Hybrid Deterministic Sandwich Silver transformation over R2 Bronze."""
     if not settings.bucket_name:
@@ -1240,6 +1362,7 @@ def run_silver_transform(
         bucket_name=settings.bucket_name,
         target_date=target_date,
         process_all_dates=process_all_dates,
+        v2_html_only=v2_html_only,
     )
     if not snapshots:
         print(">> [INFO] Không tìm thấy snapshot Bronze hợp lệ.")
@@ -1396,6 +1519,14 @@ def run_silver_transform(
         er_summary_dict = er_report.model_dump(mode="json")
         if er_report.merged_duplicates_count > 0:
             drop_counts["entity_resolution_merged"] += er_report.merged_duplicates_count
+
+        print(f"\n>> [SILVER AUDIT] {len(resolved_comps)} unique competition(s) after ER:")
+        for idx_c, comp in enumerate(resolved_comps, 1):
+            orgs = ", ".join(comp.organizers[:3]) if comp.organizers else "-"
+            print(
+                f"   {idx_c:2d}. [{comp.registration_status:<8}] {comp.name} | "
+                f"url={comp.url} | dl={comp.registration_deadline} | orgs={orgs}"
+            )
 
         ctx_by_bronze_key: dict[str, dict[str, Any]] = {}
         for entry in extracted_stage_items:

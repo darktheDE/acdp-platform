@@ -373,22 +373,22 @@ def validate_odcs_contract_sync(path: Path = DEFAULT_CONTRACT_PATH) -> dict[str,
 
 
 def _check_official_url_c02(url: str | None) -> str | None:
-    """Return error reason if URL fails DIR-022 official website requirements (C02)."""
+    """Return error reason if URL fails reference-source validity requirements (C02, DIR-027)."""
     if not url or not isinstance(url, str) or not url.strip():
         return "URL is empty or null"
     raw = url.strip()
     lower = raw.lower()
     if lower.startswith("urn:"):
-        return f"Fallback URN is not an official HTTP(S) website: {raw}"
+        return f"Fallback URN is not an HTTP(S) reference URL: {raw}"
     parsed = urlparse(raw)
     if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc or "." not in parsed.netloc:
         return f"Malformed HTTP(S) URL: {raw}"
     host = parsed.netloc.lower().split(":")[0]
     bare = host[4:] if host.startswith("www.") else host
-    if host in AGGREGATOR_HOSTS or bare in AGGREGATOR_HOSTS:
-        return f"Aggregator URL must be resolved to official website (DIR-022): {host}"
+    if (host in AGGREGATOR_HOSTS or bare in AGGREGATOR_HOSTS) and (parsed.path or "").strip("/") == "":
+        return f"Root-only aggregator URL is not a specific competition source: {host}"
     if host in SOCIAL_OR_FORM_HOSTS or bare in SOCIAL_OR_FORM_HOSTS:
-        return f"Social/form link is not an official competition website: {host}"
+        return f"Social/form link is not a valid competition reference URL: {host}"
     return None
 
 

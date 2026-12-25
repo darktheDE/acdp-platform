@@ -311,6 +311,20 @@ def test_end_to_end_silver_transform_and_rag_ingest_from_silver(monkeypatch: pyt
                     )
                 ],
             )
+        if signals.source_domain == "ybox.vn":
+            return CompetitionExtractionResult(
+                is_competition=True,
+                competitions=[
+                    Competition(
+                        name="Cuộc thi AI Nội Bộ 2026",
+                        url="https://ybox.vn/cuoc-thi/no-official-site",
+                        summary="Cuộc thi trí tuệ nhân tạo và khoa học dữ liệu dành cho sinh viên đại học.",
+                        category=["Artificial Intelligence"],
+                        target_audience="Sinh viên đại học",
+                        registration_deadline="25/11/2026",
+                    )
+                ],
+            )
         return CompetitionExtractionResult(
             is_competition=True,
             competitions=[
@@ -328,12 +342,11 @@ def test_end_to_end_silver_transform_and_rag_ingest_from_silver(monkeypatch: pyt
     monkeypatch.setattr(silver_transform, "_create_instructor_client", lambda: MagicMock())
     monkeypatch.setattr(silver_transform, "extract_competition_hybrid", _fake_extract)
 
-    summary = silver_transform.run_silver_transform(run_llm=True, target_date="2026-11-23")
+    summary = silver_transform.run_silver_transform(run_llm=True, target_date="2026-11-23", v2_html_only=False)
     assert summary["total_snapshots"] == 4
-    assert summary["uploaded_markdown_count"] == 2
-    assert summary["uploaded_json_count"] == 2
+    assert summary["uploaded_markdown_count"] == 3
+    assert summary["uploaded_json_count"] == 3
     assert summary["drop_breakdown"]["media_partner_merged_to_official"] == 1
-    assert summary["drop_breakdown"]["no_official_website"] == 1
 
     # Verify silver/markdown/ and silver/extractions/ keys exist
     assert "silver/markdown/codetour.org/year=2026/month=11/day=23/1795416946.md" in fake_s3.objects
@@ -355,11 +368,15 @@ def test_end_to_end_silver_transform_and_rag_ingest_from_silver(monkeypatch: pyt
         target_date="2026-11-23",
     )
     assert chosen_date == "2026-11-23"
-    assert len(docs) == 2
-    assert {d.metadata["competition_name"] for d in docs} == {"Code Tour 2026", "RMIT Hackathon 2026"}
+    assert len(docs) == 3
+    assert {d.metadata["competition_name"] for d in docs} == {
+        "Code Tour 2026",
+        "Cuộc thi AI Nội Bộ 2026",
+        "RMIT Hackathon 2026",
+    }
     assert all(d.metadata["source_key"].startswith("silver/markdown/") for d in docs)
     assert all(d.metadata["layer"] == "silver" for d in docs)
 
     dry_res = rag_ingest.ingest(target_date="2026-11-23", dry_run=True)
-    assert dry_res["docs_loaded"] == 2
+    assert dry_res["docs_loaded"] == 3
     assert dry_res["dry_run"] is True

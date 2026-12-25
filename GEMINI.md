@@ -36,9 +36,9 @@ All agents operating in this workspace must strictly abide by the rules and adap
 
 3. **In-Repo Task Synchronization (`DIR-018`)**: Record deliverables in `docs/deliverables/` and maintain `docs/tasks/tasks-data.json`, `docs/tasks/task-registry.md`, and `docs/tasks/index.html`.
 4. **Skill Engineering Specification**: When creating or upgrading any skill, strictly adhere to [`docs/frameworks/AGENT_SKILL_ENGINEERING_SPEC.md`](./docs/frameworks/AGENT_SKILL_ENGINEERING_SPEC.md). Never create cosmetic or prompt-only skills; always provide structured frontmatter with negative triggers, deterministic scripts (`scripts/`), deep references (`references/`), and verification suites.
-5. **Git Policy (Read-Only Inspection Allowed)**:
-   - Never execute mutating git commands (`git add`, `git commit`, `git push`, branch creation).
-   - Read-only inspection (`git status`, `git log`, `git diff`, `git show`) is allowed.
+5. **Git Policy (`DIR-028`)**:
+   - Read-only inspection (`git status`, `git log`, `git diff`, `git show`) is always allowed.
+   - Mutating Git commands (`git add`, `git commit`, `git push`, `git merge`, `git checkout`, `git stash`) are allowed when explicitly requested by the user; force-push to `main`, destructive history rewrites, and committing secrets/dumps remain prohibited.
 6. **Zero Parametric Trust & Verification-First**:
    - **Never trust model pre-trained weights blindly**: Model pre-trained data can be outdated, inaccurate, or hallucinated.
    - **MANDATORY FIRST ACTION**: When answering technical questions, contest rules, university facts, or research claims, **FIRST search Google, internet, and Google Scholar** (`search_web`, `read_url_content`) to verify and confirm reality before concluding.
@@ -100,6 +100,11 @@ All agents operating in this workspace must strictly abide by the rules and adap
     - All GitHub Actions workflows (`.github/workflows/ci-validation.yml`, `keep-alive.yml`, `deploy-production.yml`) and FE/BE deployment configs (`apps/web/vercel.json`, `render.yaml`) execute strictly when code is merged into `main` (`refs/heads/main`); never run CI/CD jobs or Preview Deployments on `develop`, `*-dev`, or unmerged Pull Requests.
 27. **Test Tiering (Local vs CI vs Production) & Zero-Gitignore CI (DIR-026)**:
     - Run `@pytest.mark.docs` (`audit_doc_drift.py`, `check_delivery_package.py`), `@pytest.mark.local_experiment`, and `@pytest.mark.heavy_extras` **locally** (`scripts/run_local_checks.py`). Keep `ci-validation.yml` 0-secret, path-filtered, lean (`base`/`base+dev`), and protected by `tests/test_ci_gitignore_safety.py`; run live `prod_verify --strict-prod` post-deploy in `deploy-production.yml`.
+28. **TLCN Scope Freeze, Neutral FE Branding, `report-diagrams/v2/` & KLTN CRUD/HITL (DIR-027)**:
+    - Freeze new TLCN features; complete only core audit fixes (lean Silver Delta Lake + dynamic status + exact `Nguồn tham khảo` URL, full pipeline re-run + derived mock data, neutral FE branding removing university/faculty labels while preserving all features, Dashboard & RAG Markdown/citation fixes, diagrams updated in `report-diagrams/v2/` preserving `report-diagrams/`, and report ≤ 100 pages synced with Google Docs).
+    - Defer expansion plans to KLTN (`Cycle 09–11`), adding Competition CRUD (`TASK-SRV-07`) and URL-to-Extract with Human-in-the-Loop manual DQ review (`TASK-ING-04`).
+29. **Explicit-Request Git Policy (DIR-028)**:
+    - Supersedes the blanket mutating-Git ban in `DIR-005` for remote CLI workflows. Agents may run `git add`, `git commit`, `git push`, `git merge`, `git checkout`, and `git stash` when explicitly requested by the user; force-push to `main`, destructive history rewrites, and committing secrets/dumps remain prohibited.
 
 
 
