@@ -796,7 +796,7 @@
     },
     {
       "id": "TASK-GLD-03",
-      "title": "Nâng cấp SCD Type 2 & CDC Delta Events ở Lớp Vàng phục vụ Mail Alert (4_analytics_gold.py)",
+      "title": "Nâng cấp SCD Type 2 & CDC Delta Events ở Lớp Vàng phục vụ Mail Alert (v2/gold_star_schema.py)",
       "cycle": "Cycle 09",
       "scope": "KLTN (Phase 2)",
       "layer": "Gold",
@@ -812,11 +812,11 @@
         "Sinh bảng gold_change_events phát hiện cuộc thi mới hoặc gia hạn deadline phục vụ TASK-SRV-05."
       ],
       "deliverables": [
-        "src/acdp/4_analytics_gold.py",
+        "src/acdp/v2/gold_star_schema.py",
         "tests/test_gold_star_schema.py"
       ],
       "notes": "Phụ thuộc TASK-GLD-01, TASK-GLD-02 và TASK-ING-02. Tham chiếu Cycle 11 (TASK-DLT-06) để lấy snapshot Silver nếu được duyệt. SCD Type 2 và CDC Gold vẫn thuộc KLTN.",
-      "updated_at": "2026-12-13"
+      "updated_at": "2026-12-30"
     },
     {
       "id": "TASK-CLD-01",
@@ -1277,7 +1277,7 @@
       "task_type": "Academic",
       "is_no_code": false,
       "owner": "Hung & Duy",
-      "status": "todo",
+      "status": "done",
       "priority": "high",
       "problem_statement": "Xây dựng bộ slide bảo vệ cuối kỳ TLCN tinh gọn (12–15 slide) bám sát phạm vi đã đóng băng (DIR-027): trục Kỹ thuật Dữ liệu (Bronze Raw HTML -> Silver Hybrid ETL + Delta Lake ACID/Time Travel -> Gold Kimball Star/OBT -> Dual-Layer RAG), kết quả sửa Web/Dashboard/RAG và lộ trình chuyển CRUD + HITL sang KLTN, kèm bộ Q&A phản biện Hội đồng.",
       "research_questions": [],
@@ -1285,10 +1285,12 @@
         "Xuất bản docs/academic/Slide_BaoVe_TLCN.html và hoàn thiện kịch bản thuyết trình."
       ],
       "deliverables": [
-        "docs/academic/Slide_BaoVe_TLCN.html"
+        "docs/academic/Slide_BaoVe_TLCN.pptx",
+        "docs/academic/Slide_BaoVe_TLCN.html",
+        "docs/academic/KichBan_Va_QA_BaoVe_TLCN.md"
       ],
-      "notes": "Phụ thuộc NT-021, TASK-FIN-05 và TASK-TST-01 theo DIR-027 (không cần chờ TASK-ACD-02 đã chuyển sang KLTN).",
-      "updated_at": "2026-12-19"
+      "notes": "Hoàn tất 16 slide trên nền gốc RTIC - HCMUTE.png. Tệp nộp chính thức là Slide_BaoVe_TLCN.pptx (100% text, bảng và hình ảnh native sửa/chọn được trong PowerPoint kèm Speaker Notes); Slide_BaoVe_TLCN.html là bản nguồn dựng, không nộp.",
+      "updated_at": "2026-12-30"
     },
     {
       "id": "TASK-EVL-01",
@@ -2860,6 +2862,81 @@
       ],
       "notes": "Bổ sung cho KLTN (Phase 2) theo DIR-027; phối hợp cùng TASK-ING-04.",
       "updated_at": "2026-12-19"
+    },
+    {
+      "id": "TASK-REC-01",
+      "title": "Thuật toán Gợi ý Đồng đội Bù trừ Kỹ năng & Kết nối Giảng viên Hướng dẫn (skills_json + Rule Filtering)",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Giai đoạn TLCN mới hoàn thiện lập đội thuần giao dịch (OLTP) và hồ sơ kỹ năng skills_json; KLTN cần thuật toán ghép đội dựa trên độ bù trừ kỹ năng so với required_skills của cuộc thi kết hợp lọc điều kiện bắt buộc và gợi ý giảng viên hướng dẫn phù hợp chủ đề.",
+      "acceptance_criteria": [
+        "Cài đặt bộ chấm điểm bù trừ kỹ năng giữa user_profiles.skills_json và required_skills của cuộc thi kèm luật lọc điều kiện bắt buộc (bậc học, sĩ số, vai trò còn thiếu).",
+        "Bổ sung API và giao diện gợi ý thành viên/đội thi phù hợp cùng gợi ý giảng viên hướng dẫn theo lĩnh vực.",
+        "Kiểm chứng độ chính xác xếp hạng trên tập hồ sơ sinh viên mẫu và đạt kiểm thử tự động."
+      ],
+      "deliverables": [
+        "src/acdp/api/services/team_matching.py",
+        "src/acdp/api/routers/teams.py",
+        "docs/deliverables/TASK-REC-01-teammate-and-advisor-recommendation.md"
+      ],
+      "notes": "Bổ sung lấp khoảng trống lộ trình KLTN từ FINAL-REPORT.MD Phần 3 và DangKy_DeTai_TLCN.md.",
+      "updated_at": "2026-12-30"
+    },
+    {
+      "id": "TASK-ING-05",
+      "title": "Trích xuất Đa phương thức (OCR / Vision) cho Poster Ảnh & Tệp PDF Thể lệ Cuộc thi",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Silver",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Duy & Hung",
+      "status": "todo",
+      "priority": "medium",
+      "problem_statement": "Nhiều thông báo cuộc thi sinh viên chỉ công bố mốc thời gian và quy chế dưới dạng ảnh poster hoặc tệp PDF đính kèm; cần bổ sung tầng OCR/Vision đưa văn bản đã chuẩn hóa về cùng hợp đồng Silver và Qdrant.",
+      "acceptance_criteria": [
+        "Xử lý trích xuất văn bản có cấu trúc từ ảnh poster (PNG/JPG) và tệp PDF scan thể lệ đính kèm.",
+        "Hợp nhất kết quả về đúng lược đồ Silver và kiểm định qua hợp đồng dữ liệu trước khi nạp Gold/Qdrant.",
+        "Đánh giá tỷ lệ chính xác nhận dạng các trường trọng yếu (hạn nộp, giải thưởng, đối tượng) trên tập mẫu thực tế."
+      ],
+      "deliverables": [
+        "src/acdp/v2/multimodal_extract.py",
+        "src/acdp/v2/silver_transform.py",
+        "docs/deliverables/TASK-ING-05-multimodal-poster-pdf-extraction.md"
+      ],
+      "notes": "Bổ sung cho KLTN (Phase 2) nhằm giảm trường hợp thiếu thể lệ trên các trang chỉ đăng ảnh poster.",
+      "updated_at": "2026-12-30"
+    },
+    {
+      "id": "TASK-KNW-01",
+      "title": "Kho Lưu trữ Tri thức Cuộc thi: Đề thi Các năm trước, Mã nguồn & Cẩm nang Đội đạt giải",
+      "cycle": "Cycle 10",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Duy & Hung",
+      "status": "todo",
+      "priority": "medium",
+      "problem_statement": "Hiện thực hóa hạng mục kho tri thức trong đề cương KLTN giúp sinh viên khóa sau tra cứu đề bài, báo cáo và kinh nghiệm thực chiến từ các đội thi đạt giải các mùa trước.",
+      "acceptance_criteria": [
+        "Thiết kế mô hình lưu trữ liên kết tài nguyên (đề thi, repo mã nguồn, báo cáo, cẩm nang) với competition_key và season_year.",
+        "Cung cấp API và giao diện đóng góp/duyệt tài nguyên trên cổng Web với kiểm soát phân quyền cơ bản.",
+        "Tích hợp tìm kiếm theo lĩnh vực và mùa giải phục vụ sinh viên ôn luyện."
+      ],
+      "deliverables": [
+        "src/acdp/api/routers/knowledge.py",
+        "apps/web/app/knowledge/page.tsx",
+        "docs/deliverables/TASK-KNW-01-competition-knowledge-archive.md"
+      ],
+      "notes": "Bổ sung lấp khoảng trống phạm vi KLTN từ DangKy_DeTai_TLCN.md.",
+      "updated_at": "2026-12-30"
     }
   ]
 }
