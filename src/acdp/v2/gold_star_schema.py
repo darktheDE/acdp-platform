@@ -794,10 +794,12 @@ def resolve_date_sk(raw: str | None) -> int:
 
 
 def map_academic_term(d: date) -> tuple[str, str]:
-    """Map calendar date to HCM-UTE academic year and term ('HK1', 'HK2', 'Hè')."""
-    if d.month >= 9:
+    """Map calendar date to academic year and term ('HK1', 'HK2', 'Hè') per 22-22-4 week academic calendar."""
+    if (d.month == 8 and d.day >= 17) or d.month >= 9:
         return f"{d.year}-{d.year + 1}", "HK1"
-    if d.month <= 5:
+    if d.month == 1 and d.day <= 16:
+        return f"{d.year - 1}-{d.year}", "HK1"
+    if (d.month == 1 and d.day >= 17) or (2 <= d.month <= 6) or (d.month == 7 and d.day <= 10):
         return f"{d.year - 1}-{d.year}", "HK2"
     return f"{d.year - 1}-{d.year}", "Hè"
 

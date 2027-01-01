@@ -562,3 +562,67 @@ async def test_team_summary_endpoint_gold_enrichment_and_privacy(api_client: Asy
 
     # Verify leader_id unused warning free
     assert uid_leader
+
+
+@pytest.mark.anyio
+async def test_team_skill_vector_complementarity_ranking(api_client: AsyncClient) -> None:
+    """Verify student covering a team's missing gap skills ranks above a team with duplicated skills."""
+    keys = await _find_competition_keys(api_client)
+    comp_key = keys["team"]
+
+    tok_l1, _ = await _register_and_login(api_client, full_name="Leader Gap", student_id="23133101")
+    tok_l2, _ = await _register_and_login(api_client, full_name="Leader Full", student_id="23133102")
+    tok_v, _ = await _register_and_login(api_client, full_name="Viewer PyTorch", student_id="23133103")
+    hl1 = {"Authorization": f"Bearer {tok_l1}"}
+    hl2 = {"Authorization": f"Bearer {tok_l2}"}
+    hv = {"Authorization": f"Bearer {tok_v}"}
+
+    await api_client.put(
+        "/api/v1/profile/me",
+        json={"skills": ["Python", "SQL"], "preferred_roles": ["Data Engineer"]},
+        headers=hl1,
+    )
+    await api_client.put(
+        "/api/v1/profile/me",
+        json={"skills": ["PyTorch", "Docker"], "preferred_roles": ["AI / ML Engineer"]},
+        headers=hl2,
+    )
+    await api_client.put(
+        "/api/v1/profile/me",
+        json={"skills": ["PyTorch", "Docker"], "preferred_roles": ["AI / ML Engineer"]},
+        headers=hv,
+    )
+
+    tag = uuid.uuid4().hex[:6]
+    gap_team_res = await api_client.post(
+        f"/api/v1/competitions/{comp_key}/teams",
+        json={
+            "name": f"Gap Team {tag}",
+            "looking_for_roles": ["AI / ML Engineer"],
+            "required_skills": ["Python", "PyTorch", "Docker"],
+            "max_members": 3,
+        },
+        headers=hl1,
+    )
+    assert gap_team_res.status_code == 201
+
+    dup_team_res = await api_client.post(
+        f"/api/v1/competitions/{comp_key}/teams",
+        json={
+            "name": f"Dup Team {tag}",
+            "looking_for_roles": ["Business & Pitching"],
+            "required_skills": ["PyTorch", "Docker"],
+            "max_members": 3,
+        },
+        headers=hl2,
+    )
+    assert dup_team_res.status_code == 201
+
+    listed = await api_client.get(f"/api/v1/competitions/{comp_key}/teams", headers=hv)
+    assert listed.status_code == 200
+    teams = [t for t in listed.json()["teams"] if tag in t["name"]]
+    assert len(teams) == 2
+    assert teams[0]["name"] == f"Gap Team {tag}"
+    assert teams[0]["skill_match_score"] > teams[1]["skill_match_score"]
+    assert set(teams[0]["complementary_skills"]) == {"PyTorch", "Docker"}
+    assert teams[1]["complementary_skills"] == []

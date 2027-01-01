@@ -2813,6 +2813,38 @@
       "updated_at": "2026-12-19"
     },
     {
+      "id": "TASK-FIN-06",
+      "title": "Đồng bộ Mã nguồn với Báo cáo TLCN Đã nộp (WS1–WS7): Hybrid RAG, Ghép đội Vector Kỹ năng, Silver Detail, Discovery & Lịch Học vụ",
+      "cycle": "Cycle 12",
+      "scope": "TLCN (Phase 1)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Báo cáo THESIS-SUBMITTED-VER.md đã nộp và không thể chỉnh sửa; cần cập nhật mã nguồn để khớp tối đa với các tuyên bố trong báo cáo (ISO deadline sorting, Online Hybrid BM25+Qdrant+Cloudflare Cross-Encoder, ghép đội theo độ bù trừ vector kỹ năng, hiển thị 8 trường Silver cố vấn/điều kiện, Discovery 18 seed/5 hub/RSS + cron main-only, lịch học vụ 22-22-4 tuần trung lập và DuckDB SQL temporal blocking trong ER) đồng thời giữ nguyên 293 cột RTM, 15 bảng Gold, 40 tuyến API / 37 thao tác OpenAPI, giới hạn 512 MB RAM Render Free và thương hiệu trung lập DIR-027.",
+      "acceptance_criteria": [
+        "Triển khai đủ WS1–WS7 và đồng bộ openapi.json (37 ops), apps/web/types/api.d.ts, rtm-registry.yaml (293/293 cột, ACTIVE_E2E=218).",
+        "Tái dựng lại Gold Parquet trên Cloudflare R2 từ Silver Delta Lake (giữ nguyên 45 cuộc thi = 25 thật + 20 mô phỏng 2027) theo lịch học vụ 22–22–4 tuần và đạt DQ-05 50/50.",
+        "Xác nhận live endpoint Cloudflare Workers AI @cf/baai/bge-reranker-base HTTP 200, OWASP 8/8 gates, CI Data Gate 4/4 stages, ruff sạch và Next.js 16 build thành công."
+      ],
+      "deliverables": [
+        "src/acdp/api/services/gold_queries.py",
+        "src/acdp/api/services/rag_service.py",
+        "src/acdp/api/services/team_matching.py",
+        "src/acdp/v2/discovery_sources.py",
+        "src/acdp/v2/entity_resolution.py",
+        "src/acdp/v2/gold_star_schema.py",
+        "apps/web/components/charts/SeasonalityChart.tsx",
+        ".github/workflows/pipeline-discovery-refresh.yml",
+        "docs/deliverables/TASK-FIN-06-thesis-code-alignment.md",
+        "docs/deliverables/TASK-FIN-06-thesis-code-alignment-visual-dossier.html"
+      ],
+      "notes": "Hoàn tất 2027-01-01 theo yêu cầu đồng bộ mã nguồn với bản nộp THESIS-SUBMITTED-VER.md; giữ nguyên các ngoại lệ hạ tầng/phạm vi KLTN (Render Free, Groq qwen/qwen3.8-27b, ngân hàng đề thi, email nhắc hạn, fastembed optional, DIR-027 trung lập) kèm bảng ghi chú bảo vệ.",
+      "updated_at": "2027-01-01"
+    },
+    {
       "id": "TASK-ING-04",
       "title": "Luồng Nhập Link / Danh sách Link Tự động Trích xuất & Kiểm định Dữ liệu Thủ công (HITL DQ Review)",
       "cycle": "Cycle 09",

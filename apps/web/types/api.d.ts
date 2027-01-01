@@ -915,6 +915,28 @@ export interface components {
             organizers: string[];
             /** Partners And Sponsors */
             partners_and_sponsors: string[];
+            /** Official Rules Url */
+            official_rules_url?: string | null;
+            /** Organizer Contact */
+            organizer_contact?: string | null;
+            /** Requires Advisor */
+            requires_advisor?: boolean | null;
+            /** Team Registration Deadline Raw */
+            team_registration_deadline_raw?: string | null;
+            /**
+             * Required Skills
+             * @default []
+             */
+            required_skills: string[];
+            /**
+             * Allowed Majors
+             * @default []
+             */
+            allowed_majors: string[];
+            /** Is Individual Allowed */
+            is_individual_allowed?: boolean | null;
+            /** Eligibility Level */
+            eligibility_level?: string | null;
             /** Prizes */
             prizes: components["schemas"]["PrizeTierDTO"][];
             /** Timeline Stages */
@@ -1014,6 +1036,14 @@ export interface components {
              * @default false
              */
             viewer_is_leader: boolean;
+            /** Skill Match Score */
+            skill_match_score?: number | null;
+            /** Complementary Skills */
+            complementary_skills?: string[];
+            /** Matched Skills */
+            matched_skills?: string[];
+            /** Missing Team Skills */
+            missing_team_skills?: string[];
             /** Members */
             members?: components["schemas"]["TeamMemberDTO"][];
             /** Pending Requests */

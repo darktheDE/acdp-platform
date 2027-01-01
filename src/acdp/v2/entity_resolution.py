@@ -260,6 +260,7 @@ class EntityResolutionReport(BaseModel):
     blocking_comparisons: int = 0
     naive_comparisons: int = 0
     comparison_reduction_pct: float = 0.0
+    blocking_engine_used: str = "python"
     elapsed_ms: float = 0.0
 
     def to_console_table(self) -> str:
@@ -908,12 +909,41 @@ def fuse_competition_cluster(
 # ---------------------------------------------------------------------------
 
 
+def _generate_candidate_pairs_duckdb(profiles: list[_EntityProfile]) -> set[tuple[int, int]]:
+    """Generate temporal-blocked candidate pairs using DuckDB SQL self-join."""
+    con = duckdb.connect(":memory:")
+    try:
+        con.execute("CREATE TABLE _er_profiles (idx INTEGER, season_year INTEGER)")
+        con.executemany(
+            "INSERT INTO _er_profiles VALUES (?, ?)",
+            [(p.index, p.season_year) for p in profiles],
+        )
+        rows = con.execute(
+            """
+            SELECT a.idx, b.idx
+            FROM _er_profiles AS a
+            JOIN _er_profiles AS b
+              ON a.idx < b.idx
+             AND (
+                 a.season_year IS NULL
+                 OR b.season_year IS NULL
+                 OR a.season_year = b.season_year
+             )
+            ORDER BY a.idx, b.idx
+            """
+        ).fetchall()
+        return {(int(i), int(j)) for i, j in rows}
+    finally:
+        con.close()
+
+
 def resolve_competition_entities(
     competitions: list[Competition],
     *,
     source_label: str = "silver_batch",
     drop_without_official_site: bool = False,
     use_blocking: bool = True,
+    blocking_engine: Literal["auto", "python", "duckdb"] = "auto",
 ) -> tuple[list[Competition], EntityResolutionReport]:
     """Execute 5-stage ER (Normalization -> Blocking -> Matching -> Clustering -> Fusion)."""
     t0 = time.perf_counter()
@@ -927,25 +957,30 @@ def resolve_competition_entities(
 
     # Stage 2: Temporal Blocking (partition by season_year; unknown year joins all blocks)
     candidate_pairs: set[tuple[int, int]] = set()
+    blocking_engine_used = "python"
     if use_blocking:
-        blocks: dict[int, list[int]] = defaultdict(list)
-        unknown_indices: list[int] = []
-        for p in profiles:
-            if p.season_year is None:
-                unknown_indices.append(p.index)
-            else:
-                blocks[p.season_year].append(p.index)
+        if blocking_engine == "duckdb" or (blocking_engine == "auto" and n >= 100):
+            candidate_pairs = _generate_candidate_pairs_duckdb(profiles)
+            blocking_engine_used = "duckdb"
+        else:
+            blocks: dict[int, list[int]] = defaultdict(list)
+            unknown_indices: list[int] = []
+            for p in profiles:
+                if p.season_year is None:
+                    unknown_indices.append(p.index)
+                else:
+                    blocks[p.season_year].append(p.index)
 
-        for idxs in blocks.values():
-            for i in range(len(idxs)):
-                for j in range(i + 1, len(idxs)):
-                    a_idx, b_idx = idxs[i], idxs[j]
-                    candidate_pairs.add((min(a_idx, b_idx), max(a_idx, b_idx)))
+            for idxs in blocks.values():
+                for i in range(len(idxs)):
+                    for j in range(i + 1, len(idxs)):
+                        a_idx, b_idx = idxs[i], idxs[j]
+                        candidate_pairs.add((min(a_idx, b_idx), max(a_idx, b_idx)))
 
-        for u_idx in unknown_indices:
-            for other in profiles:
-                if other.index != u_idx:
-                    candidate_pairs.add((min(u_idx, other.index), max(u_idx, other.index)))
+            for u_idx in unknown_indices:
+                for other in profiles:
+                    if other.index != u_idx:
+                        candidate_pairs.add((min(u_idx, other.index), max(u_idx, other.index)))
     else:
         for i in range(n):
             for j in range(i + 1, n):
@@ -1053,6 +1088,7 @@ def resolve_competition_entities(
         blocking_comparisons=blocking_comps,
         naive_comparisons=naive_comparisons,
         comparison_reduction_pct=reduction_pct,
+        blocking_engine_used=blocking_engine_used,
         elapsed_ms=elapsed_ms,
     )
     return resolved, report

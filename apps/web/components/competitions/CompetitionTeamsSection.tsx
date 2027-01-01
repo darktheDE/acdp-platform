@@ -706,7 +706,25 @@ export function CompetitionTeamsSection({
                           Đang chờ đội trưởng duyệt
                         </span>
                       )}
+                      {team.skill_match_score !== null && team.skill_match_score !== undefined && (
+                        <span className="rounded-md border border-[var(--color-brand-primary)]/30 bg-[var(--color-brand-primary)]/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--color-brand-primary)]">
+                          Phù hợp kỹ năng: {team.skill_match_score}%
+                        </span>
+                      )}
                     </div>
+                    {(team.complementary_skills ?? []).length > 0 && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span className="text-[var(--color-text-muted)]">Kỹ năng bổ trợ:</span>
+                        {(team.complementary_skills ?? []).map((skill) => (
+                          <span
+                            key={skill}
+                            className="rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-[var(--color-status-success)] dark:bg-emerald-950/40"
+                          >
+                            +{skill}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     <div className="mt-1.5 flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
                       <span className="font-mono font-semibold text-[var(--color-text-primary)]">
                         {team.approved_count}/{team.max_members} thành viên

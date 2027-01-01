@@ -64,6 +64,29 @@ def _hydrate_gold_entities_from_r2(con: duckdb.DuckDBPyConnection) -> None:
         con.execute(f"CREATE OR REPLACE {ddl_kind} {entity} AS SELECT * FROM read_parquet('{s3_uri}')")
 
 
+def _hydrate_optional_silver_meta(con: duckdb.DuckDBPyConnection, local_dir: Path | None) -> None:
+    """Best-effort load of read-only Silver competitions metadata without failing offline Gold-only runs."""
+    try:
+        if local_dir is not None:
+            silver_env = os.environ.get("ACDP_SILVER_LOCAL_DIR", "").strip()
+            candidate = Path(silver_env) / "competitions.parquet" if silver_env else local_dir.parent / "silver" / "competitions.parquet"
+            if not candidate.is_file():
+                con.execute("DROP TABLE IF EXISTS silver_competitions_meta")
+                con.execute("DROP VIEW IF EXISTS silver_competitions_meta")
+                return
+            escaped = candidate.resolve().as_posix().replace("'", "''")
+            con.execute(f"CREATE OR REPLACE TABLE silver_competitions_meta AS SELECT * FROM read_parquet('{escaped}')")
+            return
+
+        bucket = settings.bucket_name.strip().strip("/")
+        ddl_kind = "TABLE" if settings.duckdb_r2_table_cache else "VIEW"
+        s3_uri = f"s3://{bucket}/silver/competitions.parquet"
+        con.execute(f"CREATE OR REPLACE {ddl_kind} silver_competitions_meta AS SELECT * FROM read_parquet('{s3_uri}')")
+    except Exception:
+        # Silver metadata enrichment is strictly optional; core 15 Gold entities stay healthy.
+        pass
+
+
 def _get_or_init_shared_connection() -> duckdb.DuckDBPyConnection:
     """Initialize a process-wide in-memory DuckDB connection backed by R2 httpfs or local CI Gold Parquet."""
     global _shared_con
@@ -87,6 +110,7 @@ def _get_or_init_shared_connection() -> duckdb.DuckDBPyConnection:
             else:
                 settings.configure_duckdb_r2(con)
                 _hydrate_gold_entities_from_r2(con)
+            _hydrate_optional_silver_meta(con, local_dir)
             _shared_con = con
             return _shared_con
         except Exception:
@@ -104,6 +128,7 @@ def refresh_duckdb_r2_connection() -> dict[str, Any]:
             _hydrate_gold_entities_from_local_dir(con, local_dir)
         else:
             _hydrate_gold_entities_from_r2(con)
+        _hydrate_optional_silver_meta(con, local_dir)
         row = con.execute("SELECT COUNT(*) FROM dim_competition").fetchone()
     invalidate_gold_mart_cache()
     elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)

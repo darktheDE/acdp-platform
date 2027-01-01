@@ -111,3 +111,69 @@ async def test_gold_mart_ttl_cache_reduces_repeated_queries_over_95_pct(api_clie
     assert cleared_stats["cached_entries"] == 0
     assert cleared_stats["hits"] == 0
     assert cleared_stats["misses"] == 0
+
+
+def test_deadline_asc_sorts_by_iso_date_not_raw_string() -> None:
+    """Ensure sort=deadline_asc orders '15/10/2026' before '02/11/2026' via dim_date.full_date."""
+    from datetime import date
+
+    import duckdb
+
+    from acdp.api.services.gold_queries import fetch_competitions, invalidate_gold_mart_cache
+
+    invalidate_gold_mart_cache()
+    con = duckdb.connect(":memory:")
+    try:
+        con.execute(
+            """
+            CREATE TABLE dim_date (
+                date_sk INTEGER PRIMARY KEY,
+                full_date DATE
+            );
+            INSERT INTO dim_date VALUES
+                (-1, NULL),
+                (20261015, DATE '2026-10-15'),
+                (20261102, DATE '2026-11-02');
+
+            CREATE TABLE fact_competitions (
+                competition_sk BIGINT PRIMARY KEY,
+                reg_deadline_date_sk INTEGER
+            );
+            INSERT INTO fact_competitions VALUES
+                (1, 20261102),
+                (2, 20261015),
+                (3, -1);
+
+            CREATE TABLE mart_competition_explorer (
+                competition_sk BIGINT,
+                competition_key VARCHAR,
+                name VARCHAR,
+                tagline VARCHAR,
+                canonical_url VARCHAR,
+                mode_canonical VARCHAR,
+                is_free BOOLEAN,
+                total_prize_vnd BIGINT,
+                has_scholarship BOOLEAN,
+                registration_status VARCHAR,
+                registration_deadline_raw VARCHAR,
+                domain_groups VARCHAR[],
+                domain_slugs VARCHAR[],
+                team_size_min SMALLINT,
+                team_size_max SMALLINT,
+                team_profile VARCHAR,
+                event_end_raw VARCHAR,
+                summary VARCHAR
+            );
+            INSERT INTO mart_competition_explorer VALUES
+                (1, 'k-nov', 'Contest Nov', NULL, 'https://nov.example.com', 'Online', TRUE, 100, FALSE, 'open', '02/11/2026', ['AI'], ['ai-data-science'], 1, 4, 'Small Team (2-4)', NULL, 'nov'),
+                (2, 'k-oct', 'Contest Oct', NULL, 'https://oct.example.com', 'Online', TRUE, 100, FALSE, 'open', '15/10/2026', ['AI'], ['ai-data-science'], 1, 4, 'Small Team (2-4)', NULL, 'oct'),
+                (3, 'k-tbd', 'Contest TBD', NULL, 'https://tbd.example.com', 'Online', TRUE, 100, FALSE, 'upcoming', 'TBD', ['AI'], ['ai-data-science'], 1, 4, 'Small Team (2-4)', NULL, 'tbd');
+            """
+        )
+        items, total = fetch_competitions(con, sort="deadline_asc", page=1, page_size=10)
+        assert total == 3
+        assert [i.competition_key for i in items] == ["k-oct", "k-nov", "k-tbd"]
+        assert date(2026, 10, 15) < date(2026, 11, 2)
+    finally:
+        con.close()
+        invalidate_gold_mart_cache()

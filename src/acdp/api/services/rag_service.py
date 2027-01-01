@@ -15,12 +15,13 @@ import asyncio
 import copy
 import hashlib
 import logging
+import math
 import os
 import re
 import threading
 import time
 import unicodedata
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
@@ -60,6 +61,7 @@ _gold_catalog_cache: tuple[float, list[dict[str, Any]]] | None = None
 
 _qdrant_client: QdrantClient | None = None
 _embeddings: CloudflareBgeM3Embedder | None = None
+_reranker: CloudflareCrossEncoderReranker | None = None
 _genai_client: Any = None
 _genai_clients_by_key: dict[str, Any] = {}
 _gemini_key_cooldowns: dict[str, float] = {}
@@ -320,6 +322,215 @@ def _get_embeddings() -> CloudflareBgeM3Embedder:
             model=settings.get_embedding_model(),
         )
     return _embeddings
+
+
+class CloudflareCrossEncoderReranker:
+    """Cloudflare Workers AI cross-encoder reranker (@cf/baai/bge-reranker-base)."""
+
+    def __init__(
+        self,
+        account_id: str,
+        api_token: str,
+        model: str = "@cf/baai/bge-reranker-base",
+        http_client: httpx.Client | None = None,
+        timeout_seconds: float = 8.0,
+    ) -> None:
+        self.account_id = account_id.strip()
+        self.api_token = api_token.strip()
+        self.model = model.strip() or "@cf/baai/bge-reranker-base"
+        self.http_client = http_client or httpx.Client(timeout=timeout_seconds)
+
+    @property
+    def endpoint_url(self) -> str:
+        return f"https://api.cloudflare.com/client/v4/accounts/{self.account_id}/ai/run/{self.model}"
+
+    def rerank(
+        self,
+        query: str,
+        texts: list[str],
+        top_k: int | None = None,
+    ) -> list[tuple[int, float]] | None:
+        """Score candidate texts with cross-encoder; return sorted (orig_index, score) pairs or None on fallback."""
+        if not self.account_id or not self.api_token or not query.strip() or not texts:
+            return None
+
+        limit = min(top_k, len(texts)) if top_k and top_k > 0 else len(texts)
+        payload = {
+            "query": query,
+            "contexts": [{"text": (t or " ")[:1500]} for t in texts],
+            "top_k": limit,
+        }
+        headers = {
+            "Authorization": f"Bearer {self.api_token}",
+            "Content-Type": "application/json",
+        }
+        try:
+            resp = self.http_client.post(self.endpoint_url, headers=headers, json=payload)
+            if resp.status_code in (401, 403, 429) or resp.status_code >= 500:
+                logger.warning(
+                    "Cloudflare cross-encoder reranker unavailable (HTTP %s); falling back to RRF order.",
+                    resp.status_code,
+                )
+                return None
+            resp.raise_for_status()
+            body = resp.json()
+            if isinstance(body, dict) and body.get("success") is False:
+                logger.warning("Cloudflare cross-encoder returned error payload: %s", body.get("errors"))
+                return None
+
+            raw_result = body.get("result") if isinstance(body, dict) else None
+            if isinstance(raw_result, dict) and isinstance(raw_result.get("response"), list):
+                items = raw_result["response"]
+            elif isinstance(raw_result, list):
+                items = raw_result
+            else:
+                logger.warning("Unexpected Cloudflare cross-encoder response format; falling back to RRF order.")
+                return None
+
+            parsed: list[tuple[int, float]] = []
+            seen_idx: set[int] = set()
+            for entry in items:
+                if not isinstance(entry, dict):
+                    continue
+                idx_val = entry.get("index") if "index" in entry else entry.get("id")
+                score_val = entry.get("score")
+                if idx_val is None or score_val is None:
+                    continue
+                idx = int(idx_val)
+                if 0 <= idx < len(texts) and idx not in seen_idx:
+                    seen_idx.add(idx)
+                    parsed.append((idx, float(score_val)))
+            if not parsed:
+                return None
+            parsed.sort(key=lambda pair: pair[1], reverse=True)
+            return parsed[:limit]
+        except Exception as exc:
+            logger.warning("Cloudflare cross-encoder reranker failed (%s); falling back to RRF order.", exc)
+            return None
+
+
+def _get_reranker() -> CloudflareCrossEncoderReranker:
+    """Return the process-wide Cloudflare Workers AI cross-encoder reranker."""
+    global _reranker
+    if _reranker is None:
+        _reranker = CloudflareCrossEncoderReranker(
+            account_id=settings.get_cloudflare_account_id(),
+            api_token=settings.cloudflare_api_token,
+            model=settings.cloudflare_reranker_model,
+        )
+    return _reranker
+
+
+def _tokenize_bm25_ascii(text: str) -> list[str]:
+    """Tokenize Vietnamese/English text via ASCII folding for stdlib-only BM25."""
+    return [tok for tok in re.findall(r"[a-z0-9]+", _norm_ascii(text)) if len(tok) >= 2]
+
+
+def _score_bm25_candidates(
+    query: str,
+    texts: list[str],
+    *,
+    k1: float = 1.5,
+    b: float = 0.75,
+) -> list[float]:
+    """Pure-Python BM25Okapi scoring over candidate chunks (zero optional dependencies)."""
+    n_docs = len(texts)
+    if n_docs == 0:
+        return []
+    q_tokens = _tokenize_bm25_ascii(query)
+    if not q_tokens:
+        return [0.0] * n_docs
+
+    doc_tokens = [_tokenize_bm25_ascii(t) for t in texts]
+    doc_lens = [len(toks) for toks in doc_tokens]
+    avgdl = (sum(doc_lens) / n_docs) or 1.0
+
+    df: Counter[str] = Counter()
+    tfs: list[Counter[str]] = []
+    for toks in doc_tokens:
+        tf = Counter(toks)
+        tfs.append(tf)
+        for tok in tf:
+            df[tok] += 1
+
+    scores: list[float] = []
+    for idx in range(n_docs):
+        tf = tfs[idx]
+        dl = doc_lens[idx]
+        denom_norm = k1 * (1.0 - b + b * (dl / avgdl))
+        score = 0.0
+        for q_tok in q_tokens:
+            freq = tf.get(q_tok, 0)
+            if freq <= 0:
+                continue
+            doc_freq = df.get(q_tok, 0)
+            idf = math.log(1.0 + (n_docs - doc_freq + 0.5) / (doc_freq + 0.5))
+            score += idf * (freq * (k1 + 1.0)) / (freq + denom_norm)
+        scores.append(score)
+    return scores
+
+
+def _point_candidate_text(pt: Any) -> str:
+    payload = pt.payload or {}
+    meta = payload.get("metadata") or {}
+    parts = [
+        str(meta.get("competition_name") or ""),
+        str(meta.get("domain") or ""),
+        str(payload.get("page_content") or ""),
+    ]
+    return " ".join(p for p in parts if p).strip()
+
+
+def _fuse_dense_and_bm25_rrf(
+    points: list[Any],
+    query: str,
+    *,
+    rrf_k: int = 60,
+) -> list[Any]:
+    """Fuse Qdrant dense rank order with pure-Python BM25 rank order using Reciprocal Rank Fusion."""
+    if len(points) <= 1:
+        return list(points)
+
+    texts = [_point_candidate_text(pt) for pt in points]
+    bm25_scores = _score_bm25_candidates(query, texts)
+    if all(s == 0.0 for s in bm25_scores):
+        return list(points)
+
+    bm25_order = sorted(range(len(points)), key=lambda i: (-bm25_scores[i], i))
+    bm25_ranks = {idx: rank for rank, idx in enumerate(bm25_order, start=1)}
+
+    fused: list[tuple[float, float, int, Any]] = []
+    for dense_idx, pt in enumerate(points):
+        dense_rank = dense_idx + 1
+        bm25_rank = bm25_ranks[dense_idx]
+        rrf_score = (1.0 / (rrf_k + dense_rank)) + (1.0 / (rrf_k + bm25_rank))
+        fused.append((rrf_score, bm25_scores[dense_idx], dense_idx, pt))
+
+    # Break exact RRF ties in favor of stronger BM25 lexical relevance, then dense rank.
+    fused.sort(key=lambda item: (-item[0], -item[1], item[2]))
+    # Keep original pt.score (dense cosine) intact for ABSTENTION_MIN_SCORE checks.
+    return [item[3] for item in fused]
+
+
+def _rerank_points_with_cross_encoder(
+    query: str,
+    points: list[Any],
+    *,
+    top_k: int,
+) -> list[Any]:
+    """Rerank fused candidates using Cloudflare @cf/baai/bge-reranker-base with graceful fallback."""
+    if len(points) <= 1 or not settings.rag_cross_encoder_enabled:
+        return points[:top_k]
+    if not settings.cloudflare_api_token.strip() or not settings.get_cloudflare_account_id():
+        return points[:top_k]
+
+    texts = [_point_candidate_text(pt) for pt in points]
+    ranked_pairs = _get_reranker().rerank(query=query, texts=texts, top_k=top_k)
+    if not ranked_pairs:
+        return points[:top_k]
+
+    reordered = [points[idx] for idx, _ in ranked_pairs]
+    return reordered[:top_k]
 
 
 def _get_genai():
@@ -1339,11 +1550,13 @@ def _retrieve_context_points(
     try:
         emb = _get_embeddings()
         query_vec = emb.embed_query(query_text)
+        use_hybrid = settings.rag_hybrid_bm25_enabled or settings.rag_cross_encoder_enabled
+        fetch_limit = max(cfg.limit * 2, 10) if (use_hybrid and cfg.limit > 1) else cfg.limit
         points = _query_qdrant_with_fallback(
             query_vec=query_vec,
             collection_name=collection_name,
             q_filter=q_filter,
-            limit=cfg.limit,
+            limit=fetch_limit,
             score_threshold=cfg.score_threshold,
         )
         # If Gold pre-filter is too strict and yields 0 chunks, relax Gold filter while keeping domain_filter
@@ -1353,10 +1566,14 @@ def _retrieve_context_points(
                 query_vec=query_vec,
                 collection_name=collection_name,
                 q_filter=relaxed_filter,
-                limit=cfg.limit,
+                limit=fetch_limit,
                 score_threshold=cfg.score_threshold,
             )
-        return points
+        if len(points) > 1 and settings.rag_hybrid_bm25_enabled:
+            points = _fuse_dense_and_bm25_rrf(points, query_text, rrf_k=settings.rag_rrf_k)
+        if len(points) > 1 and settings.rag_cross_encoder_enabled:
+            points = _rerank_points_with_cross_encoder(query_text, points, top_k=cfg.limit)
+        return points[: cfg.limit]
     except RagUnavailableError:
         gold_points = _fallback_duckdb_gold_search(message, domain_filter=active_domain, limit=cfg.limit)
         if gold_points:

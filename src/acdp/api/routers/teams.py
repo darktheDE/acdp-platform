@@ -31,6 +31,7 @@ from acdp.api.schemas.teams import (
     TeamUpdateRequest,
 )
 from acdp.api.services.gold_queries import fetch_competition_detail, fetch_competition_team_constraints
+from acdp.api.services.team_matching import compute_team_skill_match
 
 router = APIRouter(tags=["Teams"])
 
@@ -88,6 +89,9 @@ def _build_team_dto(
     team: CompetitionTeam,
     rows: list[tuple[TeamMembership, User, UserProfile | None]],
     viewer: User | None,
+    *,
+    viewer_profile: UserProfile | None = None,
+    competition_skills: list[str] | None = None,
 ) -> CompetitionTeamDTO:
     is_leader = viewer is not None and viewer.id == team.leader_user_id
     is_privileged = viewer is not None and viewer.role in {"lecturer", "admin"}
@@ -116,6 +120,30 @@ def _build_team_dto(
     pending_count = len(pending_rows)
     slots_remaining = max(0, team.max_members - approved_count)
 
+    match_score: int | None = None
+    complementary_skills: list[str] = []
+    matched_skills: list[str] = []
+    missing_team_skills: list[str] = []
+    if viewer_profile is not None:
+        existing_skills: list[str] = []
+        for _m, u, p in approved_rows:
+            if viewer is not None and u.id == viewer.id:
+                continue
+            if p is not None and p.skills_json:
+                existing_skills.extend(p.skills_json)
+        match = compute_team_skill_match(
+            viewer_skills=list(viewer_profile.skills_json or []),
+            viewer_roles=list(viewer_profile.preferred_roles_json or []),
+            team_required_skills=list(team.required_skills_json or []),
+            team_looking_roles=list(team.looking_for_roles_json or []),
+            existing_member_skills=existing_skills,
+            competition_skills=competition_skills,
+        )
+        match_score = match.match_score
+        complementary_skills = match.complementary_skills
+        matched_skills = match.matched_skills
+        missing_team_skills = match.missing_team_skills
+
     return CompetitionTeamDTO(
         id=team.id,
         competition_key=team.competition_key,
@@ -136,6 +164,10 @@ def _build_team_dto(
         viewer_membership_id=viewer_membership.id if viewer_membership else None,
         viewer_membership_status=viewer_membership.status if viewer_membership else None,  # type: ignore[arg-type]
         viewer_is_leader=is_leader,
+        skill_match_score=match_score,
+        complementary_skills=complementary_skills,
+        matched_skills=matched_skills,
+        missing_team_skills=missing_team_skills,
         members=[
             _to_member_dto(m, u, p, viewer=viewer, can_view_contact=can_view_contact)
             for m, u, p in approved_rows
@@ -196,6 +228,13 @@ async def _user_active_team_id(db: AsyncSession, user_id: UUID, competition_key:
     return res.scalars().first()
 
 
+async def _load_viewer_profile(db: AsyncSession, viewer: User | None) -> UserProfile | None:
+    if viewer is None:
+        return None
+    res = await db.execute(select(UserProfile).where(UserProfile.user_id == viewer.id))
+    return res.scalars().first()
+
+
 @router.get("/competitions/{competition_key}/teams", response_model=CompetitionTeamsResponse)
 async def list_competition_teams(
     competition_key: str,
@@ -214,6 +253,10 @@ async def list_competition_teams(
     is_solo_only = constraint.team_size_max == 1
     effective_max = _effective_cap(constraint.team_size_max)
 
+    comp_detail = fetch_competition_detail(con, competition_key)
+    comp_skills = list(comp_detail.required_skills) if comp_detail is not None else None
+    viewer_profile = await _load_viewer_profile(db, viewer)
+
     team_res = await db.execute(
         select(CompetitionTeam)
         .where(CompetitionTeam.competition_key == competition_key)
@@ -222,7 +265,24 @@ async def list_competition_teams(
     teams = list(team_res.scalars().all())
     grouped = await _load_team_rows(db, [t.id for t in teams])
 
-    dtos = [_build_team_dto(t, grouped.get(t.id, []), viewer) for t in teams]
+    dtos = [
+        _build_team_dto(
+            t,
+            grouped.get(t.id, []),
+            viewer,
+            viewer_profile=viewer_profile,
+            competition_skills=comp_skills,
+        )
+        for t in teams
+    ]
+    if viewer_profile is not None and any(d.skill_match_score is not None for d in dtos):
+        dtos.sort(
+            key=lambda d: (
+                0 if d.status == "recruiting" else 1,
+                -(d.skill_match_score if d.skill_match_score is not None else -1),
+                -d.created_at.timestamp(),
+            )
+        )
     viewer_active_team_id = (
         await _user_active_team_id(db, viewer.id, competition_key) if viewer is not None else None
     )
@@ -417,7 +477,9 @@ async def get_team_detail(
     team = res.scalars().first()
     if team is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy đội thi.")
-    return await _fetch_single_team_dto(db, team, viewer)
+    viewer_profile = await _load_viewer_profile(db, viewer)
+    grouped = await _load_team_rows(db, [team.id])
+    return _build_team_dto(team, grouped.get(team.id, []), viewer, viewer_profile=viewer_profile)
 
 
 @router.get("/teams/{team_id}/summary", response_model=TeamSummaryResponse)

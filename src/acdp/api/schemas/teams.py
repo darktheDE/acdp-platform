@@ -164,6 +164,10 @@ class CompetitionTeamDTO(BaseModel):
     viewer_membership_id: UUID | None = None
     viewer_membership_status: Literal["pending", "approved", "rejected", "withdrawn", "removed"] | None = None
     viewer_is_leader: bool = False
+    skill_match_score: int | None = None
+    complementary_skills: list[str] = Field(default_factory=list)
+    matched_skills: list[str] = Field(default_factory=list)
+    missing_team_skills: list[str] = Field(default_factory=list)
     members: list[TeamMemberDTO] = Field(default_factory=list)
     pending_requests: list[TeamMemberDTO] = Field(default_factory=list)
     created_at: datetime

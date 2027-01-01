@@ -39,6 +39,18 @@ export function buildTeamEmailSummaryText(
       `- Đơn vị tổ chức: ${organizersText}`,
       `- Nguồn tham khảo: ${competition.canonical_url}`,
     );
+    if (competition.official_rules_url && competition.official_rules_url !== competition.canonical_url) {
+      lines.push(`- Thể lệ chính thức: ${competition.official_rules_url}`);
+    }
+    if (competition.team_registration_deadline_raw) {
+      lines.push(`- Hạn chốt danh sách đội: ${competition.team_registration_deadline_raw}`);
+    }
+    if (competition.organizer_contact) {
+      lines.push(`- Liên hệ BTC: ${competition.organizer_contact}`);
+    }
+    if (competition.requires_advisor === true) {
+      lines.push("- Lưu ý: Cuộc thi yêu cầu giảng viên hướng dẫn / cố vấn xác nhận.");
+    }
   } else {
     lines.push(
       "- Trạng thái dữ liệu: Thông tin chi tiết cuộc thi hiện đã lưu trữ hoặc ngừng cập nhật.",

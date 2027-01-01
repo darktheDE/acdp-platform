@@ -300,3 +300,18 @@ def test_cli_audit_local_and_benchmark(tmp_path: Path) -> None:
     assert rc2 == 0
     bench_json = json.loads(out_bench.read_text(encoding="utf-8"))
     assert len(bench_json["measurements"]) == 4
+
+
+def test_duckdb_blocking_matches_python_blocking_exactly() -> None:
+    """Ensure DuckDB SQL temporal blocking produces identical clusters and keys as Python blocking."""
+    payload = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
+    comps = er._extract_competitions_from_json_payload(payload)
+
+    res_py, rep_py = er.resolve_competition_entities(comps, source_label="py_blk", blocking_engine="python")
+    res_duck, rep_duck = er.resolve_competition_entities(comps, source_label="duck_blk", blocking_engine="duckdb")
+
+    assert rep_py.blocking_engine_used == "python"
+    assert rep_duck.blocking_engine_used == "duckdb"
+    assert rep_duck.output_count == rep_py.output_count == 12
+    assert rep_duck.blocking_comparisons == rep_py.blocking_comparisons
+    assert [c.competition_key for c in res_duck] == [c.competition_key for c in res_py]

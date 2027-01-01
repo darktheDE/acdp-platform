@@ -370,7 +370,12 @@ export function TeamSummarySheet({ data }: { data: TeamSummaryResponse }) {
               </div>
             </div>
 
-            {(competition.target_audience || competition.location || competition.submission_platform) && (
+            {(competition.target_audience ||
+              competition.location ||
+              competition.submission_platform ||
+              competition.team_registration_deadline_raw ||
+              competition.organizer_contact ||
+              competition.requires_advisor === true) && (
               <div className="grid gap-2 border-t border-[var(--color-border)] pt-3 text-xs text-[var(--color-text-muted)] sm:grid-cols-2">
                 {competition.target_audience && (
                   <p>
@@ -388,6 +393,40 @@ export function TeamSummarySheet({ data }: { data: TeamSummaryResponse }) {
                     </span>
                   </p>
                 )}
+                {competition.team_registration_deadline_raw && (
+                  <p>
+                    <strong className="text-[var(--color-text-primary)]">Hạn chốt danh sách đội: </strong>
+                    <span className="font-mono">{competition.team_registration_deadline_raw}</span>
+                  </p>
+                )}
+                {competition.organizer_contact && (
+                  <p className="break-words">
+                    <strong className="text-[var(--color-text-primary)]">Liên hệ BTC: </strong>
+                    {competition.organizer_contact}
+                  </p>
+                )}
+                {competition.requires_advisor === true && (
+                  <div className="sm:col-span-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Yêu cầu giảng viên hướng dẫn / cố vấn xác nhận</span>
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {(competition.required_skills ?? []).length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--color-border)] pt-3 text-xs">
+                <span className="font-semibold text-[var(--color-text-primary)]">Kỹ năng yêu cầu:</span>
+                {(competition.required_skills ?? []).map((skill) => (
+                  <span
+                    key={skill}
+                    className="rounded-md bg-[var(--color-surface-subtle)] px-2 py-0.5 text-[11px] text-[var(--color-text-primary)]"
+                  >
+                    {skill}
+                  </span>
+                ))}
               </div>
             )}
 
@@ -415,18 +454,34 @@ export function TeamSummarySheet({ data }: { data: TeamSummaryResponse }) {
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3 text-xs">
-              <a
-                href={competition.canonical_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 font-semibold text-[var(--color-brand-primary)] hover:underline print:hidden"
-              >
-                <span>Trang chính thức BTC</span>
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
-              <p className="hidden font-mono text-[11px] text-slate-700 print:block">
-                Trang chính thức BTC: {competition.canonical_url}
-              </p>
+              <div className="flex flex-wrap items-center gap-4 print:hidden">
+                <a
+                  href={competition.canonical_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-semibold text-[var(--color-brand-primary)] hover:underline"
+                >
+                  <span>Trang chính thức BTC</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+                {competition.official_rules_url && competition.official_rules_url !== competition.canonical_url && (
+                  <a
+                    href={competition.official_rules_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 font-semibold text-[var(--color-text-primary)] hover:text-[var(--color-brand-primary)] hover:underline"
+                  >
+                    <span>Thể lệ chính thức</span>
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+              <div className="hidden space-y-0.5 font-mono text-[11px] text-slate-700 print:block">
+                <p>Trang chính thức BTC: {competition.canonical_url}</p>
+                {competition.official_rules_url && competition.official_rules_url !== competition.canonical_url && (
+                  <p>Thể lệ chính thức: {competition.official_rules_url}</p>
+                )}
+              </div>
             </div>
           </>
         )}
