@@ -42,10 +42,10 @@ _COVERED_GOLD_MARTS: tuple[str, ...] = (
 )
 
 _ALLOWED_SORTS: dict[str, str] = {
-    "prize_desc": "total_prize_vnd DESC, name ASC",
-    "prize_asc": "total_prize_vnd ASC, name ASC",
-    "name_asc": "name ASC",
-    "deadline_asc": "registration_deadline_raw ASC NULLS LAST, name ASC",
+    "prize_desc": "m.total_prize_vnd DESC, m.name ASC",
+    "prize_asc": "m.total_prize_vnd ASC, m.name ASC",
+    "name_asc": "m.name ASC",
+    "deadline_asc": "d.full_date ASC NULLS LAST, m.name ASC",
 }
 
 
@@ -315,16 +315,16 @@ def fetch_competitions(
 
         if q_norm:
             like = f"%{q_norm}%"
-            clauses.append("(name ILIKE ? OR COALESCE(summary, '') ILIKE ? OR COALESCE(tagline, '') ILIKE ?)")
+            clauses.append("(m.name ILIKE ? OR COALESCE(m.summary, '') ILIKE ? OR COALESCE(m.tagline, '') ILIKE ?)")
             params.extend([like, like, like])
         if domain_norm:
-            clauses.append("list_contains(domain_slugs, ?)")
+            clauses.append("list_contains(m.domain_slugs, ?)")
             params.append(domain_norm)
         if mode_norm:
-            clauses.append("LOWER(mode_canonical) = LOWER(?)")
+            clauses.append("LOWER(m.mode_canonical) = LOWER(?)")
             params.append(mode_norm)
         if is_free is not None:
-            clauses.append("is_free = ?")
+            clauses.append("m.is_free = ?")
             params.append(is_free)
 
         where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
@@ -333,23 +333,25 @@ def fetch_competitions(
         rows = con.execute(
             f"""
             SELECT
-                competition_key,
-                name,
-                tagline,
-                canonical_url,
-                mode_canonical,
-                is_free,
-                total_prize_vnd,
-                has_scholarship,
-                registration_status,
-                registration_deadline_raw,
-                domain_groups,
-                domain_slugs,
-                team_size_min,
-                team_size_max,
-                team_profile,
-                event_end_raw
-            FROM mart_competition_explorer
+                m.competition_key,
+                m.name,
+                m.tagline,
+                m.canonical_url,
+                m.mode_canonical,
+                m.is_free,
+                m.total_prize_vnd,
+                m.has_scholarship,
+                m.registration_status,
+                m.registration_deadline_raw,
+                m.domain_groups,
+                m.domain_slugs,
+                m.team_size_min,
+                m.team_size_max,
+                m.team_profile,
+                m.event_end_raw
+            FROM mart_competition_explorer AS m
+            LEFT JOIN fact_competitions AS f ON m.competition_sk = f.competition_sk
+            LEFT JOIN dim_date AS d ON f.reg_deadline_date_sk = d.date_sk
             {where_sql}
             ORDER BY {order_sql}
             """,
@@ -385,6 +387,53 @@ def fetch_competitions(
         return all_items[offset : offset + page_size], total
 
     return _gold_mart_cache.get_or_set(cache_key, _load)
+
+
+def _fetch_silver_meta_for_competition(
+    con: duckdb.DuckDBPyConnection, competition_key: str
+) -> dict[str, Any]:
+    """Read optional Silver advisor/eligibility metadata without changing the 15-table Gold schema."""
+    wanted_cols = (
+        "official_rules_url",
+        "organizer_contact",
+        "requires_advisor",
+        "team_registration_deadline",
+        "required_skills",
+        "allowed_majors",
+        "is_individual_allowed",
+        "eligibility_level",
+    )
+    try:
+        exists_row = con.execute(
+            """
+            SELECT COUNT(*)
+            FROM information_schema.tables
+            WHERE table_name = 'silver_competitions_meta'
+            """
+        ).fetchone()
+        if not exists_row or int(exists_row[0]) == 0:
+            return {}
+
+        desc_rows = con.execute("DESCRIBE silver_competitions_meta").fetchall()
+        available_cols = {str(r[0]) for r in desc_rows}
+        if "competition_key" not in available_cols:
+            return {}
+
+        select_cols = [c for c in wanted_cols if c in available_cols]
+        if not select_cols:
+            return {}
+
+        cols_sql = ", ".join(select_cols)
+        meta_row = con.execute(
+            f"SELECT {cols_sql} FROM silver_competitions_meta WHERE competition_key = ? LIMIT 1",
+            [competition_key],
+        ).fetchone()
+        if meta_row is None:
+            return {}
+
+        return dict(zip(select_cols, meta_row, strict=False))
+    except Exception:
+        return {}
 
 
 def fetch_competition_detail(con: duckdb.DuckDBPyConnection, competition_key: str) -> CompetitionDetailDTO | None:
@@ -446,6 +495,7 @@ def fetch_competition_detail(con: duckdb.DuckDBPyConnection, competition_key: st
             """,
             [comp_sk],
         ).fetchall()
+        silver_meta = _fetch_silver_meta_for_competition(con, str(row[1]))
 
         return CompetitionDetailDTO(
             competition_key=str(row[1]),
@@ -470,6 +520,22 @@ def fetch_competition_detail(con: duckdb.DuckDBPyConnection, competition_key: st
             challenge_overview=row[20],
             organizers=list(row[21] or []),
             partners_and_sponsors=list(row[22] or []),
+            official_rules_url=silver_meta.get("official_rules_url"),
+            organizer_contact=silver_meta.get("organizer_contact"),
+            requires_advisor=(
+                bool(silver_meta["requires_advisor"])
+                if silver_meta.get("requires_advisor") is not None
+                else None
+            ),
+            team_registration_deadline_raw=silver_meta.get("team_registration_deadline"),
+            required_skills=list(silver_meta.get("required_skills") or []),
+            allowed_majors=list(silver_meta.get("allowed_majors") or []),
+            is_individual_allowed=(
+                bool(silver_meta["is_individual_allowed"])
+                if silver_meta.get("is_individual_allowed") is not None
+                else None
+            ),
+            eligibility_level=silver_meta.get("eligibility_level"),
             prizes=[
                 PrizeTierDTO(
                     tier_rank=int(p[0]),

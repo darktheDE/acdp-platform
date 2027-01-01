@@ -47,6 +47,14 @@ class CompetitionDetailDTO(CompetitionSummaryDTO):
     challenge_overview: str | None = None
     organizers: list[str]
     partners_and_sponsors: list[str]
+    official_rules_url: str | None = None
+    organizer_contact: str | None = None
+    requires_advisor: bool | None = None
+    team_registration_deadline_raw: str | None = None
+    required_skills: list[str] = []
+    allowed_majors: list[str] = []
+    is_individual_allowed: bool | None = None
+    eligibility_level: str | None = None
     prizes: list[PrizeTierDTO]
     timeline_stages: list[TimelineStageDTO]
 

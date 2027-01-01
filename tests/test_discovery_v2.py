@@ -210,3 +210,15 @@ def test_upload_manifest_to_r2(monkeypatch: pytest.MonkeyPatch) -> None:
     assert fake_s3.put_object.call_count == 3
     first_call_body = json.loads(fake_s3.put_object.call_args_list[0].kwargs["Body"].decode("utf-8"))
     assert first_call_body["total_deduplicated"] == 1
+
+
+def test_tier1_source_registry_matches_thesis_counts() -> None:
+    """Verify Discovery Tier 1 registry holds 18 verified seeds, 5 hubs, and active RSS feeds."""
+    from acdp.v2.discovery_sources import CURATED_SEED_URLS, DEFAULT_RSS_FEEDS, DEFAULT_VIETNAM_HUBS
+
+    assert len(CURATED_SEED_URLS) == 18
+    assert len(set(CURATED_SEED_URLS)) == 18
+    assert len(DEFAULT_VIETNAM_HUBS) == 5
+    hub_names = {h.name for h in DEFAULT_VIETNAM_HUBS}
+    assert hub_names == {"ybox", "khoahoctre", "vnoi", "topdev", "luma"}
+    assert len(DEFAULT_RSS_FEEDS) >= 2

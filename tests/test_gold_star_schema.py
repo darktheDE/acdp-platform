@@ -44,6 +44,14 @@ def test_date_resolution_and_academic_terms() -> None:
     assert gold.resolve_date_sk("17/07/2026") == 20260717
     assert gold.map_academic_term(date(2026, 7, 17)) == ("2025-2026", "Hè")
 
+    # Exact 22-22-4 week academic calendar boundaries
+    assert gold.map_academic_term(date(2026, 8, 17)) == ("2026-2027", "HK1")
+    assert gold.map_academic_term(date(2027, 1, 16)) == ("2026-2027", "HK1")
+    assert gold.map_academic_term(date(2027, 1, 17)) == ("2026-2027", "HK2")
+    assert gold.map_academic_term(date(2027, 7, 10)) == ("2026-2027", "HK2")
+    assert gold.map_academic_term(date(2027, 7, 11)) == ("2026-2027", "Hè")
+    assert gold.map_academic_term(date(2027, 8, 16)) == ("2026-2027", "Hè")
+
     assert gold.resolve_date_sk("07/2026") == 20260701
     assert gold.resolve_date_sk("Tháng 11/2026") == 20261101
     assert gold.resolve_date_sk("TBD") == -1

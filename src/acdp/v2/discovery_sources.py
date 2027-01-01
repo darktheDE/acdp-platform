@@ -192,7 +192,10 @@ DEFAULT_GDELT_QUERIES: list[str] = [
     '("cuoc thi" OR "hoi thi") ("tri tue nhan tao" OR "du lieu" OR "lap trinh") vietnam',
 ]
 
-DEFAULT_RSS_FEEDS: list[tuple[str, str]] = []
+DEFAULT_RSS_FEEDS: list[tuple[str, str]] = [
+    ("vnexpress_khoahoc", "https://vnexpress.net/rss/khoa-hoc.rss"),
+    ("tuoitre_khoahoc", "https://tuoitre.vn/rss/khoa-hoc.rss"),
+]
 
 DEFAULT_SITEMAP_URLS: list[str] = [
     "https://ybox.vn/sitemap.xml",
@@ -212,6 +215,8 @@ DEFAULT_VIETNAM_HUBS: list[HubSourceConfig] = [
     HubSourceConfig(name="ybox", url="https://ybox.vn/cuoc-thi", link_contains=("/cuoc-thi/", "/tin-tuyen-dung/")),
     HubSourceConfig(name="khoahoctre", url="https://khoahoctre.com.vn/", link_contains=("cuoc-thi", "hoi-thi", "giai-thuong", "eureka")),
     HubSourceConfig(name="vnoi", url="https://vnoi.info/", link_contains=("icpc", "olp", "contest", "ky-thi", "cuoc-thi")),
+    HubSourceConfig(name="topdev", url="https://topdev.vn/blog/category/su-kien/", link_contains=("hackathon", "cuoc-thi", "coding", "ai", "su-kien")),
+    HubSourceConfig(name="luma", url="https://lu.ma/ho-chi-minh-city", link_contains=("hackathon", "ai", "buildathon", "data", "tech")),
 ]
 
 CURATED_SEED_URLS: list[str] = [
@@ -225,4 +230,12 @@ CURATED_SEED_URLS: list[str] = [
     "https://dataforlife.vn/",
     "https://vietnamdatathon.com/",
     "https://challenge.zalo.ai/",
+    "https://qvic.vn/",
+    "https://event.navercorp.vn/",
+    "https://ai-arena-vietnam.vnu.edu.vn/",
+    "https://aichallenge.hochiminhcity.gov.vn/",
+    "https://www.rmithackaventure.com/",
+    "https://www.datathon.site/",
+    "https://hbac.io.vn/",
+    "https://cyber2026.kcntt.edu.vn/",
 ]

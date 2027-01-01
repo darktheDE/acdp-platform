@@ -2415,6 +2415,88 @@
             "type": "array",
             "title": "Partners And Sponsors"
           },
+          "official_rules_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Rules Url"
+          },
+          "organizer_contact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizer Contact"
+          },
+          "requires_advisor": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requires Advisor"
+          },
+          "team_registration_deadline_raw": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Registration Deadline Raw"
+          },
+          "required_skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Required Skills",
+            "default": []
+          },
+          "allowed_majors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Majors",
+            "default": []
+          },
+          "is_individual_allowed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Individual Allowed"
+          },
+          "eligibility_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eligibility Level"
+          },
           "prizes": {
             "items": {
               "$ref": "#/components/schemas/PrizeTierDTO"
@@ -2712,6 +2794,38 @@
             "type": "boolean",
             "title": "Viewer Is Leader",
             "default": false
+          },
+          "skill_match_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Match Score"
+          },
+          "complementary_skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Complementary Skills"
+          },
+          "matched_skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Matched Skills"
+          },
+          "missing_team_skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Team Skills"
           },
           "members": {
             "items": {

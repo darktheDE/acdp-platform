@@ -21,6 +21,14 @@ function extractHost(urlStr: string): string {
   }
 }
 
+function formatEligibilityLabel(level: string | null | undefined): string | null {
+  if (!level || level === "unknown") return null;
+  if (level === "undergraduate") return "Sinh viên đại học";
+  if (level === "all_students") return "Học sinh / Sinh viên";
+  if (level === "open") return "Mở rộng mọi đối tượng";
+  return level;
+}
+
 export default async function CompetitionDetailPage({
   params,
 }: {
@@ -117,6 +125,17 @@ export default async function CompetitionDetailPage({
             <span>Nguồn tham khảo</span>
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
           </a>
+          {comp.official_rules_url && comp.official_rules_url !== comp.canonical_url && (
+            <a
+              href={comp.official_rules_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-surface-subtle)]"
+            >
+              <span>Thể lệ chính thức</span>
+              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            </a>
+          )}
           <Link
             href={copilotHref}
             className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-surface-subtle)]"
@@ -239,6 +258,52 @@ export default async function CompetitionDetailPage({
               <p className="text-[var(--color-text-muted)]">
                 <strong>Nền tảng nộp bài:</strong> {comp.submission_platform}
               </p>
+            )}
+            {comp.team_registration_deadline_raw && (
+              <p className="text-[var(--color-text-muted)]">
+                <strong>Hạn chốt đội:</strong> {comp.team_registration_deadline_raw}
+              </p>
+            )}
+            {comp.is_individual_allowed !== null && comp.is_individual_allowed !== undefined && (
+              <p className="text-[var(--color-text-muted)]">
+                <strong>Thi cá nhân:</strong>{" "}
+                {comp.is_individual_allowed ? "Cho phép đăng ký 1 người" : "Yêu cầu theo đội"}
+              </p>
+            )}
+            {formatEligibilityLabel(comp.eligibility_level) && (
+              <p className="text-[var(--color-text-muted)]">
+                <strong>Bậc đối tượng:</strong> {formatEligibilityLabel(comp.eligibility_level)}
+              </p>
+            )}
+            {comp.requires_advisor !== null && comp.requires_advisor !== undefined && (
+              <p className="text-[var(--color-text-muted)]">
+                <strong>Yêu cầu cố vấn:</strong> {comp.requires_advisor ? "Có yêu cầu cố vấn" : "Không bắt buộc"}
+              </p>
+            )}
+            {comp.organizer_contact && (
+              <p className="break-words text-[var(--color-text-muted)]">
+                <strong>Liên hệ BTC:</strong> {comp.organizer_contact}
+              </p>
+            )}
+            {(comp.allowed_majors ?? []).length > 0 && (
+              <p className="text-[var(--color-text-muted)]">
+                <strong>Ngành ưu tiên:</strong> {(comp.allowed_majors ?? []).join(", ")}
+              </p>
+            )}
+            {(comp.required_skills ?? []).length > 0 && (
+              <div className="pt-1">
+                <p className="mb-1.5 font-semibold text-[var(--color-text-primary)]">Kỹ năng yêu cầu:</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {(comp.required_skills ?? []).map((skill) => (
+                    <span
+                      key={skill}
+                      className="rounded-md bg-[var(--color-surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-text-primary)]"
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
         </aside>

@@ -170,6 +170,24 @@ class AppConfig(BaseSettings):
     cloudflare_api_token: str = Field(default="")
     cloudflare_account_id: str = Field(default="")
     cloudflare_embedding_model: str = Field(default="")
+    cloudflare_reranker_model: str = Field(
+        default="@cf/baai/bge-reranker-base",
+        description="Cloudflare Workers AI Cross-Encoder model ID",
+    )
+    rag_hybrid_bm25_enabled: bool = Field(
+        default=True,
+        description="Fuse Qdrant dense retrieval with pure-Python BM25 via RRF",
+    )
+    rag_cross_encoder_enabled: bool = Field(
+        default=True,
+        description="Enable Cloudflare Workers AI @cf/baai/bge-reranker-base cross-encoder reranking",
+    )
+    rag_rrf_k: int = Field(
+        default=60,
+        ge=1,
+        le=200,
+        description="Reciprocal Rank Fusion constant k",
+    )
     ollama_base_url: str = Field(default="http://localhost:11434")
     embedding_model: str = Field(default="@cf/baai/bge-m3")
     chat_model: str = Field(default="gemini-3.5-flash-lite")

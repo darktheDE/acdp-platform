@@ -831,25 +831,21 @@ field_audit_ledger:
         consumers: [US-11]
         rationale: "Mô tả chi tiết quy định đội truyền xuống mart_competition_explorer (giữ ở mart, chưa render thẻ UI riêng)."
       is_individual_allowed:
-        disposition: PLANNED_CYCLE_08_09
+        disposition: ACTIVE_E2E
         consumers: [US-11]
-        target_task: TASK-SRV-02
-        rationale: "Cờ cho phép thi cá nhân (G2) tách bạch với đội nhóm ở TASK-SRV-02."
+        rationale: "Cờ cho phép thi cá nhân (G2) đọc từ Silver metadata và hiển thị trên CompetitionDetailDTO."
       eligibility_level:
-        disposition: PLANNED_CYCLE_08_09
+        disposition: ACTIVE_E2E
         consumers: [US-09, US-12]
-        target_task: TASK-SRV-02
-        rationale: "Bậc học cấu trúc (G2) phục vụ lọc ODCS C08 và ghép đội phù hợp sinh viên đại học."
+        rationale: "Bậc học cấu trúc (G2) hiển thị trên CompetitionDetailDTO và phục vụ lọc ODCS C08."
       allowed_majors:
-        disposition: PLANNED_CYCLE_08_09
+        disposition: ACTIVE_E2E
         consumers: [US-12]
-        target_task: TASK-SRV-04
-        rationale: "Ngành học được phép dự thi (G2) phục vụ đối chiếu với user_profiles.major ở TASK-SRV-04."
+        rationale: "Ngành học được phép dự thi (G2) hiển thị trên CompetitionDetailDTO."
       required_skills:
-        disposition: PLANNED_CYCLE_08_09
+        disposition: ACTIVE_E2E
         consumers: [US-14]
-        target_task: TASK-SRV-04
-        rationale: "Kỹ năng yêu cầu (G3) phục vụ đối chiếu Mini-CV và RAG cá nhân hóa tại TASK-SRV-04."
+        rationale: "Kỹ năng yêu cầu (G3) hiển thị trên CompetitionDetailDTO, One-Pager và ghép đội vector kỹ năng."
       mode:
         disposition: ACTIVE_E2E
         consumers: [US-03, US-21, US-24]
@@ -891,10 +887,9 @@ field_audit_ledger:
         consumers: [US-22]
         rationale: "Chuỗi ngày kết thúc sự kiện gốc giữ để đối soát duration_days."
       team_registration_deadline:
-        disposition: PLANNED_CYCLE_08_09
+        disposition: ACTIVE_E2E
         consumers: [US-15]
-        target_task: TASK-SRV-02
-        rationale: "Chuỗi hạn đăng ký đội riêng (G4) chuẩn bị cho TASK-SRV-02/03."
+        rationale: "Chuỗi hạn đăng ký đội riêng (G4) hiển thị trên CompetitionDetailDTO và One-Pager."
       registration_start_date:
         disposition: GOVERNANCE_RETAIN
         consumers: [US-04]
@@ -926,20 +921,17 @@ field_audit_ledger:
         consumers: [US-06]
         rationale: "Nền tảng nộp bài hiển thị trên CompetitionDetailDTO."
       official_rules_url:
-        disposition: PLANNED_CYCLE_08_09
+        disposition: ACTIVE_E2E
         consumers: [US-17]
-        target_task: TASK-SRV-03
-        rationale: "Link thể lệ gốc (G4) cần đưa lên mart_competition_explorer cho One-Pager GVHD ở TASK-SRV-03."
+        rationale: "Link thể lệ gốc (G4) hiển thị trên CompetitionDetailDTO và One-Pager cố vấn."
       organizer_contact:
-        disposition: PLANNED_CYCLE_08_09
+        disposition: ACTIVE_E2E
         consumers: [US-17]
-        target_task: TASK-SRV-03
-        rationale: "Email/fanpage BTC (G4) phục vụ One-Pager GVHD ở TASK-SRV-03."
+        rationale: "Email/kênh liên hệ BTC (G4) hiển thị trên CompetitionDetailDTO và One-Pager cố vấn."
       requires_advisor:
-        disposition: PLANNED_CYCLE_08_09
+        disposition: ACTIVE_E2E
         consumers: [US-17]
-        target_task: TASK-SRV-03
-        rationale: "Cờ yêu cầu GVHD (G4) phục vụ cảnh báo trên màn hình đội ở TASK-SRV-03."
+        rationale: "Cờ yêu cầu cố vấn (G4) hiển thị trên CompetitionDetailDTO và cảnh báo One-Pager."
       source_url:
         disposition: GOVERNANCE_RETAIN
         consumers: []
