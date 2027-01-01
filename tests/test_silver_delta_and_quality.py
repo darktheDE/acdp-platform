@@ -117,7 +117,7 @@ def test_dynamic_registration_status_and_organizer_dedup_and_tiering(tmp_path: P
             target_audience="Sinh viên đại học",
             mode="hybrid",
             registration_status="upcoming",
-            registration_deadline="12/2026",
+            registration_deadline="12/2027",
             total_prize_pool="2.540.000.000 VND",
         ),
         Competition(
