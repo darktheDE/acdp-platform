@@ -40,7 +40,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: main
-          fetch-depth: 2
+          fetch-depth: 10
 
       - name: Compute path-aware deploy flags
         id: scope
@@ -53,6 +53,17 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             deploy_backend="true"
             deploy_frontend="true"
+          elif git rev-parse --verify HEAD^2 >/dev/null 2>&1; then
+            changed="$(git diff --name-only HEAD^1 HEAD || true)"
+            while IFS= read -r f; do
+              [ -z "$f" ] && continue
+              if [[ "$f" =~ ^(src/|Dockerfile\.api$|pyproject\.toml$|uv\.lock$|render\.yaml$) ]]; then
+                deploy_backend="true"
+              fi
+              if [[ "$f" =~ ^apps/web/ ]]; then
+                deploy_frontend="true"
+              fi
+            done <<< "$changed"
           elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
             changed="$(git diff --name-only HEAD~1 HEAD || true)"
             while IFS= read -r f; do

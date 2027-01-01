@@ -63,18 +63,18 @@ export function LogoMark({ size = 32, className, ...props }: LogoProps) {
 }
 
 /**
- * Biến thể 2: LogoFull (Biểu tượng + Wordmark cho Top Navbar & Trang Auth)
+ * Biến thể 2: LogoFull (Biểu tượng + Wordmark trung lập theo DIR-027 cho Top Navbar & Trang Auth)
  */
 export function LogoFull({ className = "h-9 w-auto" }: { className?: string }) {
   return (
     <div className={`inline-flex items-center gap-2.5 select-none ${className}`}>
       <LogoMark size={34} />
       <div className="flex flex-col leading-none">
-        <span className="font-sans text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50">
-          ACDP<span className="text-[#C2410C]">.</span>
+        <span className="font-sans text-lg font-bold tracking-tight text-[var(--color-text-primary)]">
+          ACDP<span className="text-[var(--color-brand-accent)]">.</span>
         </span>
-        <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-slate-600 dark:text-slate-400">
-          HCM-UTE Data Lakehouse
+        <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--color-text-muted)]">
+          Cổng Cuộc thi Công nghệ
         </span>
       </div>
     </div>
@@ -196,19 +196,28 @@ apps/web/
 │   ├── globals.css                  # Tailwind v4 @theme & Dark CSS variables
 │   ├── page.tsx                     # Landing / Điều hướng thông minh tới Explorer & Dashboard
 │   ├── competitions/
-│   │   ├── page.tsx                 # Explorer: Grid thẻ cuộc thi, bộ lọc faceted, thanh tìm kiếm
-│   │   └── [key]/page.tsx           # Chi tiết cuộc thi: Timeline từng vòng, Bảng giải thưởng, Nút Lưu (Bookmark)
-│   ├── dashboard/page.tsx           # Faculty & Student Analytics Dashboard (4 KPI cards + 5 Recharts widgets)
-│   ├── copilot/page.tsx             # Giao diện hỏi đáp RAG đa phiên kèm bảng Trích dẫn nguồn (Side-by-Side Citations)
-│   ├── bookmarks/page.tsx           # Danh sách cuộc thi thí sinh đã lưu + ghi chú cá nhân
+│   │   ├── page.tsx                 # Explorer: Grid thẻ cuộc thi, bộ lọc faceted, sắp xếp deadline_asc
+│   │   └── [key]/page.tsx           # Chi tiết: Timeline, Giải thưởng, 8 trường Silver, Ghép đội & Bookmark
+│   ├── dashboard/page.tsx           # Analytics Dashboard (4 KPI cards + 5 Recharts widgets, HK1/HK2/Hè)
+│   ├── copilot/page.tsx             # Trợ lý thể lệ RAG (render Markdown + trích dẫn URL kiểm chứng)
+│   ├── bookmarks/page.tsx           # Danh sách cuộc thi đã lưu + ghi chú cá nhân
+│   ├── profile/page.tsx             # Hồ sơ Mini-CV, kỹ năng, vai trò & tệp PDF
+│   ├── teams/
+│   │   ├── page.tsx                 # Danh sách đội thi của tôi & yêu cầu gia nhập
+│   │   └── [teamId]/page.tsx        # Chi tiết đội & Phiếu tổng hợp A4 gửi giảng viên
+│   ├── admin/page.tsx               # Bảng điều khiển Quản trị RBAC & sức khỏe dịch vụ
 │   └── login/page.tsx               # Đăng nhập / Đăng ký tài khoản (PostgreSQL 18 Auth)
 ├── components/
-│   ├── brand/AcdpLogo.tsx           # LogoMark, LogoFull, LogoMonochrome
-│   ├── charts/                      # Client components bọc Recharts (DomainBarChart, SeasonalityChart, ModeDonut...)
+│   ├── brand/AcdpLogo.tsx           # LogoMark, LogoFull (trung lập), LogoMonochrome
+│   ├── charts/                      # Client components bọc Recharts (DomainBarChart, SeasonalityChart...)
+│   ├── competitions/                # CompetitionCard, CompetitionTeamsSection, FilterSidebar, BookmarkButton
+│   ├── teams/                       # TeamSummarySheet (Phiếu tổng hợp A4)
+│   ├── copilot/                     # CopilotWorkspace (react-markdown + remark-gfm)
 │   ├── layout/                      # AppShell, TopNav, ThemeToggle, MobileNavDrawer
-│   └── ui/                          # CompetitionCard, CitationChip, PrizeBadge, Skeletons
+│   └── ui/                          # CitationChip, PrizeBadge, Skeletons
 ├── lib/
-│   └── api-client.ts                # Fetch wrapper đọc kiểu từ types/api.d.ts
+│   ├── api-client.ts                # Fetch wrapper đọc kiểu từ types/api.d.ts
+│   └── team-summary.ts              # Sinh nội dung phiếu A4 & email mẫu kèm trường Silver
 └── types/
     └── api.d.ts                     # Sinh tự động từ FastAPI OpenAPI 3.1 (Không chỉnh sửa thủ công)
 ```
@@ -219,13 +228,15 @@ Bảng ánh xạ chính xác từng Widget trên giao diện với nguồn dữ 
 | :--- | :--- | :--- | :--- | :--- |
 | `/dashboard` | Hàng 4 KPI Summary Cards | Số lớn `tabular-nums`, badge phụ | `GET /api/v1/analytics/overview` | `mart_kpi_overview` |
 | `/dashboard` | Biểu đồ Ngành & Giải thưởng | Recharts `BarChart` ngang + Tooltip chia tỷ trọng | `GET /api/v1/analytics/overview` | `mart_domain_analytics` |
-| `/dashboard` | Biểu đồ Mùa vụ theo Học kỳ | Recharts `ComposedChart` (`Bar` số cuộc thi + `Line` tổng giải thưởng) theo `HK1`/`HK2`/`Hè` | `GET /api/v1/analytics/seasonality` | `mart_seasonality_academic` |
+| `/dashboard` | Biểu đồ Mùa vụ (`Theo tháng` / `Theo học kỳ`) | Recharts `ComposedChart` (`Bar` số cuộc thi + `Line` tổng giải thưởng) có nút chuyển `HK1 · HK2 · Hè` (`22–22–4` tuần) | `GET /api/v1/analytics/seasonality` | `mart_seasonality_academic` |
 | `/dashboard` | Biểu đồ Hình thức & Quy mô Đội | Recharts `PieChart` (Donut) + Stacked Bar `team_profile` | `GET /api/v1/analytics/overview` | `mart_team_and_mode_matrix` |
 | `/dashboard` | Bảng Hệ sinh thái BTC & Nhà tài trợ | Horizontal ranking bars phân tách Organizer vs Sponsor | `GET /api/v1/analytics/overview` | `mart_organizer_ecosystem` |
-| `/competitions` | Danh sách & Bộ lọc Đa chiều | Cards 3 cột, bộ lọc Sidebar (`Ngành`, `Online/Offline`, `Miễn phí`) | `GET /api/v1/competitions` | `mart_competition_explorer` |
-| `/competitions/[key]` | Lịch trình & Cơ cấu Giải thưởng | Vertical Timeline Stepper + Prize Tier Table + Bookmark Button | `GET /api/v1/competitions/{key}` | `dim_competition`, `fact_prize_tiers`, `fact_timeline_stages` |
-| `/copilot` | Khung Chat & Sidebar Phiên hỏi đáp | Chat stream + Panel trích dẫn URL mở rộng bên phải | `POST /api/v1/rag/chat`, `GET /api/v1/rag/sessions` | Qdrant (`acdp_competitions`) + PostgreSQL (`chat_*`) |
+| `/competitions` | Danh sách & Bộ lọc Đa chiều | Cards 3 cột, bộ lọc Sidebar (`Ngành`, `Online/Offline`, `Miễn phí`, `sort=deadline_asc`) | `GET /api/v1/competitions` | `mart_competition_explorer`, `fact_competitions`, `dim_date` |
+| `/competitions/[key]` | Lịch trình, Giải thưởng, Silver Meta & Ghép đội | Timeline + Prize Table + 8 trường Silver + `CompetitionTeamsSection` (`Phù hợp kỹ năng: XX%`, `+skill` chips) | `GET /api/v1/competitions/{key}`, `/teams` | `dim_competition`, `fact_prize_tiers`, `fact_timeline_stages`, `silver_competitions_meta` |
+| `/copilot` | Khung Chat & Sidebar Phiên hỏi đáp | Chat stream (Markdown) + Panel trích dẫn URL mở rộng bên phải | `POST /api/v1/rag/chat`, `GET /api/v1/rag/sessions` | Qdrant (`acdp_competitions_bge_m3`) + PostgreSQL (`chat_*`) |
 | `/bookmarks` | Danh sách Theo dõi Cá nhân | Cards gọn + Cảnh báo nếu `is_archived=True` | `GET /api/v1/bookmarks` | PostgreSQL `saved_competitions` + `mart_competition_explorer` |
+| `/profile` & `/teams/[teamId]` | Hồ sơ Mini-CV & Phiếu tổng hợp A4 | Form kỹ năng/vai trò/PDF & chế độ in `window.print()` kèm 8 trường Silver | `/api/v1/profile`, `/api/v1/teams/*` | PostgreSQL `user_profiles`, `competition_teams`, `team_memberships` |
+| `/admin` | Bảng Quản trị RBAC | Trạng thái PG/DuckDB/Qdrant & liên kết `/api/v1/admin/docs` | `GET /api/v1/health`, `/api/v1/admin/*` | PostgreSQL `users` + hệ thống Serving |
 
 ---
 
@@ -255,7 +266,7 @@ Mọi giá trị tiền tệ (`total_prize_vnd`, `allocated_prize_vnd`, `estimat
 | **EC-F1: Giải thưởng bằng `0 VND` hoặc chưa công bố số tiền** | Nhiều cuộc thi học thuật chỉ trao học bổng hoặc giấy chứng nhận | Nếu `total_prize_vnd === 0` và `has_scholarship === true`, hiển thị badge `"Học bổng / Tài trợ"`; nếu không, hiển thị `"Theo thể lệ BTC"` thay vì in `0 đ` gây hiểu nhầm |
 | **EC-F2: Tên cuộc thi tiếng Việt dài > 80 ký tự** | Dễ làm xô lệch chiều cao thẻ Grid ở `/competitions` | Áp dụng `line-clamp-2` cho tiêu đề thẻ kèm `title={competition.name}`, chỉ hiển thị toàn bộ chuỗi trên `/competitions/[key]` |
 | **EC-F3: Lọc đa chiều trả về 0 cuộc thi** | Danh sách trống trơn nếu thiếu trạng thái Empty State | Hiển thị thành phần Empty State kèm thông báo bộ lọc đang kích hoạt và 1 nút `"Xóa toàn bộ bộ lọc"` để đưa người dùng về danh sách gốc ngay |
-| **EC-F4: Phản hồi RAG chưa có nguồn (`grounded === false`)** | Chatbot bị hỏi câu ngoài phạm vi 18 cuộc thi | Hiển thị thẻ cảnh báo màu Amber (`#B45309`) ghi rõ chưa tìm thấy điều khoản trong dữ liệu thu thập và ẩn danh sách trích dẫn rỗng |
+| **EC-F4: Phản hồi RAG chưa có nguồn (`grounded === false`)** | Chatbot bị hỏi câu ngoài phạm vi tập dữ liệu cuộc thi hiện có | Hiển thị thẻ cảnh báo màu Amber (`#B45309`) ghi rõ chưa tìm thấy điều khoản trong dữ liệu thu thập và ẩn danh sách trích dẫn rỗng |
 | **EC-F5: FastAPI tạm ngưng hoặc mất kết nối ở Docker** | Server Component ném lỗi `ECONNREFUSED` khi build hoặc render | Không làm sập toàn trang (`Application error`): tạo tệp `error.tsx` và `loading.tsx` cho từng phân hệ để hiển thị khung trạng thái tải (Skeleton) và nút `"Thử kết nối lại"` |
 
 ---

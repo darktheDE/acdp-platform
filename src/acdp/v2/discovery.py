@@ -27,6 +27,7 @@ import re
 import sys
 import uuid
 from datetime import UTC, datetime, timedelta
+from html.parser import HTMLParser
 from typing import Literal
 from urllib.parse import parse_qsl, urlencode, urljoin, urlparse, urlunparse
 
@@ -356,23 +357,66 @@ def parse_gdelt_response(payload: dict) -> list[DiscoveredCandidate]:
     return candidates
 
 
+class _AnchorHTMLParser(HTMLParser):
+    """Lightweight stdlib HTML anchor extractor used when bs4/lxml extras are unavailable."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.links: list[tuple[str, str]] = []
+        self._current_href: str | None = None
+        self._text_parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag.lower() == "a":
+            href_val = dict(attrs).get("href")
+            if href_val:
+                self._current_href = href_val.strip()
+                self._text_parts = []
+
+    def handle_data(self, data: str) -> None:
+        if self._current_href is not None:
+            self._text_parts.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() == "a" and self._current_href is not None:
+            text = " ".join(" ".join(self._text_parts).split())
+            self.links.append((self._current_href, text))
+            self._current_href = None
+            self._text_parts = []
+
+
+def _extract_anchor_links_stdlib(html_text: str) -> list[tuple[str, str]]:
+    parser = _AnchorHTMLParser()
+    parser.feed(html_text)
+    parser.close()
+    return parser.links
+
+
 def parse_hub_html(html_text: str, hub: HubSourceConfig) -> list[DiscoveredCandidate]:
     """Extract competition links from public Vietnamese/event hub HTML pages."""
-    from bs4 import BeautifulSoup
+    anchors: list[tuple[str, str]]
+    try:
+        from bs4 import BeautifulSoup, FeatureNotFound
 
-    soup = BeautifulSoup(html_text, "lxml")
+        try:
+            soup = BeautifulSoup(html_text, "lxml")
+            anchors = [
+                (str(anchor["href"]).strip(), " ".join(anchor.get_text(" ", strip=True).split()))
+                for anchor in soup.find_all("a", href=True)
+            ]
+        except FeatureNotFound:
+            anchors = _extract_anchor_links_stdlib(html_text)
+    except ImportError:
+        anchors = _extract_anchor_links_stdlib(html_text)
+
     candidates: list[DiscoveredCandidate] = []
-
-    for anchor in soup.find_all("a", href=True):
-        href = str(anchor["href"]).strip()
+    for href, title in anchors:
         if not href or href.startswith(("#", "javascript:", "mailto:", "tel:")):
             continue
         absolute_url = urljoin(hub.url, href)
         canon = canonicalize_url(absolute_url)
         if not canon:
             continue
-
-        title = " ".join(anchor.get_text(" ", strip=True).split())
         if len(title) < 8:
             continue
         if is_noise_url(canon, title):

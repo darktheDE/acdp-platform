@@ -2,7 +2,7 @@ name: Cloud Keep-Alive, Data Quality & Weekly OLTP Backup
 
 on:
   schedule:
-    # Daily at 02:15 UTC: prevents HF Spaces 48h sleep, Supabase 7d pause, and Qdrant Cloud 7d suspend / 28d delete
+    # Daily at 02:15 UTC: prevents Render Free sleep, Supabase 7d pause, and Qdrant Cloud 7d suspend / 28d delete
     - cron: '15 2 * * *'
     # Weekly Sunday 02:30 UTC: triggers OLTP pg_dump backup to Cloudflare R2 & Private Artifact
     - cron: '30 2 * * 0'
@@ -14,7 +14,7 @@ on:
         type: boolean
         default: true
       public_api_url:
-        description: "Optional Public FastAPI URL (HF Spaces / Koyeb) to wake"
+        description: "Optional Public FastAPI URL (Render Free / Backup API) to wake"
         required: false
         type: string
         default: ""
