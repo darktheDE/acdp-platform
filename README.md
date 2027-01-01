@@ -4,7 +4,7 @@ An end-to-end data engineering platform that automates student technology compet
 
 - **Production Web Portal**: [https://acdp-platform.vercel.app](https://acdp-platform.vercel.app) *(Vercel Hobby)*
 - **Production API Health**: [https://acdp-api.onrender.com/api/v1/health](https://acdp-api.onrender.com/api/v1/health) *(Render Free)*
-- **Current TLCN Snapshot**: `38` Bronze HTML files (`~18 MB`) | `45` standardized Gold competitions (`25` real + `20` derived 2027 demo, `7.84B VND`, `93%` free) | `3` Silver Delta Lake versions (`v0 → v2`) | `15` Gold Parquets | `488` Qdrant points (`45/45` parity) | `220+` pytest | `8/8` OWASP gates
+- **Current TLCN Snapshot**: `38` Bronze HTML files (`~18 MB`) | `45` standardized Gold competitions (`25` real + `20` derived 2027 demo, `7.84B VND`, `93%` free) | `3` Silver Delta Lake versions (`v0 -> v2`) | `15` Gold Parquets | `488` Qdrant points (`45/45` parity) | `240` pytest | `8/8` OWASP gates
 
 ---
 
@@ -25,10 +25,10 @@ ACDP consolidates competition data through a Cloudflare R2 Medallion Lakehouse (
 | Layer | Role & Implementation | Reference |
 | :--- | :--- | :--- |
 | **Lakehouse Storage (`DIR-021`)** | Cloudflare R2 (`bronze/`, `silver/`, `silver/delta/competitions`, `gold/`, `backups/oltp/`) with zero local disk persistence | [`src/acdp/config.py`](src/acdp/config.py) |
-| **Serving & Auth (`SPEC-0004`)** | FastAPI OpenAPI 3.1 gateway on **Render Free** reading Gold Parquet via DuckDB `httpfs` (TTL cached) + Supabase / PostgreSQL 18 OLTP | [`src/acdp/api/main.py`](src/acdp/api/main.py), [`render.yaml`](render.yaml) |
-| **Dual-Layer RAG (`TASK-QA-07`)** | Qdrant Cloud (`@cf/baai/bge-m3` 1024-dim + Gold metadata pre-filtering) and Gemini 3.5 Flash Lite → Groq → OpenRouter `:free` fallback | [`src/acdp/api/services/rag_service.py`](src/acdp/api/services/rag_service.py) |
-| **Web Portal (`SPEC-0005`)** | Next.js 16 (`apps/web/`, **Vercel Hobby**) with Tailwind CSS v4, Recharts analytics, explorer, bookmarks, Mini-CV, teams, A4 print sheet, assistant, and `/admin` | [`apps/web/`](apps/web/) |
-| **CI/CD & Cloud Ops (`DIR-025`)** | Main-only GitHub Actions: 0-secret CI Data Gate, production deploy verification, daily keep-alive/DQ checks, and weekly `pg_dump` backup to R2 | [`ci-validation.yml`](.github/workflows/ci-validation.yml), [`deploy-production.yml`](.github/workflows/deploy-production.yml), [`keep-alive.yml`](.github/workflows/keep-alive.yml) |
+| **Serving & Auth (`SPEC-0004`)** | FastAPI OpenAPI 3.1 gateway on **Render Free** reading Gold Parquet via DuckDB `httpfs` (TTL cached) + `silver_competitions_meta` enrichment (`8` Silver fields on detail/one-pager) + Skill-Vector Team Matching ([`team_matching.py`](src/acdp/api/services/team_matching.py)) + Supabase / PostgreSQL 18 OLTP | [`src/acdp/api/main.py`](src/acdp/api/main.py), [`render.yaml`](render.yaml) |
+| **Dual-Layer RAG (`TASK-QA-07`, `TASK-FIN-06`)** | Qdrant Cloud Online Hybrid Retrieval (dense `@cf/baai/bge-m3` 1024-dim + pure-Python BM25 RRF + Cloudflare Workers AI `@cf/baai/bge-reranker-base` Cross-Encoder Reranker + Gold metadata pre-filtering) and Gemini 3.5 Flash Lite -> Groq -> OpenRouter `:free` fallback | [`src/acdp/api/services/rag_service.py`](src/acdp/api/services/rag_service.py) |
+| **Web Portal (`SPEC-0005`)** | Next.js 16 (`apps/web/`, **Vercel Hobby**) with Tailwind CSS v4, Recharts analytics (`HK1/HK2/Hè`), explorer, bookmarks, Mini-CV, teams with skill-match scoring, A4 print sheet, assistant, and `/admin` | [`apps/web/`](apps/web/) |
+| **CI/CD & Cloud Ops (`DIR-025`)** | Main-only GitHub Actions (`4` workflows): 0-secret CI Data Gate, production deploy verification, weekly Discovery refresh, daily keep-alive/DQ checks, and weekly `pg_dump` backup to R2 (Sunday UTC when `SUPABASE_DIRECT_URL` is configured) | [`ci-validation.yml`](.github/workflows/ci-validation.yml), [`deploy-production.yml`](.github/workflows/deploy-production.yml), [`keep-alive.yml`](.github/workflows/keep-alive.yml), [`pipeline-discovery-refresh.yml`](.github/workflows/pipeline-discovery-refresh.yml) |
 
 <details>
 <summary><strong>View layer-by-layer architecture diagrams (`report-diagrams/`)</strong></summary>
@@ -59,14 +59,14 @@ ACDP consolidates competition data through a Cloudflare R2 Medallion Lakehouse (
 
 | Lakehouse Tier | Processing Scope & Target | Core Technology | Source Module |
 | :--- | :--- | :--- | :--- |
-| **3-Tier Discovery** | Sitemap/RSS/GDELT + Tavily/Exa/Serper Free Tier + ETag gatekeeper | `httpx` + `defusedxml` + `Pydantic v2` | [`src/acdp/v2/discovery.py`](src/acdp/v2/discovery.py) |
+| **3-Tier Discovery** | `18` curated seeds, `5` Vietnam hubs (`ybox`, `khoahoctre`, `vnoi`, `topdev`, `luma`), `2` RSS feeds, stdlib `HTMLParser` fallback + Tavily/Exa/Serper Free Tier + ETag gatekeeper | `httpx` + `defusedxml` + `Pydantic v2` | [`src/acdp/v2/discovery.py`](src/acdp/v2/discovery.py), [`v2/discovery_sources.py`](src/acdp/v2/discovery_sources.py) |
 | **Bronze Layer** | Lossless Raw Rendered HTML capture (`*.html` + `ACDP_PAGE_BOUNDARY`) & `DQ-01` immutability checks | `Crawl4AI` + `Cloudflare R2` (`HTTP 412`) | [`src/acdp/v2/bronze_crawl.py`](src/acdp/v2/bronze_crawl.py), [`v2/bronze_validate.py`](src/acdp/v2/bronze_validate.py) |
-| **Silver Layer & Delta Lake** | Hybrid deterministic sandwich, clean Markdown, 65-column schema, 5-stage ER, ODCS v3.2.0 gate & ACID/Time Travel | `Instructor` + `Pydantic v2` + `PyArrow` + `delta-rs` | [`src/acdp/v2/silver_transform.py`](src/acdp/v2/silver_transform.py), [`v2/schemas.py`](src/acdp/v2/schemas.py), [`v2/entity_resolution.py`](src/acdp/v2/entity_resolution.py), [`v2/data_contracts.py`](src/acdp/v2/data_contracts.py), [`v2/delta_storage.py`](src/acdp/v2/delta_storage.py) |
-| **Gold Layer (OLAP)** | Two-Tier Kimball Star Schema (`9` core + `6` mart Parquets), dynamic status, `DQ-05` reconciliation & derived demo seed | **DuckDB** (`httpfs` over R2 Parquet) | [`src/acdp/v2/gold_star_schema.py`](src/acdp/v2/gold_star_schema.py), [`v2/gold_validate.py`](src/acdp/v2/gold_validate.py), [`v2/mock_seed.py`](src/acdp/v2/mock_seed.py) |
-| **Dual-Layer RAG & Eval** | Clean Markdown + Gold metadata indexing, orphan pruning, Ragas & citation gate | `Qdrant` + `@cf/baai/bge-m3` + `Ragas` | [`src/acdp/v2/rag_ingest.py`](src/acdp/v2/rag_ingest.py), [`v2/rag_eval.py`](src/acdp/v2/rag_eval.py), [`v2/rag_qa07_gate.py`](src/acdp/v2/rag_qa07_gate.py) |
+| **Silver Layer & Delta Lake** | Hybrid deterministic sandwich, clean Markdown, 65-column schema (`8` detail fields enriched in API), 5-stage ER with DuckDB SQL blocking (`n >= 100`, `blocking_engine="auto"`), ODCS v3.2.0 gate & ACID/Time Travel | `Instructor` + `Pydantic v2` + `PyArrow` + `delta-rs` | [`src/acdp/v2/silver_transform.py`](src/acdp/v2/silver_transform.py), [`v2/schemas.py`](src/acdp/v2/schemas.py), [`v2/entity_resolution.py`](src/acdp/v2/entity_resolution.py), [`v2/data_contracts.py`](src/acdp/v2/data_contracts.py), [`v2/delta_storage.py`](src/acdp/v2/delta_storage.py) |
+| **Gold Layer (OLAP)** | Two-Tier Kimball Star Schema (`9` core + `6` mart Parquets), dynamic status, ISO `deadline_asc` ordering (`dim_date.full_date`), `22–22–4` week academic seasonality (`HK1 · HK2 · Hè`), `DQ-05` reconciliation & derived demo seed | **DuckDB** (`httpfs` over R2 Parquet) | [`src/acdp/v2/gold_star_schema.py`](src/acdp/v2/gold_star_schema.py), [`v2/gold_validate.py`](src/acdp/v2/gold_validate.py), [`v2/mock_seed.py`](src/acdp/v2/mock_seed.py) |
+| **Dual-Layer RAG & Eval** | Clean Markdown + Gold metadata indexing, orphan pruning, Online Hybrid BM25 RRF + `@cf/baai/bge-reranker-base`, Ragas & citation gate | `Qdrant` + `@cf/baai/bge-m3` + `Ragas` | [`src/acdp/v2/rag_ingest.py`](src/acdp/v2/rag_ingest.py), [`v2/rag_eval.py`](src/acdp/v2/rag_eval.py), [`v2/rag_qa07_gate.py`](src/acdp/v2/rag_qa07_gate.py) |
 | **Orchestration, Security & CI** | Prefect 3 `v2` flow, run manifests, OWASP `G1–G8` scanner, offline CI gate & live prod verifier | `Prefect 3` + `pytest` + GitHub Actions | [`v2/flow/medallion_pipeline.py`](src/acdp/v2/flow/medallion_pipeline.py), [`v2/run_manifest.py`](src/acdp/v2/run_manifest.py), [`v2/security_audit.py`](src/acdp/v2/security_audit.py), [`v2/ci_data_gate.py`](src/acdp/v2/ci_data_gate.py), [`v2/prod_verify.py`](src/acdp/v2/prod_verify.py) |
-| **Serving & Web (OLTP + UI)** | Transactional App DB (accounts, Mini-CV, team formation, A4 print sheet), RBAC `/admin`, Student UI | `FastAPI` + `PostgreSQL 18` + `Next.js 16` | [`SPEC-0004`](docs/specs/0004-serving-api-and-oltp-spec.md), [`SPEC-0005`](docs/specs/0005-frontend-design-system-and-ux-spec.md) |
-| **Cloud Ops** | Keep-alive pings, Gold/Vector/OLTP DQ checks & weekly `pg_dump` backup | `httpx` + `pg_dump` + GitHub Actions | [`src/acdp/v2/cloud_ops.py`](src/acdp/v2/cloud_ops.py), [`.github/workflows/keep-alive.yml`](.github/workflows/keep-alive.yml) |
+| **Serving & Web (OLTP + UI)** | Transactional App DB (accounts, Mini-CV, Skill-Vector Team Matching, A4 print sheet), RBAC `/admin`, neutral public UI branding (`DIR-027`) | `FastAPI` + `PostgreSQL 18` + `Next.js 16` | [`src/acdp/api/services/team_matching.py`](src/acdp/api/services/team_matching.py), [`SPEC-0004`](docs/specs/0004-serving-api-and-oltp-spec.md), [`SPEC-0005`](docs/specs/0005-frontend-design-system-and-ux-spec.md) |
+| **Cloud Ops** | Keep-alive pings, Gold/Vector/OLTP DQ checks, weekly Discovery refresh & weekly `pg_dump` backup | `httpx` + `pg_dump` + GitHub Actions | [`src/acdp/v2/cloud_ops.py`](src/acdp/v2/cloud_ops.py), [`.github/workflows/keep-alive.yml`](.github/workflows/keep-alive.yml), [`.github/workflows/pipeline-discovery-refresh.yml`](.github/workflows/pipeline-discovery-refresh.yml) |
 
 *(Legacy `v1` modules [`src/acdp/1_crawl_to_bronze.py`](src/acdp/1_crawl_to_bronze.py), [`2_instruction.py`](src/acdp/2_instruction.py), [`3_ingest_to_qdrant.py`](src/acdp/3_ingest_to_qdrant.py), and [`4_analytics_gold.py`](src/acdp/4_analytics_gold.py) remain preserved per `DIR-022`.)*
 
@@ -76,7 +76,7 @@ ACDP consolidates competition data through a Cloudflare R2 Medallion Lakehouse (
 
 ```text
 acdp-platform/
-├── .github/workflows/        # ci-validation.yml, deploy-production.yml, keep-alive.yml (main-only)
+├── .github/workflows/        # ci-validation.yml, deploy-production.yml, keep-alive.yml, pipeline-discovery-refresh.yml (main-only)
 ├── apps/web/                 # Next.js 16 + Tailwind CSS v4 + Recharts portal (Student UI + /admin)
 ├── report-diagrams/          # Architecture, Medallion, ERD & RAG diagrams (PNG + Excalidraw)
 ├── scripts/                  # seed_local_users.py, build_tlcn_slides.py, export_slides_to_pptx.py
@@ -156,11 +156,13 @@ uv run python -m acdp.v2.discovery --include-seeds --check-http
 uv run python -m acdp.v2.bronze_crawl --all-sources
 uv run python -m acdp.v2.silver_transform --extract
 uv run python -m acdp.v2.gold_star_schema --export-silver-r2 --build-gold-r2 --verify
+uv run python -m acdp.v2.gold_star_schema --silver-delta-uri s3://acdp-lakehouse/silver/delta/competitions --verify
 uv run python -m acdp.v2.rag_ingest
 
-# 3. Inspect Silver Delta Lake history & Time Travel
+# 3. Inspect Silver Delta Lake history, Time Travel & live cloud verification
 uv run python -m acdp.v2.delta_storage history --limit 5
 uv run python -m acdp.v2.delta_storage compare --from-version 1 --to-version 2
+uv run python -m acdp.v2.prod_verify --api-url https://acdp-api.onrender.com --web-url https://acdp-platform.vercel.app
 
 # 4. Rebuild TLCN defense slides (HTML source + native editable PPTX)
 uv run python scripts/build_tlcn_slides.py
@@ -178,8 +180,8 @@ Full task tracking lives in [`docs/tasks/task-registry.md`](docs/tasks/task-regi
 | **HITL Ingestion & CRUD** | URL-to-Extract draft review workflow, Competition CRUD synced via Silver Delta Lake | `TASK-ING-04`, `TASK-SRV-07` |
 | **Multimodal Extraction** | OCR/Vision extraction for poster images and PDF rulebooks | `TASK-ING-05` |
 | **Scale, Delta & SCD Type 2** | 100–500 competitions, Delta Lake benchmarks, Gold SCD Type 2, orchestration & observability | `TASK-DLT-01..08`, `TASK-GLD-03`, `TASK-DQ-11..14`, `TASK-EVL-01` |
-| **Recommendation & Knowledge** | Skill-complementarity teammate matching, advisor suggestion & past-contest knowledge archive | `TASK-REC-01`, `TASK-KNW-01`, `TASK-SRV-04` |
-| **Cloud Cache, AI Gateway & Mail** | Shared cloud cache (Redis/KV), quota-aware AI router, OTP auth & deadline email alerts | `TASK-CLD-09..10`, `TASK-AI-01..02`, `TASK-SRV-05..06`, `TASK-OPS-03` |
+| **Recommendation & Knowledge** | Deterministic Skill-Vector matching baseline is live in TLCN (`TASK-FIN-06`); ML/embedding ranking, advisor suggestion & past-contest archive remain in KLTN | `TASK-REC-01`, `TASK-KNW-01`, `TASK-SRV-04` |
+| **Cloud Cache, AI Gateway & Mail** | Planned backend migration from Render Free to Cloudflare Workers (`*.workers.dev`), shared cloud cache (Redis/KV), quota-aware AI router, OTP auth & deadline email alerts | `TASK-CLD-09..10`, `TASK-AI-01..02`, `TASK-SRV-05..06`, `TASK-OPS-03` |
 | **UX, Rollout & SUS Survey** | Production design system (WCAG 2.2 AA), student club pilot & quantitative SUS evaluation | `TASK-FE-01..02`, `TASK-USR-01`, `TASK-DOC-02`, `TASK-KLT-01` |
 
 ---

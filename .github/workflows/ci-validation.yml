@@ -71,7 +71,7 @@ jobs:
             if [[ "$f" =~ ^(src/acdp/v2/|docs/contracts/|tests/fixtures/|tests/test_(bronze|silver|gold|data_contracts|entity_resolution|discovery|ci_validation|rag_qa07).*\.py$|pyproject\.toml$|uv\.lock$) ]]; then
               data_val="true"
             fi
-            if [[ "$f" =~ ^(src/acdp/(api/|config\.py$|__init__\.py$|v2/(security_audit|prod_verify|cloud_ops|experiment_store|qa03_validation|rtm_audit)\.py$)|tests/(api/|test_(infra|prod|security|frontend_ux|experiment|qa03|rtm|ci_gitignore).*\.py$)|Dockerfile\.api$|docker-compose\.yml$|openapi\.json$|pyproject\.toml$|uv\.lock$|\.env\.example$|\.gitignore$) ]]; then
+            if [[ "$f" =~ ^(src/acdp/(api/|config\.py$|__init__\.py$|v2/(security_audit|prod_verify|cloud_ops|experiment_store|qa03_validation|rtm_audit)\.py$)|tests/(api/|test_.*\.py$)|Dockerfile\.api$|docker-compose\.yml$|openapi\.json$|pyproject\.toml$|uv\.lock$|\.env\.example$|\.gitignore$) ]] && [[ "$f" != "tests/test_doc03_report_consistency.py" ]]; then
               backend_api="true"
             fi
           done <<< "$changed_files"

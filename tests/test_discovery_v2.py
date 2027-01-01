@@ -222,3 +222,20 @@ def test_tier1_source_registry_matches_thesis_counts() -> None:
     hub_names = {h.name for h in DEFAULT_VIETNAM_HUBS}
     assert hub_names == {"ybox", "khoahoctre", "vnoi", "topdev", "luma"}
     assert len(DEFAULT_RSS_FEEDS) >= 2
+
+
+def test_parse_hub_html_stdlib_fallback_without_bs4(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ensure parse_hub_html works cleanly in lean --no-dev workflows when bs4 is unavailable."""
+    import sys
+
+    monkeypatch.setitem(sys.modules, "bs4", None)
+    hub = discover_mod.HubSourceConfig(name="ybox", url="https://ybox.vn/cuoc-thi", link_contains=("/cuoc-thi/",))
+    html = """<html><body>
+      <a href="/cuoc-thi/vietnam-datathon-2026"><span>Vietnam Datathon 2026</span> cho sinh viên CNTT</a>
+      <a href="/login">Đăng nhập</a>
+      <a href="#top">Lên đầu trang</a>
+    </body></html>"""
+    items = discover_mod.parse_hub_html(html, hub)
+    assert len(items) == 1
+    assert items[0].canonical_url == "https://ybox.vn/cuoc-thi/vietnam-datathon-2026"
+    assert "Vietnam Datathon 2026" in items[0].title

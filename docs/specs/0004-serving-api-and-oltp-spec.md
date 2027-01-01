@@ -304,6 +304,15 @@ class CompetitionDetailDTO(CompetitionSummaryDTO):
     partners_and_sponsors: list[str]
     prizes: list[PrizeTierDTO]
     timeline_stages: list[TimelineStageDTO]
+    # 8 trường metadata bổ sung động từ silver_competitions_meta (TASK-FIN-06 WS4, không đổi schema Gold)
+    official_rules_url: str | None = None
+    organizer_contact: str | None = None
+    requires_advisor: bool | None = None
+    team_registration_deadline_raw: str | None = None
+    required_skills: list[str] = Field(default_factory=list)
+    allowed_majors: list[str] = Field(default_factory=list)
+    is_individual_allowed: bool | None = None
+    eligibility_level: str | None = None
 
 class BookmarkCreateRequest(BaseModel):
     competition_key: str = Field(min_length=64, max_length=64)
@@ -358,11 +367,20 @@ class RagChatResponse(BaseModel):
 ### 3.3. Tích hợp Dual-Layer RAG Copilot & Chống Ảo giác (`DIR-004`, `RFC-0001`)
 
 1. Tầng nạp dữ liệu [`src/acdp/v2/rag_ingest.py`](../../src/acdp/v2/rag_ingest.py) tách đoạn bằng `PercentileSemanticChunker` (không phụ thuộc `langchain-experimental`), tạo vector `1,024` chiều bằng Cloudflare Workers AI `@cf/baai/bge-m3` và nạp vào Qdrant collection `acdp_competitions_bge_m3` kèm metadata Gold từ `mart_competition_explorer`.
-2. Tầng API (`src/acdp/api/services/rag_service.py`) dùng `QdrantClient` (`v1.20+`) + chuỗi LLM fallback (`gemini-3.5-flash-lite` $\rightarrow$ `Groq` $\rightarrow$ `OpenRouter :free`), giới hạn `rag_max_output_tokens=600` (`OWASP LLM10:2025`) và lưu cache TTL `300s`.
+2. Tầng API (`src/acdp/api/services/rag_service.py`) triển khai **Online Hybrid Retrieval**: truy xuất dày (`QdrantClient v1.20+`, `@cf/baai/bge-m3`) kết hợp tìm kiếm từ khóa **BM25 thuần Python** và trộn thứ hạng **RRF** (tie-break theo điểm BM25), sau đó xếp hạng lại bằng **Cloudflare Workers AI `@cf/baai/bge-reranker-base`** Cross-Encoder Reranker (timeout `8s`, tự động lùi về thứ hạng RRF nếu gặp lỗi `429`/timeout). Tầng sinh câu trả lời dùng chuỗi LLM fallback (`gemini-3.5-flash-lite` -> `Groq` -> `OpenRouter :free`), giới hạn `rag_max_output_tokens=600` (`OWASP LLM10:2025`) và lưu cache TTL `300s`.
 3. Mọi đoạn trả về từ Qdrant được chuyển hóa thành `RagCitationDTO` chứa tiêu đề, URL nguồn gốc và đoạn trích ngắn; nếu rỗng hoặc dưới ngưỡng tin cậy, API trả về `grounded = False` cùng thông điệp từ chối suy diễn thể lệ (`DIR-004`).
 4. Khi có `user_id` hợp lệ, tin nhắn người dùng và phản hồi kèm `citations_json` được ghi nguyên vẹn vào `chat_sessions` và `chat_messages` trong PostgreSQL.
 
-### 3.4. Quy trình Sinh Hợp đồng Kiểu Tĩnh (Spec-Driven Codegen)
+### 3.4. Thuật toán Ghép đội theo Độ bù trừ Vector Kỹ năng (`src/acdp/api/services/team_matching.py`)
+
+Endpoint `/api/v1/competitions/{competition_key}/teams` và dịch vụ ghép đội áp dụng hàm chấm điểm tất định dựa trên chuẩn hóa bí danh kỹ năng (alias vector) và vector khoảng trống `g = max(r - c, 0)` (`r`: kỹ năng yêu cầu của cuộc thi/đội, `c`: kỹ năng hiện có của đội). Tổng điểm tương thích được tính theo trọng số: **`55%` gap cosine + `25%` requirement cosine + `20%` role fit**, giúp giao diện hiển thị tỷ lệ `Phù hợp kỹ năng: XX%` và danh sách kỹ năng bù trừ (`+skill`).
+
+### 3.5. Sắp xếp ISO `deadline_asc` & Bổ sung Metadata Silver (Không trôi Schema Gold)
+
+- Truy vấn danh sách cuộc thi với `sort=deadline_asc` trong `src/acdp/api/services/gold_queries.py` thực hiện `JOIN` giữa `mart_competition_explorer` với `fact_competitions` và `dim_date` để sắp xếp theo ngày chuẩn ISO (`d.full_date ASC NULLS LAST, m.name ASC`).
+- Tầng `duckdb_client.py` nạp tùy chọn bảng `silver_competitions_meta` từ `silver/competitions.parquet`; `gold_queries.py` kiểm tra cột động để điền 8 trường bổ sung vào `CompetitionDetailDTO` mà không phá vỡ bất biến 15 tệp Gold Parquet.
+
+### 3.6. Quy trình Sinh Hợp đồng Kiểu Tĩnh (Spec-Driven Codegen)
 
 1. Lập trình viên chỉnh sửa Pydantic v2 DTO tại `src/acdp/api/schemas/`.
 2. Chạy lệnh trích xuất schema hoặc khởi động FastAPI lấy tệp JSON tại `/openapi.json` (chuẩn OpenAPI `3.1.0`).

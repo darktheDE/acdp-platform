@@ -25,6 +25,8 @@ Tài liệu này đặc tả cấu trúc kho dữ liệu phân tích Lớp Vàng
 
 Phạm vi áp dụng bao gồm toàn bộ bước đọc JSON Silver từ R2, biến đổi thành 9 bảng Star Schema (Dimension, Fact, Bridge), tạo 6 Analytical Data Marts (`mart_*`), và xuất đúng **15 tệp Parquet** lên Cloudflare R2 `gold/` (loại bỏ 6 tệp `gold_*.parquet` thừa theo `TASK-GLD-01` A4; duy trì 4 view `gold_*` dưới dạng virtual SQL view trong Metabase init script nếu cần). Lớp phục vụ HTTP/FastAPI nằm ngoài phạm vi tài liệu này và được quy định tại [`SPEC-0004`](./0004-serving-api-and-oltp-spec.md).
 
+> **Cập nhật đồng bộ (`TASK-FIN-01` & `TASK-FIN-06`)**: Lớp Vàng hiện hỗ trợ dựng lại trực tiếp từ **Silver Delta Lake** (`--silver-delta-uri s3://acdp-lakehouse/silver/delta/competitions`), tự động tính lại trạng thái đăng ký (`open`/`upcoming`/`closed`) theo `date.today()`, hỗ trợ sắp xếp ISO `deadline_asc` qua `fact_competitions` + `dim_date.full_date`, và cập nhật chu kỳ học vụ **`22–22–4` tuần** (`HK1: 17/08–16/01`, `HK2: 17/01–10/07`, `Hè: 11/07–16/08`).
+
 ---
 
 ## 2. Data Contracts & Schemas
@@ -76,7 +78,7 @@ CREATE OR REPLACE TABLE dim_competition (
     loaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 2. Dimension Thời gian & Học kỳ HCM-UTE (-1 đại diện cho Không xác định / Mở quanh năm)
+-- 2. Dimension Thời gian & Học kỳ 22-22-4 tuần (-1 đại diện cho Không xác định / Mở quanh năm)
 CREATE OR REPLACE TABLE dim_date (
     date_sk INTEGER PRIMARY KEY,           -- YYYYMMDD hoặc -1
     full_date DATE,
@@ -86,7 +88,7 @@ CREATE OR REPLACE TABLE dim_date (
     month_name_vi VARCHAR,
     day_of_month TINYINT,
     academic_year VARCHAR,                 -- VD: '2026-2027'
-    academic_term VARCHAR NOT NULL         -- 'HK1' (T9-T12) | 'HK2' (T1-T5) | 'Hè' (T6-T8) | 'Không xác định'
+    academic_term VARCHAR NOT NULL         -- 'HK1' (17/08-16/01) | 'HK2' (17/01-10/07) | 'Hè' (11/07-16/08) | 'Không xác định'
 );
 
 -- 3. Dimension Lĩnh vực chuẩn hóa (5 nhóm ngành chuẩn)

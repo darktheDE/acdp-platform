@@ -66,4 +66,25 @@ jobs:
             --include-seeds \
             --check-http \
             --limit "$LIMIT_VAL" \
-            "${EXTRA_ARGS[@]}"
+            "${EXTRA_ARGS[@]}" | tee /tmp/discovery-run.log
+
+      - name: Publish Discovery Summary to GitHub Step Summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### Scheduled 3-Tier Discovery Refresh"
+            echo ""
+            echo "- **Branch**: \`main\`"
+            echo "- **Limit**: \`${{ inputs.limit || '25' }}\`"
+            echo "- **Tier 1 Only**: \`${{ inputs.tier1_only || 'false' }}\`"
+            echo ""
+            if [ -f /tmp/discovery-run.log ]; then
+              echo '```text'
+              grep -E '^\[DISCOVERY\]|^\[BUDGET\]|^\[R2\]|^\s+[0-9]{2}\.' /tmp/discovery-run.log || tail -n 20 /tmp/discovery-run.log
+              WARN_CNT="$(grep -c '^  \[WARN\]' /tmp/discovery-run.log || true)"
+              echo "Warnings: $WARN_CNT"
+              echo '```'
+            fi
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
