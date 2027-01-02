@@ -73,6 +73,88 @@ MEDIA_PATH_MARKERS = (
 )
 
 
+DedupCategory = Literal[
+    "CAT_01_EXACT_CANONICAL_URL",
+    "CAT_02_PUNCTUATION_DASH_VARIANT",
+    "CAT_03_RECAP_VS_LAUNCH_POST",
+    "CAT_04_AGGREGATOR_TO_OFFICIAL",
+    "CAT_05_RULES_URL_CROSS_LINK",
+    "CAT_06_CORE_NAME_ORGANIZER",
+    "CAT_07_FUZZY_SIMILARITY",
+]
+
+DEDUP_CATEGORIES: dict[str, str] = {
+    "CAT_01_EXACT_CANONICAL_URL": "Trùng URL chính tắc (khác giao thức, www, query tracking, hoặc dấu / cuối).",
+    "CAT_02_PUNCTUATION_DASH_VARIANT": "Khác dấu gạch (-, –, —), dấu câu, dấu tiếng Việt hoặc tiền tố tin/khởi động trong cùng mùa giải.",
+    "CAT_03_RECAP_VS_LAUNCH_POST": "Bài tin tức/kết quả/tổng kết (/tin-tuc/) trùng với bài thông báo/khởi động (/hoat-dong/thong-bao/) trên cùng domain.",
+    "CAT_04_AGGREGATOR_TO_OFFICIAL": "Bài từ trang tổng hợp/báo chí (ybox, topdev, vnoi...) trùng với domain chính thức của cuộc thi.",
+    "CAT_05_RULES_URL_CROSS_LINK": "Trùng chéo qua đường dẫn thể lệ (official_rules_url) trỏ về URL/domain chính thức của bản ghi khác.",
+    "CAT_06_CORE_NAME_ORGANIZER": "Trùng tên cốt lõi chuẩn hóa và trùng đơn vị tổ chức trong cùng mùa giải.",
+    "CAT_07_FUZZY_SIMILARITY": "Tương đồng tổng hợp Fellegi-Sunter (>= 0.82) theo tên, đơn vị tổ chức, domain và ngày thi.",
+}
+
+_RULE_TO_CATEGORY: dict[str, str] = {
+    "R1_EXACT_URL": "CAT_01_EXACT_CANONICAL_URL",
+    "R1B_PUNCTUATION_DASH_VARIANT": "CAT_02_PUNCTUATION_DASH_VARIANT",
+    "R2C_RECAP_VS_LAUNCH": "CAT_03_RECAP_VS_LAUNCH_POST",
+    "R2_AGGREGATOR_TO_OFFICIAL": "CAT_04_AGGREGATOR_TO_OFFICIAL",
+    "R2B_RULES_URL_CROSS_MATCH": "CAT_05_RULES_URL_CROSS_LINK",
+    "R3_NATURAL_KEY": "CAT_06_CORE_NAME_ORGANIZER",
+    "R4_WEIGHTED_SIMILARITY": "CAT_07_FUZZY_SIMILARITY",
+}
+
+_RECAP_PATH_MARKERS = (
+    "/tin-tuc/",
+    "/news/",
+    "/bai-viet/",
+    "ket-qua",
+    "tong-ket",
+    "be-mac",
+    "trao-giai",
+    "vinh-danh",
+    "but-pha",
+    "thanh-cong",
+    "khep-lai",
+)
+_LAUNCH_PATH_MARKERS = (
+    "/thong-bao/",
+    "/hoat-dong/thong-bao/",
+    "khoi-dong",
+    "phat-dong",
+    "the-le",
+    "dang-ky",
+    "mo-don",
+)
+_RECAP_TITLE_PREFIXES = (
+    "ket qua",
+    "tong ket",
+    "be mac",
+    "trao giai",
+    "vinh danh",
+    "chuc mung",
+)
+_LAUNCH_TITLE_PREFIXES = (
+    "khoi dong",
+    "phat dong",
+    "thong bao",
+    "the le",
+    "mo don",
+    "dang ky",
+)
+_FRAMING_STRIP_RE = re.compile(
+    r"^(?:khoi dong|phat dong|thong bao|tong ket|be mac|chung ket|trao giai|ket qua|vinh danh|chao don|tin tuc|cuoc thi|hoi thi|dau truong|giai dau|san choi|chuong trinh)\s+"
+)
+_URL_SLUG_STOPWORDS = frozenset(
+    {
+        "tin", "tuc", "hoat", "dong", "thong", "bao", "khoi", "phat", "tong", "ket",
+        "be", "mac", "trao", "giai", "vinh", "danh", "qua", "cuoc", "thi", "hoi",
+        "nam", "bai", "viet", "su", "kien", "news", "the", "le", "dang", "ky",
+        "but", "pha", "sang", "tao", "tuong", "lai", "www", "html", "htm",
+        "php", "index", "vi", "en",
+    }
+)
+
+
 class SourceAuthority(IntEnum):
     """Authority ranking for URL/source survivorship (DIR-022)."""
 
@@ -80,6 +162,61 @@ class SourceAuthority(IntEnum):
     AGGREGATOR_OR_MEDIA = 1
     INSTITUTIONAL_ANNOUNCEMENT = 2
     OFFICIAL = 3
+
+
+class PostRole(IntEnum):
+    """Editorial role priority for survivorship when two posts share the same authority."""
+
+    NEWS_RECAP_RESULT = 0
+    GENERAL_PAGE = 1
+    LAUNCH_ANNOUNCEMENT = 2
+    OFFICIAL_MICROSITE = 3
+
+
+def classify_post_role(url: str | None, name: str | None = None, summary: str | None = None) -> PostRole:
+    """Classify page role so launch/announcement pages beat news/recap/result articles."""
+    canon = canonicalize_official_url(url)
+    path_lower = (urlparse(canon).path or "").lower() if canon else ""
+    name_folded = fold_vietnamese(name or "")
+    summary_folded = fold_vietnamese((summary or "")[:200])
+
+    has_launch_path = any(m in path_lower for m in _LAUNCH_PATH_MARKERS)
+    has_recap_path = any(m in path_lower for m in _RECAP_PATH_MARKERS)
+    has_launch_title = any(name_folded.startswith(p) for p in _LAUNCH_TITLE_PREFIXES)
+    has_recap_title = any(name_folded.startswith(p) for p in _RECAP_TITLE_PREFIXES)
+
+    if has_launch_path or (has_launch_title and not has_recap_path):
+        return PostRole.LAUNCH_ANNOUNCEMENT
+    if has_recap_path or has_recap_title:
+        return PostRole.NEWS_RECAP_RESULT
+    if any(k in summary_folded for k in ("da trao giai", "be mac cuoc thi", "ket qua chung cuoc")):
+        return PostRole.NEWS_RECAP_RESULT
+
+    auth = classify_url_authority(url)
+    if auth == SourceAuthority.OFFICIAL:
+        return PostRole.OFFICIAL_MICROSITE
+    return PostRole.GENERAL_PAGE
+
+
+def _strip_framing_words(norm_name: str) -> str:
+    """Iteratively strip launch/recap/competition framing prefixes from a folded name."""
+    cleaned = norm_name.strip()
+    while True:
+        updated = _FRAMING_STRIP_RE.sub("", cleaned).strip()
+        if updated == cleaned:
+            break
+        cleaned = updated
+    return cleaned
+
+
+def _extract_url_slug_tokens(url: str | None) -> frozenset[str]:
+    """Extract informative tokens from URL path segments for recap-vs-launch matching."""
+    canon = canonicalize_official_url(url)
+    if not canon:
+        return frozenset()
+    path = (urlparse(canon).path or "").lower()
+    raw_tokens = re.split(r"[^a-z0-9]+", path)
+    return frozenset(t for t in raw_tokens if len(t) >= 2 and t not in _URL_SLUG_STOPWORDS)
 
 
 def canonicalize_official_url(raw_url: str | None) -> str:
@@ -223,6 +360,7 @@ class EntityMatchDecision(BaseModel):
     right_name: str
     decision: Literal["AUTO_MERGE", "CLERICAL_REVIEW", "NON_MATCH"]
     rule_id: str
+    dedup_category: str = ""
     score: float = Field(ge=0.0, le=1.0)
     feature_scores: dict[str, float] = Field(default_factory=dict)
     reason: str
@@ -241,6 +379,7 @@ class EntityClusterSummary(BaseModel):
     merged_names: list[str] = Field(default_factory=list)
     merged_source_urls: list[str] = Field(default_factory=list)
     match_rules: list[str] = Field(default_factory=list)
+    dedup_categories: list[str] = Field(default_factory=list)
     fused_fields: list[str] = Field(default_factory=list)
 
 
@@ -256,6 +395,7 @@ class EntityResolutionReport(BaseModel):
     multi_season_groups: dict[str, list[int | None]] = Field(default_factory=dict)
     clerical_review_pairs: list[EntityMatchDecision] = Field(default_factory=list)
     clusters: list[EntityClusterSummary] = Field(default_factory=list)
+    category_counts: dict[str, int] = Field(default_factory=dict)
     dropped_entities: list[dict[str, Any]] = Field(default_factory=list)
     blocking_comparisons: int = 0
     naive_comparisons: int = 0
@@ -274,13 +414,16 @@ class EntityResolutionReport(BaseModel):
             f"({self.comparison_reduction_pct:.1f}% reduction)",
             "-" * 92,
         ]
+        if self.category_counts:
+            lines.append("-" * 92)
+            lines.append(f"DEDUP CATEGORY COUNTS: {self.category_counts}")
         merged_clusters = [c for c in self.clusters if c.member_count > 1]
         if merged_clusters:
             lines.append("MERGED MULTI-SOURCE CLUSTERS:")
             for cl in merged_clusters:
                 lines.append(
                     f"  [Cluster #{cl.cluster_id}] {cl.survivor_name} (year={cl.season_year}, "
-                    f"members={cl.member_count}, rules={cl.match_rules})"
+                    f"members={cl.member_count}, rules={cl.match_rules}, categories={cl.dedup_categories})"
                 )
                 lines.append(f"    -> Official URL : {cl.survivor_url}")
                 lines.append(f"    -> Natural Key  : {cl.natural_key}")
@@ -339,12 +482,15 @@ class _EntityProfile:
     official_rules_canonical_url: str
     official_rules_domain: str
     authority: SourceAuthority
+    post_role: PostRole
     is_direct_official_source: bool
     full_norm_name: str
+    stripped_full_name: str
     core_name_slug: str
     core_name_text: str
     full_tokens: frozenset[str]
     core_tokens: frozenset[str]
+    url_slug_tokens: frozenset[str]
     canonical_orgs: set[str]
     season_year: int | None
     season_month: int | None
@@ -506,6 +652,9 @@ def _build_profile(index: int, comp: Competition) -> _EntityProfile:
         ext_ts,
     )
     core_name_text = core_slug.replace("-", " ")
+    post_role = classify_post_role(comp.url, comp.name, comp.summary)
+    stripped_full_name = _strip_framing_words(full_norm)
+    url_slug_tokens = _extract_url_slug_tokens(comp.url)
     return _EntityProfile(
         index=index,
         comp=comp,
@@ -515,12 +664,15 @@ def _build_profile(index: int, comp: Competition) -> _EntityProfile:
         official_rules_canonical_url=rules_canon_url,
         official_rules_domain=rules_domain,
         authority=authority,
+        post_role=post_role,
         is_direct_official_source=is_direct_official,
         full_norm_name=full_norm,
+        stripped_full_name=stripped_full_name,
         core_name_slug=core_slug,
         core_name_text=core_name_text,
         full_tokens=frozenset(full_norm.split()),
         core_tokens=frozenset(core_name_text.split()),
+        url_slug_tokens=url_slug_tokens,
         canonical_orgs=canon_orgs,
         season_year=season_year,
         season_month=season_month,
@@ -594,10 +746,88 @@ def _score_profiles(a: _EntityProfile, b: _EntityProfile) -> EntityMatchDecision
             right_name=b.comp.name,
             decision="AUTO_MERGE",
             rule_id="R1_EXACT_URL",
+            dedup_category="CAT_01_EXACT_CANONICAL_URL",
             score=1.0,
             feature_scores={"name": 1.0, "org": 1.0, "domain": 1.0, "date": 1.0},
             reason=f"Exact canonical official URL match ({a.canonical_url}) in season {a.season_year or b.season_year}",
         )
+
+    # Precompute organizer similarity and same-host indicator for CAT_02 / CAT_03
+    if a.canonical_orgs and b.canonical_orgs:
+        if a.canonical_orgs & b.canonical_orgs:
+            s_org_early = 1.0
+        else:
+            s_org_early = max(
+                _token_dice_similarity(oa, ob)
+                for oa in a.canonical_orgs
+                for ob in b.canonical_orgs
+            )
+            s_org_early = 0.85 if s_org_early >= 0.75 else 0.0
+    else:
+        s_org_early = 0.0
+    same_official_domain = bool(a.official_domain and b.official_domain and a.official_domain == b.official_domain)
+
+    # CAT_02: Punctuation / Dash / Diacritic / Framing-prefix variant in the same season
+    if (same_official_domain or s_org_early >= 0.75) and (
+        (
+            a.stripped_full_name
+            and len(a.stripped_full_name) >= 8
+            and a.stripped_full_name == b.stripped_full_name
+        )
+        or (
+            a.core_name_slug
+            and a.core_name_slug != "unknown"
+            and len(a.core_name_slug) >= 8
+            and a.core_name_slug == b.core_name_slug
+            and same_official_domain
+        )
+    ):
+        return EntityMatchDecision(
+            left_index=a.index,
+            right_index=b.index,
+            left_name=a.comp.name,
+            right_name=b.comp.name,
+            decision="AUTO_MERGE",
+            rule_id="R1B_PUNCTUATION_DASH_VARIANT",
+            dedup_category="CAT_02_PUNCTUATION_DASH_VARIANT",
+            score=0.99,
+            feature_scores={"name": 1.0, "org": round(s_org_early, 4), "domain": 1.0 if same_official_domain else 0.5, "date": 1.0},
+            reason=(
+                f"Identical normalized competition name '{a.stripped_full_name or a.core_name_slug}' "
+                f"after stripping dashes/punctuation/framing in season {a.season_year or b.season_year}"
+            ),
+        )
+
+    # CAT_03: News/Recap/Result post vs Launch/Announcement post on same institutional/portal domain
+    is_recap_vs_launch = (
+        {a.post_role, b.post_role} == {PostRole.NEWS_RECAP_RESULT, PostRole.LAUNCH_ANNOUNCEMENT}
+        or (
+            PostRole.NEWS_RECAP_RESULT in (a.post_role, b.post_role)
+            and a.post_role != b.post_role
+        )
+    )
+    if same_official_domain and is_recap_vs_launch:
+        dice_full_e = _token_dice_sets(a.full_tokens, b.full_tokens)
+        dice_core_e = _token_dice_sets(a.core_tokens, b.core_tokens)
+        url_slug_dice = _token_dice_sets(a.url_slug_tokens, b.url_slug_tokens)
+        jw_e = _jaro_winkler_similarity(a.full_norm_name, b.full_norm_name) if max(dice_full_e, dice_core_e) >= 0.25 else dice_full_e
+        best_overlap = max(dice_full_e, dice_core_e, jw_e, url_slug_dice)
+        if best_overlap >= 0.65:
+            return EntityMatchDecision(
+                left_index=a.index,
+                right_index=b.index,
+                left_name=a.comp.name,
+                right_name=b.comp.name,
+                decision="AUTO_MERGE",
+                rule_id="R2C_RECAP_VS_LAUNCH",
+                dedup_category="CAT_03_RECAP_VS_LAUNCH_POST",
+                score=0.97,
+                feature_scores={"name": round(best_overlap, 4), "org": round(s_org_early, 4), "domain": 1.0, "date": 1.0},
+                reason=(
+                    f"Matched recap/news post ({a.post_role.name}) vs launch/official post ({b.post_role.name}) "
+                    f"on '{a.official_domain}' (overlap={best_overlap:.3f})"
+                ),
+            )
 
     # Rule 2: Aggregator/Media resolved to matching Official Domain (DIR-022)
     if (
@@ -617,6 +847,7 @@ def _score_profiles(a: _EntityProfile, b: _EntityProfile) -> EntityMatchDecision
                 right_name=b.comp.name,
                 decision="AUTO_MERGE",
                 rule_id="R2_AGGREGATOR_TO_OFFICIAL",
+                dedup_category="CAT_04_AGGREGATOR_TO_OFFICIAL",
                 score=0.98,
                 feature_scores={"name": 0.95, "org": 1.0, "domain": 1.0, "date": 1.0},
                 reason=f"Matched official domain '{a.official_domain}' in season {a.season_year or b.season_year}",
@@ -657,6 +888,7 @@ def _score_profiles(a: _EntityProfile, b: _EntityProfile) -> EntityMatchDecision
                 right_name=b.comp.name,
                 decision="AUTO_MERGE",
                 rule_id="R2B_RULES_URL_CROSS_MATCH",
+                dedup_category="CAT_05_RULES_URL_CROSS_LINK",
                 score=0.97,
                 feature_scores={"name": round(quick_name, 4), "org": 0.9, "domain": 1.0, "date": 1.0},
                 reason=f"Cross-matched official_rules_url -> canonical URL/domain ({match_ref}) in season {a.season_year or b.season_year}",
@@ -726,6 +958,7 @@ def _score_profiles(a: _EntityProfile, b: _EntityProfile) -> EntityMatchDecision
             right_name=b.comp.name,
             decision="AUTO_MERGE",
             rule_id="R3_NATURAL_KEY",
+            dedup_category="CAT_06_CORE_NAME_ORGANIZER",
             score=0.95,
             feature_scores={"name": round(s_name, 4), "org": round(s_org, 4), "domain": s_domain, "date": s_date},
             reason=f"Exact core name '{a.core_name_slug}' + organizer overlap ({sorted(a.canonical_orgs & b.canonical_orgs)}) in season {a.season_year or b.season_year}",
@@ -749,6 +982,7 @@ def _score_profiles(a: _EntityProfile, b: _EntityProfile) -> EntityMatchDecision
                 right_name=b.comp.name,
                 decision="AUTO_MERGE",
                 rule_id="R4_WEIGHTED_SIMILARITY",
+                dedup_category="CAT_07_FUZZY_SIMILARITY",
                 score=weighted_score,
                 feature_scores=features,
                 reason="Very high full-name, organizer, and date similarity across official mirrors",
@@ -773,6 +1007,7 @@ def _score_profiles(a: _EntityProfile, b: _EntityProfile) -> EntityMatchDecision
             right_name=b.comp.name,
             decision="AUTO_MERGE",
             rule_id="R4_WEIGHTED_SIMILARITY",
+            dedup_category="CAT_07_FUZZY_SIMILARITY",
             score=weighted_score,
             feature_scores=features,
             reason=f"Weighted similarity {weighted_score:.3f} >= {AUTO_MERGE_THRESHOLD}",
@@ -876,6 +1111,7 @@ def fuse_competition_cluster(
         profiles,
         key=lambda p: (
             int(p.authority),
+            int(p.post_role),
             1 if p.is_direct_official_source else 0,
             p.completeness,
         ),
@@ -1123,10 +1359,13 @@ def resolve_competition_entities(
 
     # Stage 4: Season-Consistent Union-Find Clustering (highest confidence edges first)
     uf = _SeasonConsistentUnionFind(profiles)
-    cluster_rules: dict[tuple[int, int], str] = {}
+    cluster_rules: dict[tuple[int, int], tuple[str, str]] = {}
+    category_counts: dict[str, int] = defaultdict(int)
     for edge in sorted(auto_merge_edges, key=lambda e: e.score, reverse=True):
         if uf.union(edge.left_index, edge.right_index):
-            cluster_rules[(edge.left_index, edge.right_index)] = edge.rule_id
+            cat = edge.dedup_category or _RULE_TO_CATEGORY.get(edge.rule_id, edge.rule_id)
+            cluster_rules[(edge.left_index, edge.right_index)] = (edge.rule_id, cat)
+            category_counts[cat] += 1
 
     groups: dict[int, list[_EntityProfile]] = defaultdict(list)
     for p in profiles:
@@ -1146,7 +1385,14 @@ def resolve_competition_entities(
         used_rules = sorted(
             {
                 rule_id
-                for (li, ri), rule_id in cluster_rules.items()
+                for (li, ri), (rule_id, _cat) in cluster_rules.items()
+                if li in member_indices and ri in member_indices
+            }
+        )
+        used_cats = sorted(
+            {
+                cat
+                for (li, ri), (_rule_id, cat) in cluster_rules.items()
                 if li in member_indices and ri in member_indices
             }
         )
@@ -1175,6 +1421,7 @@ def resolve_competition_entities(
                 merged_names=[m.comp.name for m in member_profiles],
                 merged_source_urls=fused_comp.merged_source_urls,
                 match_rules=used_rules or ["SINGLETON"],
+                dedup_categories=used_cats,
                 fused_fields=fused_fields,
             )
         )
@@ -1209,6 +1456,7 @@ def resolve_competition_entities(
         multi_season_groups=multi_season_groups,
         clerical_review_pairs=clerical_pairs,
         clusters=cluster_summaries,
+        category_counts=dict(sorted(category_counts.items())),
         dropped_entities=dropped_entities,
         blocking_comparisons=blocking_comps,
         naive_comparisons=naive_comparisons,
@@ -1453,10 +1701,78 @@ def run_er_benchmark(sizes: tuple[int, ...] = (10, 24, 100, 500)) -> dict[str, A
     }
 
 
+def deduplicate_silver_delta(
+    table_uri: str | None = None,
+    *,
+    dry_run: bool = False,
+    rebuild_gold: bool = False,
+    sync_qdrant: bool = False,
+    drop_without_official_site: bool = False,
+) -> dict[str, Any]:
+    """Standalone deduplication task reading Silver Delta, merging duplicates by 7 categories, and committing cleanly."""
+    from acdp.v2 import delta_storage
+
+    target_uri = table_uri or delta_storage.default_silver_delta_uri()
+    existing_comps = delta_storage.read_competitions_from_delta(target_uri)
+    resolved, report = resolve_competition_entities(
+        existing_comps,
+        source_label=f"delta:{target_uri}",
+        drop_without_official_site=drop_without_official_site,
+    )
+    print(report.to_console_table())
+
+    changed = (report.merged_duplicates_count > 0) or (report.dropped_no_official_count > 0)
+    delta_result: dict[str, Any] = {"committed": False}
+    silver_uris: list[Any] = []
+    qdrant_result: dict[str, Any] | None = None
+
+    if dry_run:
+        print(">> [DEDUP DRY-RUN] Zero mutations written to Silver Delta, Gold, or Qdrant.")
+    elif not changed:
+        print(">> [DEDUP] Table is already clean (0 duplicates found); no new Delta version written.")
+    else:
+        delta_result = delta_storage.write_or_merge_competitions(target_uri, resolved, replace_all=True)
+        print(
+            f">> [DEDUP DELTA COMMITTED] {target_uri} -> v{delta_result['version']} "
+            f"({report.input_count} -> {report.output_count} competitions; merged={report.merged_duplicates_count})"
+        )
+        from acdp.v2 import gold_star_schema
+
+        silver_uris = gold_star_schema.export_silver_parquet(resolved, output_dir=None, enforce_contract=True)
+        if rebuild_gold:
+            gold_star_schema.build_gold_from_delta_version(target_uri, sync_r2=True, enforce_contract=True)
+            print(">> [DEDUP GOLD] Rebuilt 15 Gold Parquets on R2 from deduplicated Silver Delta.")
+        if sync_qdrant:
+            from acdp.v2 import rag_ingest
+
+            qdrant_result = rag_ingest.ingest(dry_run=False, prune_orphans=True)
+            print(f">> [DEDUP QDRANT] Synced Qdrant & pruned orphan duplicate vectors: {qdrant_result}")
+
+    return {
+        "table_uri": target_uri,
+        "dry_run": dry_run,
+        "changed": changed,
+        "input_count": report.input_count,
+        "output_count": report.output_count,
+        "merged_duplicates_count": report.merged_duplicates_count,
+        "dropped_no_official_count": report.dropped_no_official_count,
+        "category_counts": report.category_counts,
+        "delta_result": delta_result,
+        "silver_uris": [str(u) for u in silver_uris],
+        "qdrant_result": qdrant_result,
+        "report": report.model_dump(mode="json"),
+    }
+
+
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="ACDP v2 Entity Resolution & Deduplication (TASK-DQ-04)")
     parser.add_argument("--audit-local", type=Path, default=None, help="Audit a local Silver JSON fixture/batch")
     parser.add_argument("--audit-r2", action="store_true", help="Read-only ER audit on live Cloudflare R2 Silver JSONs")
+    parser.add_argument("--dedup-r2-delta", action="store_true", help="Deduplicate Silver Delta Lake table using 7-category ER task")
+    parser.add_argument("--table-uri", type=str, default=None, help="Optional Silver Delta URI override (local or s3://)")
+    parser.add_argument("--dry-run", action="store_true", help="Preview dedup merges without writing Delta/Gold/Qdrant")
+    parser.add_argument("--rebuild-gold", action="store_true", help="Rebuild 15 Gold Parquets from deduplicated Silver Delta")
+    parser.add_argument("--sync-qdrant", action="store_true", help="Re-sync Qdrant and prune orphan vectors after dedup")
     parser.add_argument("--drop-no-official", action="store_true", help="Drop clusters lacking an official website")
     parser.add_argument("--benchmark", action="store_true", help="Run 10/24/100/500 scaling benchmark")
     parser.add_argument(
@@ -1525,6 +1841,19 @@ def main(argv: list[str] | None = None) -> int:
                 ],
             }
             args.out.write_text(json.dumps(out_data, ensure_ascii=False, indent=2), encoding="utf-8")
+        return 0
+
+    if args.dedup_r2_delta:
+        res = deduplicate_silver_delta(
+            table_uri=args.table_uri,
+            dry_run=args.dry_run,
+            rebuild_gold=args.rebuild_gold,
+            sync_qdrant=args.sync_qdrant,
+            drop_without_official_site=args.drop_no_official,
+        )
+        if args.out:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
         return 0
 
     if args.audit_r2:

@@ -4,6 +4,7 @@ Conforms to SPEC-0001 (Pydantic v2 Settings) and supports Dual-Storage backends:
 Local POSIX and Cloudflare R2 (Cloud S3).
 """
 
+import os
 from typing import Any, Literal
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
@@ -206,6 +207,10 @@ class AppConfig(BaseSettings):
         default="",
         description="Backup Gemini API key #4 (separate Google Cloud project)",
     )
+    gemini_api_key_5: str = Field(
+        default="",
+        description="Backup Gemini API key #5 (separate Google Cloud project)",
+    )
     gemini_api_keys: str = Field(
         default="",
         description="Optional comma-separated backup Gemini API keys",
@@ -266,7 +271,7 @@ class AppConfig(BaseSettings):
     tavily_api_key: str = Field(default="")
     exa_api_key: str = Field(default="")
     serper_api_key: str = Field(default="")
-    discovery_max_queries_per_run: int = Field(default=12)
+    discovery_max_queries_per_run: int = Field(default=18)
 
     # Serving API & Auth (SPEC-0004, TASK-SEC-01)
     api_host: str = Field(default="0.0.0.0")
@@ -412,8 +417,19 @@ class AppConfig(BaseSettings):
             self.gemini_api_key_2,
             self.gemini_api_key_3,
             self.gemini_api_key_4,
+            self.gemini_api_key_5,
             *[part.strip() for part in (self.gemini_api_keys or "").split(",")],
         ]
+        # Auto-discover any extra numbered GEMINI_API_KEY_<N> (N >= 5) from environment
+        extra_numbered: list[tuple[int, str]] = []
+        for env_name, env_val in os.environ.items():
+            upper = env_name.upper()
+            if upper.startswith("GEMINI_API_KEY_"):
+                suffix = upper[len("GEMINI_API_KEY_") :]
+                if suffix.isdigit() and int(suffix) >= 5 and env_val.strip():
+                    extra_numbered.append((int(suffix), env_val.strip()))
+        for _, env_val in sorted(extra_numbered, key=lambda pair: pair[0]):
+            candidates.append(env_val)
         keys: list[str] = []
         seen: set[str] = set()
         for raw in candidates:

@@ -870,6 +870,7 @@ def ingest(
     dry_run: bool = False,
     max_docs: int = 0,
     prune_orphans: bool = True,
+    only_competition_keys: set[str] | list[str] | None = None,
 ) -> dict[str, Any]:
     """Ingest Clean Markdown from R2 into Qdrant Cloud.
 
@@ -886,6 +887,14 @@ def ingest(
         bucket_name=settings.bucket_name,
         target_date=target_date,
     )
+    if only_competition_keys is not None:
+        target_keys = {str(k).strip() for k in only_competition_keys if str(k).strip()}
+        docs = [d for d in docs if str(d.metadata.get("competition_key") or "").strip() in target_keys]
+        prune_orphans = False
+        print(
+            f">> [APPEND MODE] Targeted Qdrant upsert for {len(docs)} new competition(s) "
+            "(prune_orphans=False; existing chunks preserved)."
+        )
     if max_docs > 0:
         docs = docs[:max_docs]
 

@@ -193,7 +193,21 @@ def _is_recoverable_rate_or_server_error(exc: Exception) -> bool:
     msg = str(exc).upper()
     return any(
         token in msg
-        for token in ("429", "RESOURCE_EXHAUSTED", "RATE LIMIT", "QUOTA", "500", "502", "503", "504", "TIMEOUT")
+        for token in (
+            "429",
+            "RESOURCE_EXHAUSTED",
+            "RATE LIMIT",
+            "QUOTA",
+            "500",
+            "502",
+            "503",
+            "504",
+            "UNAVAILABLE",
+            "OVERLOADED",
+            "HIGH DEMAND",
+            "SERVICEUNAVAILABLE",
+            "TIMEOUT",
+        )
     )
 
 

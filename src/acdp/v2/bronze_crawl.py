@@ -107,10 +107,59 @@ def _resolve_embedding_provider() -> str:
 
 
 def _resolve_query_provider() -> str:
-    raw = os.getenv("CRAWLER_QUERY_MODEL") or "gemini/gemini-3.5-flash"
+    raw = os.getenv("CRAWLER_QUERY_MODEL") or "gemini/gemini-3.5-flash-lite"
     if any(old in raw.lower() for old in ("qwen", "ollama")):
-        raw = "gemini/gemini-3.5-flash"
+        raw = "gemini/gemini-3.5-flash-lite"
     return raw if "/" in raw else f"gemini/{raw}"
+
+
+def _build_crawler_llm_candidates(
+    primary_provider: str,
+    primary_api_key: str,
+) -> list[dict[str, str | None]]:
+    """Build ordered fallback targets for AdaptiveCrawler query expansion (Gemini keys -> Groq -> OpenRouter :free)."""
+    candidates: list[dict[str, str | None]] = []
+    seen: set[tuple[str, str]] = set()
+
+    def _add(label: str, provider: str, api_token: str, base_url: str | None = None) -> None:
+        tok = (api_token or "").strip()
+        if not tok:
+            return
+        sig = (provider, tok)
+        if sig in seen:
+            return
+        seen.add(sig)
+        candidates.append(
+            {
+                "label": label,
+                "provider": provider,
+                "api_token": tok,
+                "base_url": base_url,
+            }
+        )
+
+    gemini_keys = settings.get_gemini_api_keys()
+    gemini_provider = primary_provider if primary_provider.startswith("gemini/") else f"gemini/{settings.get_chat_model()}"
+    if gemini_keys:
+        for idx, key in enumerate(gemini_keys, 1):
+            _add(f"gemini[{idx}]({gemini_provider})", gemini_provider, key, None)
+    elif primary_api_key and primary_provider.startswith("gemini/"):
+        _add(f"gemini[1]({primary_provider})", primary_provider, primary_api_key, None)
+
+    if primary_api_key and not primary_provider.startswith("gemini/"):
+        _add(f"primary({primary_provider})", primary_provider, primary_api_key, None)
+
+    if settings.llm_fallback_enabled:
+        for tier in settings.get_llm_fallback_chain():
+            prov = tier.get("provider", "")
+            tok = tier.get("api_key", "")
+            model = tier.get("model", "")
+            if prov == "groq" and tok and model:
+                _add(f"groq({model})", f"groq/{model}", tok, "https://api.groq.com/openai/v1")
+            elif prov == "openrouter" and tok and model:
+                _add(f"openrouter({model})", f"openrouter/{model}", tok, "https://openrouter.ai/api/v1")
+
+    return candidates
 
 
 def package_bronze_html(
@@ -495,21 +544,35 @@ def _attach_crawler_patches(
             base_url = llm_cfg.get("base_url")
 
             other_queries: list[str] = []
-            try:
-                response = perform_completion_with_backoff(
-                    provider=provider,
-                    prompt_with_variables=prompt,
-                    api_token=api_token,
-                    json_response=True,
-                    base_url=base_url,
-                    base_delay=llm_cfg.get("backoff_base_delay", 2),
-                    max_attempts=llm_cfg.get("backoff_max_attempts", 3),
-                    exponential_factor=llm_cfg.get("backoff_exponential_factor", 2),
-                )
-                content = response.choices[0].message.content
-                other_queries = _extract_query_list(content)
-            except Exception as exc:  # noqa: BLE001 - Fallback if query expansion fails
-                print(f"[WARN] Query expansion fallback ({provider}): {exc}")
+            candidates = _build_crawler_llm_candidates(provider, api_token)
+            if not candidates:
+                candidates = [{"label": provider, "provider": provider, "api_token": api_token, "base_url": base_url}]
+
+            for cand in candidates:
+                cand_label = str(cand["label"] or cand["provider"])
+                cand_provider = str(cand["provider"])
+                cand_token = str(cand["api_token"] or "")
+                cand_base_url = cand.get("base_url")
+                try:
+                    response = perform_completion_with_backoff(
+                        provider=cand_provider,
+                        prompt_with_variables=prompt,
+                        api_token=cand_token,
+                        json_response=True,
+                        base_url=cand_base_url,
+                        base_delay=1.5,
+                        max_attempts=2,
+                        exponential_factor=2,
+                    )
+                    content = response.choices[0].message.content
+                    parsed = _extract_query_list(content)
+                    if parsed:
+                        other_queries = parsed
+                        if cand is not candidates[0]:
+                            print(f"[OK] Query expansion succeeded via fallback {cand_label}")
+                        break
+                except Exception as exc:  # noqa: BLE001 - Rotate to next Gemini key or fallback provider
+                    print(f"[WARN] Query expansion failed on {cand_label} ({exc}); trying next fallback...")
 
             if len(other_queries) < 3:
                 other_queries = [query] * 3
@@ -601,31 +664,37 @@ async def crawl_urls_to_bronze(urls: list[str], *, follow_source2: bool = False)
 
     account_id = settings.get_cloudflare_account_id()
     cf_token = settings.cloudflare_api_token or os.getenv("CLOUDFLARE_API_TOKEN", "")
-    gemini_key = (
-        settings.gemini_api_key
-        or settings.google_api_key
-        or os.getenv("GEMINI_API_KEY")
-        or os.getenv("GOOGLE_API_KEY", "")
-    )
+    gemini_keys = settings.get_gemini_api_keys()
+    primary_provider = _resolve_query_provider()
+    primary_api_key = gemini_keys[0] if gemini_keys else ""
+
+    if not primary_api_key:
+        for tier in settings.get_llm_fallback_chain():
+            if tier.get("api_key"):
+                primary_provider = tier["litellm_model"]
+                primary_api_key = tier["api_key"]
+                break
 
     if not account_id or not cf_token:
         raise RuntimeError(
             "Thiếu CLOUDFLARE_API_TOKEN hoặc CLOUDFLARE_ACCOUNT_ID (không trích được từ AWS_ENDPOINT_URL). "
             "Vui lòng kiểm tra file .env."
         )
-    if not gemini_key:
-        raise RuntimeError("Thiếu GEMINI_API_KEY (hoặc GOOGLE_API_KEY) trong file .env.")
+    if not primary_api_key:
+        raise RuntimeError("Thiếu GEMINI_API_KEY / GROQ_API_KEY / OPENROUTER_API_KEY trong file .env.")
     if not settings.aws_endpoint_url or not settings.aws_access_key_id or not settings.aws_secret_access_key:
         raise RuntimeError(
             "Thiếu thông tin kết nối Cloudflare R2 (AWS_ENDPOINT_URL / AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY) trong .env."
         )
 
     embedding_provider = _resolve_embedding_provider()
-    query_provider = _resolve_query_provider()
+    query_provider = primary_provider
+    gemini_key = primary_api_key
     cloudflare_ai_base_url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1"
+    crawler_candidates = _build_crawler_llm_candidates(query_provider, primary_api_key)
 
     print(f">> Crawler Embedding: {embedding_provider} (Cloudflare Workers AI)")
-    print(f">> Crawler Query LLM: {query_provider}")
+    print(f">> Crawler Query LLM: {query_provider} ({len(crawler_candidates)} fallback target(s) armed)")
     print(f">> Target R2 Bucket: s3://{settings.bucket_name}/bronze/")
     print(f">> Total URLs queued: {len(urls)}")
 

@@ -32,6 +32,8 @@ import json
 import os
 import re
 import sys
+import threading
+import time
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -1244,22 +1246,180 @@ def build_llm_user_prompt(signals: DeterministicSignals, clean_md: str) -> str:
     )
 
 
-def _create_instructor_client():
-    """Initialize Instructor client (Gemini OpenAI-compatible endpoint, Ollama, or LiteLLM)."""
-    import instructor
+def _is_recoverable_silver_llm_error(exc: Exception) -> bool:
+    """Return True for transient 503/429/5xx/timeout errors suitable for failover."""
+    msg = str(exc).upper()
+    return any(
+        token in msg
+        for token in (
+            "503",
+            "UNAVAILABLE",
+            "OVERLOADED",
+            "HIGH DEMAND",
+            "SERVICEUNAVAILABLE",
+            "429",
+            "RESOURCE_EXHAUSTED",
+            "RATE LIMIT",
+            "QUOTA",
+            "500",
+            "502",
+            "504",
+            "TIMEOUT",
+            "CONNECTION",
+        )
+    )
 
-    gemini_key = settings.gemini_api_key or settings.google_api_key or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
-    if gemini_key and "your_gemini" not in gemini_key:
+
+def _build_silver_llm_targets() -> list[dict[str, str]]:
+    """Build ordered Silver extraction targets: all Gemini keys -> Groq -> OpenRouter :free."""
+    chosen_gemini = os.getenv("LLM_MODEL") or settings.get_chat_model() or "gemini-3.5-flash-lite"
+    if "/" in chosen_gemini:
+        chosen_gemini = chosen_gemini.split("/")[-1]
+
+    targets: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+
+    def _add(provider: str, model: str, api_key: str, base_url: str, label: str) -> None:
+        key = (api_key or "").strip()
+        if not key or "your_gemini" in key.lower():
+            return
+        sig = (provider, key)
+        if sig in seen:
+            return
+        seen.add(sig)
+        targets.append(
+            {
+                "provider": provider,
+                "model": model,
+                "api_key": key,
+                "base_url": base_url,
+                "label": label,
+            }
+        )
+
+    for idx, key in enumerate(settings.get_gemini_api_keys(), 1):
+        _add(
+            provider="gemini",
+            model=chosen_gemini,
+            api_key=key,
+            base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
+            label=f"gemini[{idx}]({chosen_gemini})",
+        )
+
+    if settings.llm_fallback_enabled:
+        for tier in settings.get_llm_fallback_chain():
+            prov = tier.get("provider", "")
+            tok = tier.get("api_key", "")
+            model = tier.get("model", "")
+            if prov == "groq" and tok and model:
+                _add(
+                    provider="groq",
+                    model=model,
+                    api_key=tok,
+                    base_url="https://api.groq.com/openai/v1",
+                    label=f"groq({model})",
+                )
+            elif prov == "openrouter" and tok and model:
+                _add(
+                    provider="openrouter",
+                    model=model,
+                    api_key=tok,
+                    base_url="https://openrouter.ai/api/v1",
+                    label=f"openrouter({model})",
+                )
+
+    return targets
+
+
+class _FallbackInstructorPool:
+    """Thread-safe Instructor failover pool rotating across Gemini keys -> Groq -> OpenRouter :free."""
+
+    def __init__(self, targets: list[dict[str, str]], cooldown_seconds: float = 90.0) -> None:
+        self.targets = list(targets)
+        self.cooldown_seconds = cooldown_seconds
+        self._lock = threading.Lock()
+        self._cooldowns: dict[int, float] = {}
+        self._clients: dict[int, Any] = {}
+        self.last_used_provider: str = ""
+        self.last_used_model: str = ""
+
+    def _get_client(self, idx: int) -> Any:
+        if idx in self._clients:
+            return self._clients[idx]
+        import instructor
         from openai import OpenAI
 
+        target = self.targets[idx]
+        headers: dict[str, str] | None = None
+        if target["provider"] == "openrouter":
+            headers = {
+                "HTTP-Referer": "https://acdp-platform.vercel.app",
+                "X-Title": "ACDP Silver Extractor",
+            }
         raw_client = OpenAI(
-            base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
-            api_key=gemini_key,
+            base_url=target["base_url"],
+            api_key=target["api_key"],
             timeout=45.0,
+            default_headers=headers,
         )
-        return instructor.from_openai(raw_client, mode=instructor.Mode.JSON)
+        wrapped = instructor.from_openai(raw_client, mode=instructor.Mode.JSON)
+        self._clients[idx] = wrapped
+        return wrapped
+
+    def _ordered_indices(self) -> list[int]:
+        now = time.monotonic()
+        with self._lock:
+            ready = [i for i in range(len(self.targets)) if self._cooldowns.get(i, 0.0) <= now]
+            cooled = sorted(
+                (i for i in range(len(self.targets)) if self._cooldowns.get(i, 0.0) > now),
+                key=lambda i: self._cooldowns.get(i, 0.0),
+            )
+        return ready + cooled
+
+    def extract(
+        self,
+        *,
+        response_model: Any,
+        messages: list[dict[str, str]],
+        max_retries: int = 2,
+    ) -> Any:
+        errors: list[str] = []
+        for idx in self._ordered_indices():
+            target = self.targets[idx]
+            label = target["label"]
+            try:
+                client = self._get_client(idx)
+                result = client.chat.completions.create(
+                    model=target["model"],
+                    response_model=response_model,
+                    messages=messages,
+                    max_retries=max_retries,
+                )
+                self.last_used_provider = target["provider"]
+                self.last_used_model = target["model"]
+                if idx != 0:
+                    print(f">> [SILVER LLM FALLBACK OK] Extracted via {label}")
+                return result
+            except Exception as exc:  # noqa: BLE001 - Rotate across keys and fallback providers
+                if _is_recoverable_silver_llm_error(exc):
+                    with self._lock:
+                        self._cooldowns[idx] = time.monotonic() + self.cooldown_seconds
+                errors.append(f"{label}: {exc}")
+                print(f">> [SILVER LLM FALLBACK] {label} failed ({exc}); switching to next provider...")
+        raise RuntimeError("All Silver LLM targets failed: " + " | ".join(errors))
+
+
+def _create_instructor_client():
+    """Initialize Instructor client pool (all Gemini keys -> Groq -> OpenRouter :free) or Ollama."""
+    import instructor
+
     if "ollama" in LLM_PROVIDER.lower():
         return instructor.from_provider(LLM_PROVIDER, mode=instructor.Mode.JSON)
+
+    targets = _build_silver_llm_targets()
+    if targets:
+        print(f">> [SILVER LLM POOL] Armed {len(targets)} target(s): {[t['label'] for t in targets]}")
+        return _FallbackInstructorPool(targets)
     return instructor.from_provider(LLM_PROVIDER)
 
 
@@ -1278,6 +1438,13 @@ def extract_competition_hybrid(
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": build_llm_user_prompt(signals, clean_md)},
     ]
+    if isinstance(client, _FallbackInstructorPool):
+        return client.extract(
+            response_model=CompetitionExtractionResult,
+            messages=messages,
+            max_retries=2,
+        )
+
     extra_kwargs: dict[str, Any] = {}
     if "ollama" in LLM_PROVIDER.lower():
         extra_kwargs["extra_body"] = {"options": {"num_ctx": OLLAMA_NUM_CTX}}
@@ -1479,14 +1646,18 @@ def _select_bronze_snapshots(
     process_all_dates: bool = False,
     *,
     v2_html_only: bool = True,
+    only_bronze_keys: list[str] | set[str] | None = None,
 ) -> tuple[str, list[dict[str, Any]]]:
     """List Bronze objects and deduplicate same-(domain, source_url) crawls by latest timestamp."""
     paginator = s3_client.get_paginator("list_objects_v2")
     raw_items: list[dict[str, Any]] = []
+    allowed_keys = {str(k).strip() for k in only_bronze_keys if str(k).strip()} if only_bronze_keys else None
     for page in paginator.paginate(Bucket=bucket_name, Prefix="bronze/"):
         for obj in page.get("Contents", []):
             fkey = obj["Key"]
             if obj.get("Size", 0) == 0 or fkey.endswith("/"):
+                continue
+            if allowed_keys is not None and fkey not in allowed_keys:
                 continue
             parsed = parse_bronze_key(fkey)
             if not parsed:
@@ -1500,7 +1671,10 @@ def _select_bronze_snapshots(
         return "", []
 
     available_dates = sorted({it["date"] for it in raw_items})
-    if process_all_dates or target_date is None:
+    if allowed_keys is not None:
+        chosen_date = available_dates[-1]
+        selected = raw_items
+    elif process_all_dates or target_date is None:
         # Scan across all dates and keep the latest snapshot per (domain, source_url) so
         # idempotent-skipped Bronze objects from earlier dates are never dropped (L2-02).
         chosen_date = "all_dates" if process_all_dates else available_dates[-1]
@@ -1553,6 +1727,7 @@ def run_silver_transform(
     strict_gate: bool = False,
     run_id: str | None = None,
     v2_html_only: bool = True,
+    only_bronze_keys: list[str] | set[str] | None = None,
 ) -> dict[str, Any]:
     """Execute Hybrid Deterministic Sandwich Silver transformation over R2 Bronze."""
     if not settings.bucket_name:
@@ -1566,10 +1741,18 @@ def run_silver_transform(
         target_date=target_date,
         process_all_dates=process_all_dates,
         v2_html_only=v2_html_only,
+        only_bronze_keys=only_bronze_keys,
     )
     if not snapshots:
         print(">> [INFO] Không tìm thấy snapshot Bronze hợp lệ.")
-        return {"chosen_date": chosen_date, "total_snapshots": 0, "accepted": 0, "dropped": 0}
+        return {
+            "chosen_date": chosen_date,
+            "total_snapshots": 0,
+            "accepted": 0,
+            "dropped": 0,
+            "extracted_competition_keys": [],
+            "extracted_competitions": [],
+        }
 
     if max_items > 0:
         snapshots = snapshots[:max_items]
@@ -1617,6 +1800,7 @@ def run_silver_transform(
     uploaded_json_keys: list[str] = []
     contract_gate_failures = 0
     er_summary_dict: dict[str, Any] | None = None
+    resolved_comps: list[Competition] = []
 
     for item in prepared:
         snap = item["snap"]
@@ -1863,6 +2047,8 @@ def run_silver_transform(
         "drop_breakdown": dict(drop_counts),
         "uploaded_markdown_count": len(uploaded_md_keys),
         "uploaded_json_count": len(uploaded_json_keys),
+        "extracted_competition_keys": [c.competition_key for c in resolved_comps],
+        "extracted_competitions": [c.model_dump(mode="json") for c in resolved_comps],
         "contract_gate_failures": contract_gate_failures,
         "entity_resolution": er_summary_dict,
         "llm_model": LLM_PROVIDER,
