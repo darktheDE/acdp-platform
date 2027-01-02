@@ -153,6 +153,7 @@ def test_bronze_build_crawler_llm_candidates_includes_all_providers(
     assert [c["api_token"] for c in cands] == ["g1", "g2", "g3", "gq", "or"]
 
 
+@pytest.mark.heavy_extras
 def test_bronze_adaptive_query_expansion_fails_over_from_503_to_groq(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
