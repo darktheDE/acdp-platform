@@ -2,8 +2,8 @@
 
 This ledger is auto-generated from [`tasks-data.json`](./tasks-data.json) and synchronized with the interactive portal [`index.html`](./index.html) per **DIR-018**.
 
-- **Total tasks**: `125` (`73` completed)
-- **Scope distribution**: `80` TLCN (Phase 1) | `50` KLTN (Phase 2)
+- **Total tasks**: `138` (`73` completed)
+- **Scope distribution**: `80` TLCN (Phase 1) | `63` KLTN (Phase 2)
 - **Last updated**: `2027-01-02`
 
 ---
@@ -137,6 +137,19 @@ This ledger is auto-generated from [`tasks-data.json`](./tasks-data.json) and sy
 | **TASK-CLD-11** | Cycle 09 | KLTN (Phase 2) | Cloud & Infra | Tách CV và hồ sơ cá nhân sang bucket R2 riêng tư acdp-user-storage | Hung & Duy | [`cv_storage.py`](../../src/acdp/api/services/cv_storage.py), [`models.py`](../../src/acdp/api/db/models.py), [`config.py`](../../src/acdp/config.py), [`.env.example`](../../.env.example), [`test_profile.py`](../../tests/api/test_profile.py) | ⏳ Todo |
 | **TASK-CLD-12** | Cycle 09 | KLTN (Phase 2) | Cloud & Infra | Tách bản sao lưu PostgreSQL sang bucket R2 riêng tư acdp-backups | Hung & Duy | [`cloud_ops.py`](../../src/acdp/v2/cloud_ops.py), [`config.py`](../../src/acdp/config.py), [`keep-alive.yml`](../../.github/workflows/keep-alive.yml), [`.env.example`](../../.env.example) | ⏳ Todo |
 | **TASK-CLD-13** | Cycle 09 | KLTN (Phase 2) | Serving & Web | Chuyển video hướng dẫn, poster và phụ đề từ Git sang Cloudflare R2 và CDN<br>Commit `4b1dfb2` | Hung & Duy | [`HomeTutorial.tsx`](../../apps/web/components/home/HomeTutorial.tsx), [`page.tsx`](../../apps/web/app/page.tsx), [`next.config.ts`](../../apps/web/next.config.ts), [`acdp-home-video-v2.md`](../../docs/deliverables/acdp-home-video-v2.md) | ⏳ Todo |
+| **TASK-FE-03** | Cycle 09 | KLTN (Phase 2) | Serving & Web | Hiển thị video hướng dẫn và chọn chương ngay trên trang chủ<br>Commit `336ca63` | Hung & Duy | [`page.tsx`](../../apps/web/app/page.tsx), [`HomeTutorial.tsx`](../../apps/web/components/home/HomeTutorial.tsx), [`globals.css`](../../apps/web/app/globals.css), [`acdp-home-video-v2.md`](../../docs/deliverables/acdp-home-video-v2.md) | 👀 Peer Review |
+| **TASK-FE-04** | Cycle 09 | KLTN (Phase 2) | Serving & Web | Hiệu ứng cuộn trang chủ, mở video và chuyển trang<br>Commit `336ca63` | Hung & Duy | [`globals.css`](../../apps/web/app/globals.css), [`layout.tsx`](../../apps/web/app/layout.tsx), [`template.tsx`](../../apps/web/app/template.tsx), [`page.tsx`](../../apps/web/app/page.tsx), [`HomeTutorial.tsx`](../../apps/web/components/home/HomeTutorial.tsx) | 👀 Peer Review |
+| **TASK-FE-05** | Cycle 09 | KLTN (Phase 2) | Serving & Web | Hiện lần lượt các thẻ cuộc thi khi cuộn | Hung & Duy | [`globals.css`](../../apps/web/app/globals.css), [`page.tsx`](../../apps/web/app/page.tsx), [`page.tsx`](../../apps/web/app/competitions/page.tsx) | ⏳ Todo |
+| **TASK-FE-06** | Cycle 09 | KLTN (Phase 2) | Serving & Web | Tạo hiệu ứng bộ đếm cho số liệu thống kê | Hung & Duy | [`globals.css`](../../apps/web/app/globals.css), [`page.tsx`](../../apps/web/app/page.tsx), [`page.tsx`](../../apps/web/app/dashboard/page.tsx) | ⏳ Todo |
+| **TASK-FE-07** | Cycle 09 | KLTN (Phase 2) | Serving & Web | Chuyển tiếp từ thẻ cuộc thi sang trang chi tiết | Hung & Duy | [`globals.css`](../../apps/web/app/globals.css), [`layout.tsx`](../../apps/web/app/layout.tsx), [`template.tsx`](../../apps/web/app/template.tsx), [`page.tsx`](../../apps/web/app/competitions/page.tsx), [`page.tsx`](../../apps/web/app/competitions/[key]/page.tsx) | ⏳ Todo |
+| **TASK-ADM-01** | Cycle 09 | KLTN (Phase 2) | Serving & Web | Tra cứu nhật ký thao tác quản trị | Hung & Duy | [`page.tsx`](../../apps/web/app/admin/page.tsx), [`admin.py`](../../src/acdp/api/routers/admin.py) | ⏳ Todo |
+| **TASK-ADM-02** | Cycle 09 | KLTN (Phase 2) | Serving & Web | Xác nhận thay đổi tài khoản và phân trang phía máy chủ | Hung & Duy | [`page.tsx`](../../apps/web/app/admin/page.tsx), [`admin.py`](../../src/acdp/api/routers/admin.py) | ⏳ Todo |
+| **TASK-ADM-03** | Cycle 09 | KLTN (Phase 2) | Serving & Web | Giám sát pipeline và chất lượng dữ liệu cuộc thi trên trang quản trị | Hung & Duy | [`page.tsx`](../../apps/web/app/admin/page.tsx), [`admin.py`](../../src/acdp/api/routers/admin.py) | ⏳ Todo |
+| **TASK-ADM-04** | Cycle 09 | KLTN (Phase 2) | Serving & Web | Kiểm duyệt đội thi và tin tuyển thành viên | Hung & Duy | [`page.tsx`](../../apps/web/app/admin/page.tsx), [`admin.py`](../../src/acdp/api/routers/admin.py) | ⏳ Todo |
+| **TASK-ADM-05** | Cycle 09 | KLTN (Phase 2) | Serving & Web | Theo dõi mức sử dụng AI và phản hồi về câu trả lời | Hung & Duy | [`page.tsx`](../../apps/web/app/admin/page.tsx), [`admin.py`](../../src/acdp/api/routers/admin.py) | ⏳ Todo |
+| **TASK-ADM-06** | Cycle 09 | KLTN (Phase 2) | Serving & Web | Quản lý video hướng dẫn, banner và cuộc thi nổi bật | Hung & Duy | [`page.tsx`](../../apps/web/app/admin/page.tsx), [`admin.py`](../../src/acdp/api/routers/admin.py), [`page.tsx`](../../apps/web/app/page.tsx), [`HomeTutorial.tsx`](../../apps/web/components/home/HomeTutorial.tsx) | ⏳ Todo |
+| **TASK-ADM-07** | Cycle 09 | KLTN (Phase 2) | Serving & Web | Thống kê người dùng hoạt động và mức sử dụng tính năng | Hung & Duy | [`page.tsx`](../../apps/web/app/admin/page.tsx), [`admin.py`](../../src/acdp/api/routers/admin.py) | ⏳ Todo |
+| **TASK-ADM-08** | Cycle 09 | KLTN (Phase 2) | Serving & Web | Soạn và lên lịch thông báo toàn nền tảng | Hung & Duy | [`page.tsx`](../../apps/web/app/admin/page.tsx), [`admin.py`](../../src/acdp/api/routers/admin.py) | ⏳ Todo |
 
 ---
 
