@@ -307,3 +307,100 @@ def test_qa07_regressions_entity_parentheses_footnote_and_unified_table() -> Non
     assert grounded is True
     assert "URL ngoài ngữ cảnh" not in ans
     assert {c.url for c in cits} == {"https://www.rmithackaventure.com", "https://rmit-hackathon.com"}
+
+
+def test_copilots_junior_student_and_cross_school_filtering_and_abstention() -> None:
+    """Verify junior student filtering, cross-school team ranking, and caveat-prefixed grounded answers."""
+    from acdp.api.services.rag_service import _filter_catalog_by_query
+
+    catalog = [
+        dict(
+            _SAMPLE_CATALOG[0],
+            competition_key="k-senior",
+            name="Senior AI Challenge 2027",
+            registration_status="open",
+            is_free=True,
+            total_prize_vnd=900_000_000,
+            target_audience="Sinh viên năm 3, 4 yêu thích AI",
+            team_description="Đội 3-4 thành viên",
+            team_size_min=3,
+            team_size_max=4,
+            domain_slugs=["ai-data-science"],
+        ),
+        dict(
+            _SAMPLE_CATALOG[0],
+            competition_key="k-school-only",
+            name="Internal University AI Cup 2027",
+            registration_status="open",
+            is_free=True,
+            total_prize_vnd=500_000_000,
+            target_audience="Sinh viên Trường Đại học Tôn Đức Thắng",
+            team_description="Nhóm 1-2 thành viên",
+            team_size_min=1,
+            team_size_max=2,
+            domain_slugs=["ai-data-science"],
+        ),
+        dict(
+            _SAMPLE_CATALOG[0],
+            competition_key="k-nationwide",
+            name="Nationwide Student AI Hackathon 2027",
+            registration_status="open",
+            is_free=True,
+            total_prize_vnd=200_000_000,
+            target_audience="Sinh viên đại học, cao đẳng trên toàn quốc từ 18-22 tuổi",
+            team_description="Đội 2-4 thành viên",
+            team_size_min=2,
+            team_size_max=4,
+            domain_slugs=["ai-data-science"],
+        ),
+        dict(
+            _SAMPLE_CATALOG[0],
+            competition_key="k-cross-school",
+            name="MLAI Hackathon 2027",
+            registration_status="upcoming",
+            is_free=True,
+            total_prize_vnd=0,
+            target_audience="Sinh viên thuộc 23 trường trong Mạng lưới AI",
+            team_description="Mỗi đội 1-4 thành viên, có thể kết hợp giữa các trường trong mạng lưới",
+            team_size_min=1,
+            team_size_max=4,
+            domain_slugs=["ai-data-science"],
+        ),
+        dict(
+            _SAMPLE_CATALOG[0],
+            competition_key="k-solo",
+            name="Solo Coding Sprint 2027",
+            registration_status="open",
+            is_free=True,
+            total_prize_vnd=800_000_000,
+            target_audience="Sinh viên toàn quốc",
+            team_description="Thi cá nhân",
+            team_size_min=1,
+            team_size_max=1,
+            domain_slugs=["ai-data-science"],
+        ),
+    ]
+
+    q_junior = "Cuộc thi nào đang mở cho sinh viên năm 1–2 và miễn phí tham gia?"
+    res_junior, _ = _filter_catalog_by_query(q_junior, catalog, infer_gold_filters(q_junior))
+    junior_keys = [r["competition_key"] for r in res_junior]
+    assert "k-senior" not in junior_keys
+    assert junior_keys[0] in {"k-nationwide", "k-solo"}
+    assert junior_keys.index("k-nationwide") < junior_keys.index("k-school-only")
+
+    q_cross = "Những cuộc thi AI / Data nào cho phép ghép nhóm liên trường?"
+    res_cross, _ = _filter_catalog_by_query(q_cross, catalog, infer_gold_filters(q_cross))
+    cross_keys = [r["competition_key"] for r in res_cross]
+    assert "k-solo" not in cross_keys
+    assert cross_keys[0] == "k-cross-school"
+
+    caveat_grounded = (
+        "Dữ liệu hiện có chưa có thông tin xác thực riêng cho sinh viên năm 1–2, "
+        "tuy nhiên các cuộc thi sau mở rộng cho sinh viên đại học toàn quốc:\n"
+        "* Nationwide Student AI Hackathon 2027: Miễn phí tham gia, đối tượng sinh viên đại học toàn quốc (Nguồn: https://example.org/a).\n"
+        "* MLAI Hackathon 2027: Hỗ trợ ghép nhóm giữa các trường trong mạng lưới (Nguồn: https://example.org/b)."
+    )
+    assert is_abstention_answer(caveat_grounded) is False
+    assert is_abstention_answer(
+        "Dữ liệu hiện có trong ACDP chưa có thông tin xác thực về nội dung này (https://challenge.zalo.ai)."
+    ) is True
