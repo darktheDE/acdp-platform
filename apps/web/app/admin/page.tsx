@@ -18,6 +18,7 @@ import {
 import {
   apiFetch,
   ApiError,
+  getApiBaseUrl,
   type AdminCacheRefreshDTO,
   type AdminTelemetryDTO,
   type AdminUserDTO,
@@ -170,10 +171,7 @@ export default function AdminPage() {
     setBusyAction("swagger");
     setErrorMsg(null);
     try {
-      const baseUrl =
-        process.env.NEXT_PUBLIC_USE_REWRITE_PROXY === "true"
-          ? ""
-          : (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
+      const baseUrl = getApiBaseUrl();
       const res = await fetch(`${baseUrl}/api/v1/admin/docs`, {
         headers: { Authorization: `Bearer ${accessToken}` },
         credentials: "include",
@@ -185,6 +183,7 @@ export default function AdminPage() {
       const blob = new Blob([html], { type: "text/html" });
       const blobUrl = URL.createObjectURL(blob);
       window.open(blobUrl, "_blank", "noopener,noreferrer");
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.detail : "Không thể mở Admin Swagger UI.");
     } finally {
@@ -400,7 +399,7 @@ export default function AdminPage() {
             type="button"
             disabled={busyAction !== null}
             onClick={() => void handleOpenSwaggerDocs()}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--color-brand-primary)] px-3.5 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60"
+            className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg bg-[var(--color-brand-primary)] px-3.5 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60 dark:text-slate-950"
           >
             <FileCode2 className="h-4 w-4" aria-hidden="true" />
             <span>{busyAction === "swagger" ? "Đang mở..." : "Mở Swagger UI (/api/v1/admin/docs)"}</span>

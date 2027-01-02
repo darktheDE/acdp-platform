@@ -1,13 +1,25 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { apiFetch, ApiError, type TokenResponse, type UserProfileDTO } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 
-export default function LoginPage() {
+function resolveSafeNextPath(raw: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) {
+    return null;
+  }
+  if (trimmed === "/login") return null;
+  return trimmed;
+}
+
+function LoginFormContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = resolveSafeNextPath(searchParams.get("next"));
   const { setSession } = useAuth();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
@@ -39,7 +51,11 @@ export default function LoginPage() {
         body: JSON.stringify({ email: email.trim(), password }),
       });
       setSession(token);
-      router.push(mode === "register" ? "/profile?welcome=1" : "/competitions");
+      if (nextPath) {
+        router.push(nextPath);
+      } else {
+        router.push(mode === "register" ? "/profile?welcome=1" : "/competitions");
+      }
     } catch (err) {
       if (err instanceof ApiError) {
         setErrorMsg(err.detail);
@@ -52,8 +68,8 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="mx-auto my-6 max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-xs">
-      <div className="flex gap-2 rounded-lg bg-[var(--color-canvas)] p-1" role="tablist" aria-label="Chế độ tài khoản">
+    <div className="mx-auto my-8 max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-xs sm:p-8">
+      <div className="flex gap-2 rounded-xl bg-[var(--color-canvas)] p-1" role="tablist" aria-label="Chế độ tài khoản">
         <button
           type="button"
           role="tab"
@@ -62,10 +78,10 @@ export default function LoginPage() {
             setMode("login");
             setErrorMsg(null);
           }}
-          className={`min-h-10 flex-1 rounded-md text-sm font-semibold ${
+          className={`min-h-10 flex-1 cursor-pointer rounded-lg text-sm font-semibold transition-colors ${
             mode === "login"
               ? "bg-[var(--color-brand-primary)] text-white dark:text-slate-950"
-              : "text-[var(--color-text-muted)]"
+              : "text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
           }`}
         >
           Đăng nhập
@@ -78,21 +94,21 @@ export default function LoginPage() {
             setMode("register");
             setErrorMsg(null);
           }}
-          className={`min-h-10 flex-1 rounded-md text-sm font-semibold ${
+          className={`min-h-10 flex-1 cursor-pointer rounded-lg text-sm font-semibold transition-colors ${
             mode === "register"
               ? "bg-[var(--color-brand-primary)] text-white dark:text-slate-950"
-              : "text-[var(--color-text-muted)]"
+              : "text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
           }`}
         >
-          Đăng ký SV
+          Đăng ký
         </button>
       </div>
 
       <h1 className="mt-5 text-xl font-bold text-[var(--color-text-primary)]">
         {mode === "login" ? "Đăng nhập ACDP Portal" : "Tạo tài khoản mới"}
       </h1>
-      <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-        Lưu danh sách cuộc thi theo dõi, ghi chú lập đội và lịch sử hỏi đáp thể lệ cá nhân
+      <p className="mt-1 text-xs leading-relaxed text-[var(--color-text-muted)]">
+        Lưu danh sách cuộc thi theo dõi, lập đội thi theo kỹ năng và lịch sử hỏi đáp thể lệ cá nhân
       </p>
 
       <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-4">
@@ -174,7 +190,7 @@ export default function LoginPage() {
               onClick={() => setShowPwd((p) => !p)}
               aria-pressed={showPwd}
               aria-label={showPwd ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-              className="absolute right-2 top-2 inline-flex min-h-8 min-w-8 items-center justify-center rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
+              className="absolute right-2 top-2 inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
             >
               {showPwd ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
             </button>
@@ -193,11 +209,19 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="min-h-12 w-full rounded-lg bg-[var(--color-brand-primary)] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60 dark:text-slate-950"
+          className="min-h-12 w-full cursor-pointer rounded-lg bg-[var(--color-brand-primary)] px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60 dark:text-slate-950"
         >
           {submitting ? "Đang xử lý..." : mode === "login" ? "Đăng nhập" : "Đăng ký & Đăng nhập"}
         </button>
       </form>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="mx-auto my-8 h-96 max-w-md animate-pulse rounded-2xl bg-[var(--color-surface)]" />}>
+      <LoginFormContent />
+    </Suspense>
   );
 }

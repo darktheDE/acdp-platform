@@ -15,9 +15,9 @@ const DOMAIN_OPTIONS = [
 
 const MODE_OPTIONS = [
   { value: "", label: "Tất cả hình thức" },
-  { value: "Online", label: "Online" },
-  { value: "Offline", label: "Offline" },
-  { value: "Hybrid", label: "Hybrid" },
+  { value: "Online", label: "Trực tuyến (Online)" },
+  { value: "Offline", label: "Trực tiếp (Offline)" },
+  { value: "Hybrid", label: "Kết hợp (Hybrid)" },
 ];
 
 const STATUS_OPTIONS = [
@@ -34,7 +34,17 @@ const SORT_OPTIONS = [
   { value: "prize_asc", label: "Giải thưởng thấp đến cao" },
 ];
 
-function FilterForm({ onDone }: { onDone?: () => void }) {
+interface FilterState {
+  q: string;
+  domain: string;
+  mode: string;
+  status: string;
+  sort: string;
+  isFree: boolean;
+  hideSimulated: boolean;
+}
+
+function FilterForm({ onDone, autoApply = true }: { onDone?: () => void; autoApply?: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [q, setQ] = useState(searchParams.get("q") || "");
@@ -43,6 +53,7 @@ function FilterForm({ onDone }: { onDone?: () => void }) {
   const [status, setStatus] = useState(searchParams.get("status") || "");
   const [sort, setSort] = useState(searchParams.get("sort") || "prize_desc");
   const [isFree, setIsFree] = useState(searchParams.get("is_free") === "true");
+  const [hideSimulated, setHideSimulated] = useState(searchParams.get("include_simulated") === "false");
 
   useEffect(() => {
     setQ(searchParams.get("q") || "");
@@ -51,20 +62,26 @@ function FilterForm({ onDone }: { onDone?: () => void }) {
     setStatus(searchParams.get("status") || "");
     setSort(searchParams.get("sort") || "prize_desc");
     setIsFree(searchParams.get("is_free") === "true");
+    setHideSimulated(searchParams.get("include_simulated") === "false");
   }, [searchParams]);
+
+  const pushFilters = (next: FilterState, closeAfter = false) => {
+    const params = new URLSearchParams();
+    if (next.q.trim()) params.set("q", next.q.trim());
+    if (next.domain) params.set("domain", next.domain);
+    if (next.mode) params.set("mode", next.mode);
+    if (next.status) params.set("status", next.status);
+    if (next.sort && next.sort !== "prize_desc") params.set("sort", next.sort);
+    if (next.isFree) params.set("is_free", "true");
+    if (next.hideSimulated) params.set("include_simulated", "false");
+    const qs = params.toString();
+    router.push(qs ? `/competitions?${qs}` : "/competitions");
+    if (closeAfter) onDone?.();
+  };
 
   const applyFilters = (e: React.FormEvent) => {
     e.preventDefault();
-    const params = new URLSearchParams();
-    if (q.trim()) params.set("q", q.trim());
-    if (domain) params.set("domain", domain);
-    if (mode) params.set("mode", mode);
-    if (status) params.set("status", status);
-    if (sort && sort !== "prize_desc") params.set("sort", sort);
-    if (isFree) params.set("is_free", "true");
-    const qs = params.toString();
-    router.push(qs ? `/competitions?${qs}` : "/competitions");
-    onDone?.();
+    pushFilters({ q, domain, mode, status, sort, isFree, hideSimulated }, true);
   };
 
   const resetFilters = () => {
@@ -74,6 +91,7 @@ function FilterForm({ onDone }: { onDone?: () => void }) {
     setStatus("");
     setSort("prize_desc");
     setIsFree(false);
+    setHideSimulated(false);
     router.push("/competitions");
     onDone?.();
   };
@@ -107,7 +125,11 @@ function FilterForm({ onDone }: { onDone?: () => void }) {
             id="filter-status"
             name="status"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setStatus(val);
+              if (autoApply) pushFilters({ q, domain, mode, status: val, sort, isFree, hideSimulated });
+            }}
             className="mt-1.5 min-h-10 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] px-3 text-sm text-[var(--color-text-primary)]"
           >
             {STATUS_OPTIONS.map((opt) => (
@@ -126,7 +148,11 @@ function FilterForm({ onDone }: { onDone?: () => void }) {
             id="filter-domain"
             name="domain"
             value={domain}
-            onChange={(e) => setDomain(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setDomain(val);
+              if (autoApply) pushFilters({ q, domain: val, mode, status, sort, isFree, hideSimulated });
+            }}
             className="mt-1.5 min-h-10 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] px-3 text-sm text-[var(--color-text-primary)]"
           >
             {DOMAIN_OPTIONS.map((opt) => (
@@ -145,7 +171,11 @@ function FilterForm({ onDone }: { onDone?: () => void }) {
             id="filter-mode"
             name="mode"
             value={mode}
-            onChange={(e) => setMode(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setMode(val);
+              if (autoApply) pushFilters({ q, domain, mode: val, status, sort, isFree, hideSimulated });
+            }}
             className="mt-1.5 min-h-10 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] px-3 text-sm text-[var(--color-text-primary)]"
           >
             {MODE_OPTIONS.map((opt) => (
@@ -164,7 +194,11 @@ function FilterForm({ onDone }: { onDone?: () => void }) {
             id="filter-sort"
             name="sort"
             value={sort}
-            onChange={(e) => setSort(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setSort(val);
+              if (autoApply) pushFilters({ q, domain, mode, status, sort: val, isFree, hideSimulated });
+            }}
             className="mt-1.5 min-h-10 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] px-3 text-sm text-[var(--color-text-primary)]"
           >
             {SORT_OPTIONS.map((opt) => (
@@ -175,24 +209,47 @@ function FilterForm({ onDone }: { onDone?: () => void }) {
           </select>
         </div>
 
-        <div className="flex items-center gap-2 pt-1">
-          <input
-            id="filter-free"
-            name="is_free"
-            type="checkbox"
-            checked={isFree}
-            onChange={(e) => setIsFree(e.target.checked)}
-            className="h-4 w-4 accent-[var(--color-brand-primary)]"
-          />
-          <label htmlFor="filter-free" className="text-sm text-[var(--color-text-primary)]">
-            Chỉ hiện cuộc thi miễn phí
-          </label>
+        <div className="space-y-2.5 pt-1">
+          <div className="flex items-center gap-2">
+            <input
+              id="filter-free"
+              name="is_free"
+              type="checkbox"
+              checked={isFree}
+              onChange={(e) => {
+                const checked = e.target.checked;
+                setIsFree(checked);
+                if (autoApply) pushFilters({ q, domain, mode, status, sort, isFree: checked, hideSimulated });
+              }}
+              className="h-4 w-4 accent-[var(--color-brand-primary)]"
+            />
+            <label htmlFor="filter-free" className="text-sm text-[var(--color-text-primary)]">
+              Chỉ hiện cuộc thi miễn phí
+            </label>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              id="filter-hide-simulated"
+              name="include_simulated"
+              type="checkbox"
+              checked={hideSimulated}
+              onChange={(e) => {
+                const checked = e.target.checked;
+                setHideSimulated(checked);
+                if (autoApply) pushFilters({ q, domain, mode, status, sort, isFree, hideSimulated: checked });
+              }}
+              className="h-4 w-4 accent-[var(--color-brand-primary)]"
+            />
+            <label htmlFor="filter-hide-simulated" className="text-sm text-[var(--color-text-primary)]">
+              Ẩn bản mô phỏng 2027
+            </label>
+          </div>
         </div>
 
         <div className="flex gap-2 pt-2">
           <button
             type="submit"
-            className="min-h-10 flex-1 rounded-lg bg-[var(--color-brand-primary)] px-3 py-2 text-sm font-medium text-white dark:text-slate-950"
+            className="min-h-10 flex-1 cursor-pointer rounded-lg bg-[var(--color-brand-primary)] px-3 py-2 text-sm font-semibold text-white dark:text-slate-950"
           >
             Áp dụng
           </button>
@@ -200,7 +257,7 @@ function FilterForm({ onDone }: { onDone?: () => void }) {
             type="button"
             onClick={resetFilters}
             aria-label="Xóa toàn bộ bộ lọc"
-            className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[var(--color-border)] px-3 text-sm text-[var(--color-text-primary)] hover:bg-[var(--color-surface-subtle)]"
+            className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-lg border border-[var(--color-border)] px-3 text-sm text-[var(--color-text-primary)] hover:bg-[var(--color-surface-subtle)]"
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -211,8 +268,17 @@ function FilterForm({ onDone }: { onDone?: () => void }) {
 }
 
 export function FilterSidebar() {
+  const searchParams = useSearchParams();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
+
+  const activeFilterCount =
+    ["q", "domain", "mode", "status", "is_free"].filter((k) => {
+      const v = searchParams.get(k);
+      return v && v.trim() !== "";
+    }).length +
+    (searchParams.get("sort") && searchParams.get("sort") !== "prize_desc" ? 1 : 0) +
+    (searchParams.get("include_simulated") === "false" ? 1 : 0);
 
   const openModal = () => {
     dialogRef.current?.showModal();
@@ -232,21 +298,26 @@ export function FilterSidebar() {
           onClick={openModal}
           aria-expanded={open}
           aria-controls="mobile-filter-drawer"
-          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 text-sm font-medium text-[var(--color-text-primary)]"
+          className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 text-sm font-medium text-[var(--color-text-primary)]"
         >
           <Filter className="h-4 w-4" aria-hidden="true" />
           <span>Bộ lọc &amp; Sắp xếp</span>
+          {activeFilterCount > 0 && (
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-brand-primary)] px-1.5 font-mono text-[11px] font-bold text-white dark:text-slate-950">
+              {activeFilterCount}
+            </span>
+          )}
         </button>
       </div>
 
       <aside
         aria-label="Bộ lọc cuộc thi"
-        className="hidden w-72 shrink-0 self-start rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 lg:block"
+        className="hidden w-72 shrink-0 self-start rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 lg:block"
       >
         <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
           Bộ lọc cuộc thi
         </h2>
-        <FilterForm />
+        <FilterForm autoApply />
       </aside>
 
       <dialog
@@ -260,17 +331,17 @@ export function FilterSidebar() {
         className="m-0 h-dvh max-h-none w-80 max-w-[85vw] border-r border-[var(--color-border)] bg-[var(--color-surface)] p-5 text-[var(--color-text-primary)] backdrop:bg-black/50 overscroll-contain"
       >
         <div className="mb-4 flex items-center justify-between border-b border-[var(--color-border)] pb-3">
-          <h2 className="text-base font-semibold">Bộ lọc cuộc thi</h2>
+          <p className="text-base font-semibold">Bộ lọc cuộc thi</p>
           <button
             type="button"
             onClick={closeModal}
             aria-label="Đóng bộ lọc"
-            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-[var(--color-border)]"
+            className="inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--color-border)]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-        <FilterForm onDone={closeModal} />
+        <FilterForm autoApply={false} onDone={closeModal} />
       </dialog>
     </>
   );

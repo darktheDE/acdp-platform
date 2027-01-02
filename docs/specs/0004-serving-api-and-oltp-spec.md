@@ -387,6 +387,11 @@ Endpoint `/api/v1/competitions/{competition_key}/teams` và dịch vụ ghép đ
 3. Sinh lại tệp TypeScript tại Frontend bằng lệnh `npx openapi-typescript http://localhost:8000/openapi.json -o apps/web/types/api.d.ts` (hoặc từ tệp `openapi.json` tĩnh trong CI).
 4. Bước `tsc --noEmit` ở Frontend sẽ báo lỗi biên dịch ngay lập tức nếu tên trường API thay đổi mà giao diện chưa cập nhật theo.
 
+### 3.7. Lọc dữ liệu thực tế vs. mô phỏng (`include_simulated`) & Chuẩn hóa trạng thái hết hạn (`TASK-FIN-08`)
+
+- Cả `GET /api/v1/analytics/overview` và `GET /api/v1/competitions` bổ sung query parameter tùy chọn `include_simulated: bool = True` (mặc định giữ nguyên hành vi tương thích ngược). Khi truyền `include_simulated=false`, `src/acdp/api/services/gold_queries.py` loại các bản ghi phái sinh `(Mô phỏng ...)` / `[Dữ liệu mô phỏng ...]` và tính trực tiếp KPI, `domains`, `seasonality`, `mode_team_matrix` cùng `top_organizers` từ các bảng Core Gold (`dim_competition`, `fact_competitions`, `bridge_*`) nhằm bảo toàn `bridge_diff = 0`.
+- Hàm `_parse_expiry_date()` trong `src/acdp/v2/gold_star_schema.py` hỗ trợ thêm định dạng tháng+năm tiếng Anh (`December 2026`, `Nov 2026`) và tiếng Việt (`tháng 12 năm 2026`), còn `resolve_effective_registration_status()` tự chuyển về `closed` đối với cuộc thi không có hạn chót thuộc năm đã qua nếu không có `event_end`/`timeline_stages` tương lai.
+
 ---
 
 ## 4. Error Handling & Edge Cases

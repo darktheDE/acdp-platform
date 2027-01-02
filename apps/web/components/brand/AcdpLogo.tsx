@@ -28,13 +28,13 @@ export function LogoMark({ size = 32, className, ...props }: LogoProps) {
 
 export function LogoFull({ className = "h-9 w-auto" }: { className?: string }) {
   return (
-    <div className={`inline-flex items-center gap-2.5 select-none ${className}`}>
-      <LogoMark size={34} />
+    <div className={`inline-flex shrink-0 items-center gap-2.5 select-none ${className}`}>
+      <LogoMark size={34} className="shrink-0" />
       <div className="flex flex-col leading-none">
-        <span className="font-sans text-lg font-bold tracking-tight text-[var(--color-text-primary)]">
+        <span className="whitespace-nowrap font-sans text-lg font-bold tracking-tight text-[var(--color-text-primary)]">
           ACDP<span className="text-[var(--color-brand-accent)]">.</span>
         </span>
-        <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--color-text-muted)]">
+        <span className="hidden whitespace-nowrap font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--color-text-muted)] sm:block">
           Cổng Cuộc thi Công nghệ
         </span>
       </div>

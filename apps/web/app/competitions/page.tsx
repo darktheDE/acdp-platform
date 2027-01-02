@@ -17,6 +17,7 @@ const FILTER_LABELS: Record<string, string> = {
   mode: "Hình thức",
   status: "Trạng thái",
   is_free: "Miễn phí",
+  include_simulated: "Nguồn dữ liệu",
   sort: "Sắp xếp",
 };
 
@@ -25,6 +26,7 @@ const VALUE_LABELS: Record<string, string> = {
   upcoming: "Sắp diễn ra",
   closed: "Đã đóng",
   true: "Có",
+  false: "Chỉ cuộc thi thực tế",
   prize_asc: "Giải thưởng tăng dần",
   deadline_asc: "Hạn ĐK gần nhất",
   name_asc: "Tên A → Z",
@@ -41,12 +43,12 @@ export default async function CompetitionsPage({
   const query = new URLSearchParams();
   const activePairs: Array<{ key: string; value: string }> = [];
 
-  for (const key of ["q", "domain", "mode", "is_free", "status", "sort"]) {
+  for (const key of ["q", "domain", "mode", "is_free", "status", "include_simulated", "sort"]) {
     const val = sp[key];
     if (typeof val === "string" && val.trim()) {
       const trimmed = val.trim();
       query.set(key, trimmed);
-      if (!(key === "sort" && trimmed === "prize_desc")) {
+      if (!(key === "sort" && trimmed === "prize_desc") && !(key === "include_simulated" && trimmed === "true")) {
         activePairs.push({ key, value: trimmed });
       }
     }
@@ -56,7 +58,9 @@ export default async function CompetitionsPage({
   query.set("page", String(currentPage));
   query.set("page_size", String(PAGE_SIZE));
 
-  const data = await apiFetch<PaginatedCompetitionsDTO>(`/api/v1/competitions?${query.toString()}`);
+  const data = await apiFetch<PaginatedCompetitionsDTO>(`/api/v1/competitions?${query.toString()}`, {
+    next: { revalidate: 120 },
+  });
   const totalPages = Math.max(1, Math.ceil(data.total / data.page_size));
   const startIdx = data.total === 0 || data.items.length === 0 ? 0 : (data.page - 1) * data.page_size + 1;
   const endIdx = data.total === 0 || data.items.length === 0 ? 0 : Math.min(data.total, startIdx + data.items.length - 1);

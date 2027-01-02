@@ -36,6 +36,20 @@
         "summary": "Get Analytics Overview",
         "description": "Return full Gold Star Schema dashboard metrics for /dashboard.",
         "operationId": "get_analytics_overview_api_v1_analytics_overview_get",
+        "parameters": [
+          {
+            "name": "include_simulated",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Include derived '(Mô phỏng 2027)' demo records",
+              "default": true,
+              "title": "Include Simulated"
+            },
+            "description": "Include derived '(Mô phỏng 2027)' demo records"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -43,6 +57,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AnalyticsDashboardDTO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -168,6 +192,18 @@
               ],
               "title": "Status"
             }
+          },
+          {
+            "name": "include_simulated",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Include derived '(Mô phỏng 2027)' demo records",
+              "default": true,
+              "title": "Include Simulated"
+            },
+            "description": "Include derived '(Mô phỏng 2027)' demo records"
           },
           {
             "name": "sort",

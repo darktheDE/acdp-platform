@@ -207,63 +207,232 @@ def _load_seasonality(con: duckdb.DuckDBPyConnection) -> list[SeasonalityMetricD
     ]
 
 
-def fetch_analytics_overview(con: duckdb.DuckDBPyConnection) -> AnalyticsDashboardDTO:
+def _non_simulated_sql(alias: str = "") -> str:
+    """Return SQL predicate excluding controlled derived '(Mô phỏng ...)' demo records."""
+    prefix = f"{alias}." if alias else ""
+    return (
+        f"NOT ({prefix}name ILIKE '%(Mô phỏng %' "
+        f"OR COALESCE({prefix}tagline, '') ILIKE '%[Dữ liệu mô phỏng%')"
+    )
+
+
+def fetch_analytics_overview(
+    con: duckdb.DuckDBPyConnection,
+    *,
+    include_simulated: bool = True,
+) -> AnalyticsDashboardDTO:
     """Fetch KPI overview, domain analytics, seasonality, mode/team matrix, and top organizers (TTL cached)."""
     today_iso = date.today().isoformat()
 
     def _load() -> AnalyticsDashboardDTO:
-        kpi_row = con.execute("""
-            SELECT
-                total_competitions,
-                open_competitions,
-                total_prize_pool_vnd,
-                free_participation_pct,
-                scholarship_competitions,
-                avg_team_size_max,
-                unique_domains,
-                unique_organizers
-            FROM mart_kpi_overview
-        """).fetchone()
+        if include_simulated:
+            kpi_row = con.execute("""
+                SELECT
+                    total_competitions,
+                    open_competitions,
+                    total_prize_pool_vnd,
+                    free_participation_pct,
+                    scholarship_competitions,
+                    avg_team_size_max,
+                    unique_domains,
+                    unique_organizers
+                FROM mart_kpi_overview
+            """).fetchone()
 
-        status_rows = con.execute("""
-            SELECT registration_status, registration_deadline_raw, name, event_end_raw
-            FROM mart_competition_explorer
-        """).fetchall()
-        live_open_count = sum(
-            1
-            for r in status_rows
-            if _live_status(r[0], r[1], r[2], r[3]) == "open"
-        )
-
-        kpi = (
-            KpiOverviewDTO(
-                total_competitions=int(kpi_row[0]),
-                open_competitions=live_open_count if status_rows else int(kpi_row[1]),
-                total_prize_pool_vnd=int(kpi_row[2]),
-                free_participation_pct=float(kpi_row[3] or 0.0),
-                scholarship_competitions=int(kpi_row[4]),
-                avg_team_size_max=float(kpi_row[5] or 0.0),
-                unique_domains=int(kpi_row[6]),
-                unique_organizers=int(kpi_row[7]),
+            status_rows = con.execute("""
+                SELECT registration_status, registration_deadline_raw, name, event_end_raw
+                FROM mart_competition_explorer
+            """).fetchall()
+            live_open_count = sum(
+                1
+                for r in status_rows
+                if _live_status(r[0], r[1], r[2], r[3]) == "open"
             )
-            if kpi_row
-            else KpiOverviewDTO(
-                total_competitions=0,
-                open_competitions=0,
-                total_prize_pool_vnd=0,
-                free_participation_pct=0.0,
-                scholarship_competitions=0,
-                avg_team_size_max=0.0,
-                unique_domains=0,
-                unique_organizers=0,
-            )
-        )
 
-        domain_rows = con.execute("""
-            SELECT domain_slug, domain_group, competition_count, ROUND(allocated_prize_vnd), free_count
-            FROM mart_domain_analytics
-            ORDER BY display_order ASC
-        """).fetchall()
+            kpi = (
+                KpiOverviewDTO(
+                    total_competitions=int(kpi_row[0]),
+                    open_competitions=live_open_count if status_rows else int(kpi_row[1]),
+                    total_prize_pool_vnd=int(kpi_row[2]),
+                    free_participation_pct=float(kpi_row[3] or 0.0),
+                    scholarship_competitions=int(kpi_row[4]),
+                    avg_team_size_max=float(kpi_row[5] or 0.0),
+                    unique_domains=int(kpi_row[6]),
+                    unique_organizers=int(kpi_row[7]),
+                )
+                if kpi_row
+                else KpiOverviewDTO(
+                    total_competitions=0,
+                    open_competitions=0,
+                    total_prize_pool_vnd=0,
+                    free_participation_pct=0.0,
+                    scholarship_competitions=0,
+                    avg_team_size_max=0.0,
+                    unique_domains=0,
+                    unique_organizers=0,
+                )
+            )
+
+            domain_rows = con.execute("""
+                SELECT domain_slug, domain_group, competition_count, ROUND(allocated_prize_vnd), free_count
+                FROM mart_domain_analytics
+                ORDER BY display_order ASC
+            """).fetchall()
+            seasonality = _load_seasonality(con)
+            matrix_rows = con.execute("""
+                SELECT mode_canonical, team_profile, competition_count, total_prize_vnd
+                FROM mart_team_and_mode_matrix
+                ORDER BY competition_count DESC, mode_canonical ASC
+            """).fetchall()
+            org_rows = con.execute("""
+                SELECT organizer_slug, organizer_name, organizer_tier, role_type, competition_count, ROUND(allocated_prize_vnd)
+                FROM mart_organizer_ecosystem
+                ORDER BY competition_count DESC, allocated_prize_vnd DESC, organizer_name ASC
+                LIMIT 20
+            """).fetchall()
+        else:
+            ns_dc = _non_simulated_sql("dc")
+            kpi_row = con.execute(f"""
+                SELECT
+                    COUNT(*) AS total_competitions,
+                    COUNT(*) FILTER (WHERE LOWER(COALESCE(dc.registration_status, '')) = 'open') AS open_competitions,
+                    CAST(COALESCE(SUM(f.total_prize_vnd), 0) AS BIGINT) AS total_prize_pool_vnd,
+                    ROUND(COALESCE(AVG(CASE WHEN dc.is_free THEN 100.0 ELSE 0.0 END), 0.0), 1) AS free_participation_pct,
+                    COUNT(*) FILTER (WHERE f.has_scholarship) AS scholarship_competitions,
+                    ROUND(COALESCE(AVG(dc.team_size_max), 0.0), 1) AS avg_team_size_max,
+                    (
+                        SELECT COUNT(DISTINCT b.domain_sk)
+                        FROM bridge_competition_domain AS b
+                        JOIN dim_competition AS dc ON b.competition_sk = dc.competition_sk
+                        WHERE b.domain_sk > 0 AND {ns_dc}
+                    ) AS unique_domains,
+                    (
+                        SELECT COUNT(DISTINCT bo.organizer_sk)
+                        FROM bridge_competition_organizer AS bo
+                        JOIN dim_competition AS dc ON bo.competition_sk = dc.competition_sk
+                        WHERE {ns_dc}
+                    ) AS unique_organizers
+                FROM fact_competitions AS f
+                JOIN dim_competition AS dc ON f.competition_sk = dc.competition_sk
+                WHERE {ns_dc}
+            """).fetchone()
+
+            status_rows = con.execute(f"""
+                SELECT m.registration_status, m.registration_deadline_raw, m.name, m.event_end_raw
+                FROM mart_competition_explorer AS m
+                WHERE {_non_simulated_sql("m")}
+            """).fetchall()
+            live_open_count = sum(
+                1
+                for r in status_rows
+                if _live_status(r[0], r[1], r[2], r[3]) == "open"
+            )
+
+            kpi = (
+                KpiOverviewDTO(
+                    total_competitions=int(kpi_row[0]),
+                    open_competitions=live_open_count if status_rows else int(kpi_row[1]),
+                    total_prize_pool_vnd=int(kpi_row[2]),
+                    free_participation_pct=float(kpi_row[3] or 0.0),
+                    scholarship_competitions=int(kpi_row[4]),
+                    avg_team_size_max=float(kpi_row[5] or 0.0),
+                    unique_domains=int(kpi_row[6]),
+                    unique_organizers=int(kpi_row[7]),
+                )
+                if kpi_row
+                else KpiOverviewDTO(
+                    total_competitions=0,
+                    open_competitions=0,
+                    total_prize_pool_vnd=0,
+                    free_participation_pct=0.0,
+                    scholarship_competitions=0,
+                    avg_team_size_max=0.0,
+                    unique_domains=0,
+                    unique_organizers=0,
+                )
+            )
+
+            domain_rows = con.execute(f"""
+                SELECT
+                    dm.domain_slug,
+                    dm.domain_group,
+                    COUNT(DISTINCT b.competition_sk) AS competition_count,
+                    ROUND(COALESCE(SUM(f.total_prize_vnd * b.allocation_weight), 0.0)) AS allocated_prize_vnd,
+                    COUNT(DISTINCT b.competition_sk) FILTER (WHERE dc.is_free) AS free_count
+                FROM dim_domain AS dm
+                JOIN bridge_competition_domain AS b ON dm.domain_sk = b.domain_sk
+                JOIN fact_competitions AS f ON b.competition_sk = f.competition_sk
+                JOIN dim_competition AS dc ON f.competition_sk = dc.competition_sk
+                WHERE {ns_dc}
+                GROUP BY dm.domain_sk, dm.domain_slug, dm.domain_group, dm.display_order
+                HAVING COUNT(DISTINCT b.competition_sk) > 0
+                ORDER BY dm.display_order ASC
+            """).fetchall()
+
+            seas_rows = con.execute(f"""
+                WITH anchored AS (
+                    SELECT
+                        f.competition_sk,
+                        f.total_prize_vnd,
+                        COALESCE(
+                            NULLIF(f.event_start_date_sk, -1),
+                            NULLIF(f.reg_deadline_date_sk, -1),
+                            NULLIF(f.event_end_date_sk, -1),
+                            -1
+                        ) AS primary_date_sk
+                    FROM fact_competitions AS f
+                    JOIN dim_competition AS dc ON f.competition_sk = dc.competition_sk
+                    WHERE {ns_dc}
+                )
+                SELECT dd.year, dd.month, dd.academic_year, dd.academic_term, COUNT(*), CAST(COALESCE(SUM(a.total_prize_vnd), 0) AS BIGINT)
+                FROM anchored AS a
+                JOIN dim_date AS dd ON a.primary_date_sk = dd.date_sk
+                GROUP BY dd.year, dd.month, dd.academic_year, dd.academic_term
+                ORDER BY dd.year ASC NULLS LAST, dd.month ASC NULLS LAST
+            """).fetchall()
+            seasonality = [
+                SeasonalityMetricDTO(
+                    year=int(r[0]) if r[0] is not None else None,
+                    month=int(r[1]) if r[1] is not None else None,
+                    academic_year=str(r[2]),
+                    academic_term=str(r[3]),  # type: ignore[arg-type]
+                    competition_count=int(r[4]),
+                    total_prize_vnd=int(r[5] or 0),
+                )
+                for r in seas_rows
+            ]
+
+            matrix_rows = con.execute(f"""
+                SELECT
+                    dc.mode_canonical,
+                    dc.team_profile,
+                    COUNT(*) AS competition_count,
+                    CAST(COALESCE(SUM(f.total_prize_vnd), 0) AS BIGINT) AS total_prize_vnd
+                FROM fact_competitions AS f
+                JOIN dim_competition AS dc ON f.competition_sk = dc.competition_sk
+                WHERE {ns_dc}
+                GROUP BY dc.mode_canonical, dc.team_profile
+                ORDER BY competition_count DESC, dc.mode_canonical ASC
+            """).fetchall()
+
+            org_rows = con.execute(f"""
+                SELECT
+                    org.organizer_slug,
+                    org.organizer_name,
+                    org.organizer_tier,
+                    b.role_type,
+                    COUNT(DISTINCT b.competition_sk) AS competition_count,
+                    ROUND(COALESCE(SUM(f.total_prize_vnd * b.allocation_weight), 0.0)) AS allocated_prize_vnd
+                FROM bridge_competition_organizer AS b
+                JOIN dim_organizer AS org ON b.organizer_sk = org.organizer_sk
+                JOIN fact_competitions AS f ON b.competition_sk = f.competition_sk
+                JOIN dim_competition AS dc ON f.competition_sk = dc.competition_sk
+                WHERE {ns_dc}
+                GROUP BY org.organizer_sk, org.organizer_slug, org.organizer_name, org.organizer_tier, b.role_type
+                ORDER BY competition_count DESC, allocated_prize_vnd DESC, org.organizer_name ASC
+                LIMIT 20
+            """).fetchall()
+
         domains = [
             DomainMetricDTO(
                 domain_slug=str(r[0]),
@@ -274,14 +443,6 @@ def fetch_analytics_overview(con: duckdb.DuckDBPyConnection) -> AnalyticsDashboa
             )
             for r in domain_rows
         ]
-
-        seasonality = _load_seasonality(con)
-
-        matrix_rows = con.execute("""
-            SELECT mode_canonical, team_profile, competition_count, total_prize_vnd
-            FROM mart_team_and_mode_matrix
-            ORDER BY competition_count DESC, mode_canonical ASC
-        """).fetchall()
         mode_team_matrix = [
             ModeTeamMetricDTO(
                 mode_canonical=str(r[0]),  # type: ignore[arg-type]
@@ -291,13 +452,6 @@ def fetch_analytics_overview(con: duckdb.DuckDBPyConnection) -> AnalyticsDashboa
             )
             for r in matrix_rows
         ]
-
-        org_rows = con.execute("""
-            SELECT organizer_slug, organizer_name, organizer_tier, role_type, competition_count, ROUND(allocated_prize_vnd)
-            FROM mart_organizer_ecosystem
-            ORDER BY competition_count DESC, allocated_prize_vnd DESC, organizer_name ASC
-            LIMIT 20
-        """).fetchall()
         top_organizers = [
             OrganizerMetricDTO(
                 organizer_slug=str(r[0]),
@@ -318,7 +472,7 @@ def fetch_analytics_overview(con: duckdb.DuckDBPyConnection) -> AnalyticsDashboa
             top_organizers=top_organizers,
         )
 
-    return _gold_mart_cache.get_or_set(("overview", today_iso), _load)
+    return _gold_mart_cache.get_or_set(("overview", today_iso, include_simulated), _load)
 
 
 def fetch_seasonality(con: duckdb.DuckDBPyConnection) -> list[SeasonalityMetricDTO]:
@@ -334,6 +488,7 @@ def fetch_competitions(
     mode: str | None = None,
     is_free: bool | None = None,
     status: str | None = None,
+    include_simulated: bool = True,
     sort: str = "prize_desc",
     page: int = 1,
     page_size: int = 20,
@@ -344,12 +499,26 @@ def fetch_competitions(
     mode_norm = mode.strip().lower() if mode and mode.strip() else None
     status_norm = status.strip().lower() if status and status.strip() else None
     today_iso = date.today().isoformat()
-    cache_key = ("competitions", today_iso, q_norm, domain_norm, mode_norm, is_free, status_norm, sort, page, page_size)
+    cache_key = (
+        "competitions",
+        today_iso,
+        q_norm,
+        domain_norm,
+        mode_norm,
+        is_free,
+        status_norm,
+        include_simulated,
+        sort,
+        page,
+        page_size,
+    )
 
     def _load() -> tuple[list[CompetitionSummaryDTO], int]:
         clauses: list[str] = []
         params: list[Any] = []
 
+        if not include_simulated:
+            clauses.append(_non_simulated_sql("m"))
         if q_norm:
             like = f"%{q_norm}%"
             clauses.append("(m.name ILIKE ? OR COALESCE(m.summary, '') ILIKE ? OR COALESCE(m.tagline, '') ILIKE ?)")

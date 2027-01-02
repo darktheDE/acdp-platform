@@ -13,13 +13,24 @@ export const metadata: Metadata = {
   title: "Thống kê & Xu hướng",
 };
 
-export default async function DashboardPage() {
-  const data = await apiFetch<AnalyticsDashboardDTO>("/api/v1/analytics/overview");
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
+  const includeSimulated = sp.include_simulated === "true";
+  const data = await apiFetch<AnalyticsDashboardDTO>(
+    `/api/v1/analytics/overview?include_simulated=${includeSimulated ? "true" : "false"}`,
+    { next: { revalidate: 120 } },
+  );
   const { kpi } = data;
+  const compBaseHref = includeSimulated ? "/competitions" : "/competitions?include_simulated=false";
+  const compJoiner = includeSimulated ? "?" : "&";
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-3xl">
             Thống kê &amp; Xu hướng Cuộc thi
@@ -28,17 +39,50 @@ export default async function DashboardPage() {
             Phân tích phân bổ lĩnh vực, mùa cao điểm theo tháng và hình thức thi đấu giúp bạn chọn cuộc thi phù hợp
           </p>
         </div>
-        <span className="font-mono text-xs text-[var(--color-text-muted)]">
-          {kpi.unique_domains} lĩnh vực · {kpi.unique_organizers} đơn vị
-        </span>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <div
+            role="group"
+            aria-label="Nguồn dữ liệu thống kê"
+            className="inline-flex rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1 text-xs"
+          >
+            <Link
+              href="/dashboard"
+              aria-current={!includeSimulated ? "true" : undefined}
+              className={`inline-flex min-h-8 items-center whitespace-nowrap rounded-lg px-3 py-1 font-semibold transition-colors ${
+                !includeSimulated
+                  ? "bg-[var(--color-brand-primary)] text-white dark:text-slate-950"
+                  : "text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
+              }`}
+            >
+              Dữ liệu thực tế
+            </Link>
+            <Link
+              href="/dashboard?include_simulated=true"
+              aria-current={includeSimulated ? "true" : undefined}
+              className={`inline-flex min-h-8 items-center whitespace-nowrap rounded-lg px-3 py-1 font-semibold transition-colors ${
+                includeSimulated
+                  ? "bg-[var(--color-brand-primary)] text-white dark:text-slate-950"
+                  : "text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
+              }`}
+            >
+              Gồm mô phỏng 2027
+            </Link>
+          </div>
+          <span className="font-mono text-xs text-[var(--color-text-muted)]">
+            {kpi.unique_domains} lĩnh vực · {kpi.unique_organizers} đơn vị
+          </span>
+        </div>
       </div>
 
       <section aria-label="Chỉ số KPI tổng quan" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Link
-          href="/competitions"
+          href={compBaseHref}
           className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 transition-colors hover:border-[var(--color-brand-primary)]"
         >
-          <p className="text-xs font-medium text-[var(--color-text-muted)]">Tổng số cuộc thi</p>
+          <p className="text-xs font-medium text-[var(--color-text-muted)]">
+            {includeSimulated ? "Tổng số cuộc thi (gồm mô phỏng)" : "Tổng số cuộc thi thực tế"}
+          </p>
           <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-[var(--color-text-primary)]">
             {kpi.total_competitions}
           </p>
@@ -48,7 +92,7 @@ export default async function DashboardPage() {
         </Link>
 
         <Link
-          href="/competitions?status=open"
+          href={`${compBaseHref}${compJoiner}status=open`}
           className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 transition-colors hover:border-[var(--color-brand-primary)]"
         >
           <p className="text-xs font-medium text-[var(--color-text-muted)]">Đang mở đăng ký</p>
@@ -65,7 +109,7 @@ export default async function DashboardPage() {
         </Link>
 
         <Link
-          href="/competitions?is_free=true"
+          href={`${compBaseHref}${compJoiner}is_free=true`}
           className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 transition-colors hover:border-[var(--color-brand-primary)]"
         >
           <p className="text-xs font-medium text-[var(--color-text-muted)]">Miễn phí tham gia</p>
@@ -78,7 +122,7 @@ export default async function DashboardPage() {
         </Link>
 
         <Link
-          href="/competitions?sort=prize_desc"
+          href={`${compBaseHref}${compJoiner}sort=prize_desc`}
           className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 transition-colors hover:border-[var(--color-brand-primary)]"
         >
           <p className="text-xs font-medium text-[var(--color-text-muted)]">Tổng quỹ giải thưởng</p>
