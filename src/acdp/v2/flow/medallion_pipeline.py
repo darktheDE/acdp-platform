@@ -295,11 +295,89 @@ def _build_dry_run_discovery_and_bronze(
     }
 
 
+def _load_existing_competition_identities(s3_client: Any, bucket: str) -> tuple[set[str], set[str]]:
+    """Collect existing canonical URLs and standalone domains from Silver Delta and Bronze R2."""
+    existing_urls: set[str] = set()
+    existing_hosts: set[str] = set()
+
+    def _add_url(raw_url: str | None) -> None:
+        if not raw_url:
+            return
+        canon = discovery.canonicalize_url(str(raw_url)) or str(raw_url).strip().rstrip("/")
+        if not canon:
+            return
+        existing_urls.add(canon)
+        host = urlparse(canon).netloc.lower().removeprefix("www.")
+        if host and not silver_transform.is_media_or_aggregator_url(canon):
+            existing_hosts.add(host)
+
+    try:
+        from acdp.v2 import delta_storage
+
+        delta_uri = delta_storage.default_silver_delta_uri()
+        for comp in delta_storage.read_competitions_from_delta(delta_uri):
+            _add_url(comp.url)
+            _add_url(comp.source_url)
+            for merged_url in comp.merged_source_urls:
+                _add_url(merged_url)
+    except Exception as exc:  # noqa: BLE001 - Missing Delta table falls back to Bronze scan only
+        print(f">> [STEP 1/6] Note: Unable to read existing Delta table ({exc}); scanning Bronze only.")
+
+    try:
+        paginator = s3_client.get_paginator("list_objects_v2")
+        for page in paginator.paginate(Bucket=bucket, Prefix="bronze/"):
+            for obj in page.get("Contents", []):
+                key = str(obj.get("Key") or "")
+                parts = key.split("/")
+                if len(parts) < 3:
+                    continue
+                domain_folder = parts[1].strip().lower().removeprefix("www.")
+                if not domain_folder or domain_folder.startswith("_"):
+                    continue
+                probe_url = f"https://{domain_folder}/"
+                if not silver_transform.is_media_or_aggregator_url(probe_url):
+                    existing_hosts.add(domain_folder)
+    except Exception as exc:  # noqa: BLE001 - Non-fatal if Bronze listing fails in mocked/partial runs
+        print(f">> [STEP 1/6] Note: Unable to scan Bronze domains ({exc}).")
+
+    return existing_urls, existing_hosts
+
+
+def _filter_new_discovery_urls(
+    candidates: list[Any],
+    existing_urls: set[str],
+    existing_hosts: set[str],
+) -> tuple[list[str], int]:
+    """Return ranked candidate URLs that are not yet present in existing Silver/Bronze."""
+    new_urls: list[str] = []
+    seen: set[str] = set()
+    skipped_existing = 0
+
+    for cand in candidates:
+        if not getattr(cand, "needs_crawl", True):
+            continue
+        raw_target = getattr(cand, "canonical_url", "") or getattr(cand, "raw_url", "")
+        canon = discovery.canonicalize_url(raw_target) or str(raw_target).strip().rstrip("/")
+        if not canon or canon in seen:
+            continue
+        seen.add(canon)
+        host = urlparse(canon).netloc.lower().removeprefix("www.")
+        is_agg = silver_transform.is_media_or_aggregator_url(canon)
+        if canon in existing_urls or (not is_agg and host in existing_hosts):
+            skipped_existing += 1
+            continue
+        new_urls.append(canon)
+
+    return new_urls, skipped_existing
+
+
 @task(name="1. Discovery & Bronze", retries=2, retry_delay_seconds=5)
 def task_discovery_and_bronze(
     *,
     run_discovery: bool = False,
     run_crawl: bool = False,
+    append_new: bool = False,
+    explicit_urls: list[str] | None = None,
     target_date: str | None = None,
     max_items: int = 0,
     dry_run: bool = False,
@@ -315,14 +393,69 @@ def task_discovery_and_bronze(
 
     bucket = settings.bucket_name
     s3_client = settings.create_r2_client()
+    cleaned_explicit = [
+        discovery.canonicalize_url(u) or u.strip().rstrip("/")
+        for u in (explicit_urls or [])
+        if str(u).strip()
+    ]
 
     # Stage 1: Discovery
     t_disc = time.perf_counter()
     s_disc = _utc_now_iso()
     discovered_urls: list[str] = []
-    if run_discovery:
-        disc_manifest = asyncio.run(discovery.run_discovery_pipeline(tier1_only=False, include_seeds=True, dry_run=False))
-        discovered_urls = [c.canonical_url for c in disc_manifest.candidates if c.needs_crawl]
+    skipped_existing = 0
+    if cleaned_explicit:
+        discovered_urls = list(dict.fromkeys(cleaned_explicit))
+        print(f"\n>> [STEP 1/6 — DISCOVERY] Explicit --urls provided ({len(discovered_urls)} URL): {discovered_urls}")
+        discovery_stage = StageExecutionRecord(
+            stage_name="discovery",
+            status="COMPLETE",
+            started_at_utc=s_disc,
+            finished_at_utc=_utc_now_iso(),
+            duration_ms=round((time.perf_counter() - t_disc) * 1000, 3),
+            outputs=[
+                DatasetArtifactRef(
+                    namespace="cli://urls",
+                    name="explicit_urls",
+                    uri="cli://--urls",
+                    sha256=_sha256_json(discovered_urls),
+                    row_count=len(discovered_urls),
+                )
+            ],
+            metrics={
+                "mode": "explicit_urls",
+                "crawl_candidates": len(discovered_urls),
+            },
+        )
+    elif run_discovery or append_new:
+        print(
+            f"\n>> [STEP 1/6 — DISCOVERY] Running 3-tier discovery "
+            f"(include_seeds={not append_new}, append_new={append_new})..."
+        )
+        disc_manifest = asyncio.run(
+            discovery.run_discovery_pipeline(
+                tier1_only=False,
+                include_seeds=not append_new,
+                check_http=append_new,
+                dry_run=False,
+            )
+        )
+        if append_new:
+            existing_urls, existing_hosts = _load_existing_competition_identities(s3_client, bucket)
+            discovered_urls, skipped_existing = _filter_new_discovery_urls(
+                disc_manifest.candidates,
+                existing_urls,
+                existing_hosts,
+            )
+            print(
+                f">> [STEP 1/6 — DISCOVERY] raw={disc_manifest.total_raw} | "
+                f"deduped={disc_manifest.total_deduplicated} | "
+                f"skipped_existing={skipped_existing} | brand_new={len(discovered_urls)}"
+            )
+            for idx_u, cand_u in enumerate(discovered_urls[:5], 1):
+                print(f"   {idx_u}. [NEW] {cand_u}")
+        else:
+            discovered_urls = [c.canonical_url for c in disc_manifest.candidates if c.needs_crawl]
         discovery_stage = StageExecutionRecord(
             stage_name="discovery",
             status="COMPLETE",
@@ -341,6 +474,7 @@ def task_discovery_and_bronze(
             metrics={
                 "total_raw": disc_manifest.total_raw,
                 "total_deduplicated": disc_manifest.total_deduplicated,
+                "skipped_existing": skipped_existing,
                 "crawl_candidates": len(discovered_urls),
             },
         )
@@ -358,11 +492,25 @@ def task_discovery_and_bronze(
     t_brz = time.perf_counter()
     s_brz = _utc_now_iso()
     uploaded_keys: list[str] = []
-    if run_crawl:
-        crawl_targets = discovered_urls or list(bronze_crawl.DEFAULT_URLS)
-        if max_items > 0:
-            crawl_targets = crawl_targets[:max_items]
-        uploaded_keys = asyncio.run(bronze_crawl.crawl_urls_to_bronze(crawl_targets))
+    crawl_targets: list[str] = []
+    should_crawl = run_crawl or append_new or bool(cleaned_explicit)
+    if should_crawl:
+        if append_new or cleaned_explicit:
+            crawl_targets = list(discovered_urls)
+            cap = max_items if max_items > 0 else (len(cleaned_explicit) if cleaned_explicit else 1)
+            if cap > 0:
+                crawl_targets = crawl_targets[:cap]
+        else:
+            crawl_targets = discovered_urls or list(bronze_crawl.DEFAULT_URLS)
+            if max_items > 0:
+                crawl_targets = crawl_targets[:max_items]
+
+        if crawl_targets:
+            print(f"\n>> [STEP 2/6 — BRONZE] Crawling {len(crawl_targets)} URL(s): {crawl_targets}")
+            uploaded_keys = asyncio.run(bronze_crawl.crawl_urls_to_bronze(crawl_targets))
+            print(f">> [STEP 2/6 — BRONZE] Uploaded {len(uploaded_keys)} new HTML object(s): {uploaded_keys}")
+        else:
+            print("\n>> [STEP 2/6 — BRONZE] No brand-new URL candidates found; skipping crawl (existing data preserved).")
 
     bronze_audit = bronze_validate.audit_bronze_bucket(s3_client, bucket)
     if bronze_audit.v2_html_count == 0:
@@ -397,6 +545,7 @@ def task_discovery_and_bronze(
         ],
         metrics={
             "crawled_uploaded": len(uploaded_keys),
+            "selected_new_urls": crawl_targets,
             "v2_html_count": bronze_audit.v2_html_count,
             "v2_unique_domains": bronze_audit.v2_unique_domains,
             "provenance_pass_rate": bronze_audit.provenance_pass_rate,
@@ -411,6 +560,8 @@ def task_discovery_and_bronze(
         "mode": "live_r2",
         "source_label": f"r2://{bucket}/bronze/",
         "bronze_count": bronze_audit.v2_html_count,
+        "uploaded_keys": uploaded_keys,
+        "selected_new_urls": crawl_targets,
         "discovery_stage": discovery_stage.model_dump(mode="json"),
         "bronze_stage": bronze_stage.model_dump(mode="json"),
         "bronze_audit": audit_dict,
@@ -422,6 +573,7 @@ def task_silver_hybrid_and_odcs(
     bronze_payload: dict[str, Any],
     *,
     execute_llm: bool = False,
+    append_new: bool = False,
     strict_gate: bool = True,
     target_date: str | None = None,
     max_items: int = 0,
@@ -576,55 +728,122 @@ def task_silver_hybrid_and_odcs(
         }
 
     # Live R2 execution path
+    print("\n>> [STEP 3/6 — SILVER HYBRID + ER + ODCS + DELTA MERGE] Starting Silver layer...")
     llm_summary: dict[str, Any] | None = None
-    if execute_llm:
-        llm_summary = silver_transform.run_silver_transform(
-            run_llm=True,
-            target_date=target_date,
-            max_items=max_items,
-            strict_gate=strict_gate,
-            run_id=run_id or None,
-        )
-
-    competitions, source_label = gold_star_schema.load_silver_competitions_from_r2(target_date=target_date)
-    if strict_gate:
-        pre_rules = data_contracts.validate_silver_records_pydantic(competitions)
-        if not competitions or any(r.status == "FAIL" for r in pre_rules):
-            pre_report = data_contracts._build_gate_report(
-                gate_name="Silver Pre-Export ODCS Gate",
-                source_label=source_label,
-                reference_year=data_contracts.DEFAULT_REFERENCE_YEAR,
-                record_counts={"competitions": len(competitions)},
-                rules=pre_rules,
-                elapsed_ms=sum(r.duration_ms for r in pre_rules),
-            )
-            if not competitions or pre_report.circuit_breaker_tripped:
-                raise DataContractViolationError(pre_report)
-
-    silver_uris = gold_star_schema.export_silver_parquet(
-        competitions,
-        output_dir=None,
-        enforce_contract=strict_gate,
-    )
+    new_competition_keys: list[str] = []
     delta_metrics: dict[str, Any] = {}
-    try:
+
+    if append_new:
+        uploaded_keys = list(bronze_payload.get("uploaded_keys") or [])
+        new_comps: list[Competition] = []
+        if execute_llm and uploaded_keys:
+            print(f">> [STEP 3/6] Extracting ONLY newly crawled Bronze key(s): {uploaded_keys}")
+            llm_summary = silver_transform.run_silver_transform(
+                run_llm=True,
+                only_bronze_keys=uploaded_keys,
+                strict_gate=strict_gate,
+                run_id=run_id or None,
+            )
+            new_comps = [
+                Competition.model_validate(item) for item in (llm_summary.get("extracted_competitions") or [])
+            ]
+        elif not uploaded_keys:
+            print(">> [STEP 3/6] No new Bronze HTML uploaded; skipping LLM extraction.")
+
         from acdp.v2 import delta_storage
 
         delta_uri = delta_storage.default_silver_delta_uri()
-        dres = delta_storage.write_or_merge_competitions(delta_uri, competitions)
-        delta_metrics = {
-            "delta_uri": delta_uri,
-            "delta_version": dres["version"],
-            "delta_inserted": dres["inserted"],
-            "delta_updated": dres["updated"],
-            "delta_unchanged": dres["unchanged"],
-        }
-        print(
-            f">> [TASK 2: DELTA SILVER] {delta_uri} -> v{dres['version']} "
-            f"(ins={dres['inserted']}, upd={dres['updated']}, unch={dres['unchanged']})"
+        if new_comps:
+            if strict_gate:
+                pre_rules = data_contracts.validate_silver_records_pydantic(new_comps)
+                if any(r.status == "FAIL" for r in pre_rules):
+                    pre_report = data_contracts._build_gate_report(
+                        gate_name="Silver Append Pre-Merge ODCS Gate",
+                        source_label=f"append:{delta_uri}",
+                        reference_year=data_contracts.DEFAULT_REFERENCE_YEAR,
+                        record_counts={"competitions": len(new_comps)},
+                        rules=pre_rules,
+                        elapsed_ms=sum(r.duration_ms for r in pre_rules),
+                    )
+                    if pre_report.circuit_breaker_tripped:
+                        raise DataContractViolationError(pre_report)
+            dres = delta_storage.write_or_merge_competitions(delta_uri, new_comps, replace_all=False)
+            delta_metrics = {
+                "delta_uri": delta_uri,
+                "delta_version": dres["version"],
+                "delta_inserted": dres["inserted"],
+                "delta_updated": dres["updated"],
+                "delta_unchanged": dres["unchanged"],
+                "delta_total_rows": dres["total_rows"],
+            }
+            new_competition_keys = [c.competition_key for c in new_comps]
+            print(
+                f">> [STEP 3/6 — DELTA MERGE] {delta_uri} -> v{dres['version']} "
+                f"(ins={dres['inserted']}, upd={dres['updated']}, unch={dres['unchanged']}, total={dres['total_rows']})"
+            )
+        else:
+            print(">> [STEP 3/6] No new valid tech competition accepted; existing Delta table preserved unchanged.")
+
+        try:
+            competitions = delta_storage.read_competitions_from_delta(delta_uri)
+            source_label = f"delta:{delta_uri}"
+        except Exception as exc:  # noqa: BLE001 - Fallback if Delta table does not exist yet
+            print(f">> [STEP 3/6] Delta read fallback ({exc}); loading from silver/extractions/.")
+            competitions, source_label = gold_star_schema.load_silver_competitions_from_r2(target_date=target_date)
+
+        silver_uris = gold_star_schema.export_silver_parquet(
+            competitions,
+            output_dir=None,
+            enforce_contract=strict_gate,
         )
-    except RuntimeError:
-        delta_metrics = {"delta_skipped": "deltalake_not_installed"}
+    else:
+        if execute_llm:
+            llm_summary = silver_transform.run_silver_transform(
+                run_llm=True,
+                target_date=target_date,
+                max_items=max_items,
+                strict_gate=strict_gate,
+                run_id=run_id or None,
+            )
+
+        competitions, source_label = gold_star_schema.load_silver_competitions_from_r2(target_date=target_date)
+        if strict_gate:
+            pre_rules = data_contracts.validate_silver_records_pydantic(competitions)
+            if not competitions or any(r.status == "FAIL" for r in pre_rules):
+                pre_report = data_contracts._build_gate_report(
+                    gate_name="Silver Pre-Export ODCS Gate",
+                    source_label=source_label,
+                    reference_year=data_contracts.DEFAULT_REFERENCE_YEAR,
+                    record_counts={"competitions": len(competitions)},
+                    rules=pre_rules,
+                    elapsed_ms=sum(r.duration_ms for r in pre_rules),
+                )
+                if not competitions or pre_report.circuit_breaker_tripped:
+                    raise DataContractViolationError(pre_report)
+
+        silver_uris = gold_star_schema.export_silver_parquet(
+            competitions,
+            output_dir=None,
+            enforce_contract=strict_gate,
+        )
+        try:
+            from acdp.v2 import delta_storage
+
+            delta_uri = delta_storage.default_silver_delta_uri()
+            dres = delta_storage.write_or_merge_competitions(delta_uri, competitions)
+            delta_metrics = {
+                "delta_uri": delta_uri,
+                "delta_version": dres["version"],
+                "delta_inserted": dres["inserted"],
+                "delta_updated": dres["updated"],
+                "delta_unchanged": dres["unchanged"],
+            }
+            print(
+                f">> [TASK 2: DELTA SILVER] {delta_uri} -> v{dres['version']} "
+                f"(ins={dres['inserted']}, upd={dres['updated']}, unch={dres['unchanged']})"
+            )
+        except RuntimeError:
+            delta_metrics = {"delta_skipped": "deltalake_not_installed"}
 
     silver_hash = _sha256_json([c.model_dump(mode="json") for c in competitions])
     silver_stage = StageExecutionRecord(
@@ -646,8 +865,10 @@ def task_silver_hybrid_and_odcs(
         ],
         metrics={
             "mode": "live_r2",
+            "append_new": append_new,
             "execute_llm": execute_llm,
             "silver_competitions": len(competitions),
+            "new_competition_keys": new_competition_keys,
             "silver_parquet_uris": [str(u) for u in silver_uris],
             "llm_extracted": llm_summary.get("uploaded_json_count", 0) if llm_summary else 0,
             **delta_metrics,
@@ -658,6 +879,7 @@ def task_silver_hybrid_and_odcs(
         "mode": "live_r2",
         "source_label": source_label,
         "silver_count": len(competitions),
+        "new_competition_keys": new_competition_keys,
         "competitions": [c.model_dump(mode="json") for c in competitions],
         "silver_uris": [str(u) for u in silver_uris],
         "silver_delta_uri": delta_metrics.get("delta_uri"),
@@ -734,6 +956,7 @@ def task_build_gold_and_validate(
         )
         gold_uri = str(gold_dir)
     else:
+        print(f"\n>> [STEP 4/6 — GOLD STAR SCHEMA & DQ-05] Rebuilding 15 Parquets from {len(competitions)} competitions...")
         gold_star_schema.build_gold_star_schema(
             db_path=None,
             competitions=competitions,
@@ -822,6 +1045,7 @@ def task_ingest_qdrant_v2(
     gold_payload: dict[str, Any],
     *,
     ingest_qdrant: bool = False,
+    append_new: bool = False,
     target_date: str | None = None,
     max_items: int = 0,
 ) -> dict[str, Any]:
@@ -931,8 +1155,42 @@ def task_ingest_qdrant_v2(
             "qdrant_stage": qdrant_stage.model_dump(mode="json"),
         }
 
-    # Live R2 -> Qdrant Cloud ingestion (auto-prunes orphan points to match Gold 1-to-1)
-    res = rag_ingest.ingest(target_date=target_date, dry_run=False, max_docs=max_items, prune_orphans=True)
+    # Live R2 -> Qdrant Cloud ingestion
+    if append_new:
+        new_keys = [str(k).strip() for k in (silver_payload.get("new_competition_keys") or []) if str(k).strip()]
+        if not new_keys:
+            print("\n>> [STEP 5/6 — QDRANT RAG APPEND] No new competition keys; skipping Qdrant (existing points preserved).")
+            qdrant_stage = StageExecutionRecord(
+                stage_name="qdrant",
+                status="SKIPPED",
+                started_at_utc=s0,
+                finished_at_utc=_utc_now_iso(),
+                duration_ms=round((time.perf_counter() - t0) * 1000, 3),
+                metrics={"reason": "no_new_competitions_to_append", "prune_orphans": False},
+            )
+            return {
+                "status": "SKIPPED",
+                "qdrant_collection": settings.get_qdrant_collection(),
+                "qdrant_snapshot_sha256": SKIPPED_QDRANT_SHA256,
+                "point_count": 0,
+                "chunks_upserted": 0,
+                "point_ids_by_competition_key": {},
+                "sk_by_competition_key": {},
+                "embedding_model": settings.get_embedding_model(),
+                "embedding_dim": default_embed_dim,
+                "qdrant_stage": qdrant_stage.model_dump(mode="json"),
+            }
+        print(f"\n>> [STEP 5/6 — QDRANT RAG APPEND] Upserting ONLY new key(s): {new_keys} (prune_orphans=False)...")
+        res = rag_ingest.ingest(
+            target_date=target_date,
+            dry_run=False,
+            max_docs=0,
+            prune_orphans=False,
+            only_competition_keys=set(new_keys),
+        )
+    else:
+        print("\n>> [STEP 5/6 — QDRANT RAG INGEST] Full Qdrant sync (prune_orphans=True)...")
+        res = rag_ingest.ingest(target_date=target_date, dry_run=False, max_docs=max_items, prune_orphans=True)
     collection_name = settings.get_qdrant_collection()
     snap_digest = _sha256_json(res)
     qdrant_stage = StageExecutionRecord(
@@ -1068,6 +1326,7 @@ def task_emit_run_manifest(
     latest_key: str | None = None
     snapshot_key: str | None = None
     if not dry_run:
+        print("\n>> [STEP 6/6 — RUN MANIFEST] Uploading PipelineRunManifest to Cloudflare R2...")
         if not settings.bucket_name:
             raise RuntimeError("BUCKET_NAME is required to upload Run Manifest to Cloudflare R2.")
         s3_client = settings.create_r2_client()
@@ -1095,6 +1354,8 @@ def medallion_lakehouse_flow(
     run_crawl: bool = False,
     execute_llm: bool = False,
     ingest_qdrant: bool = False,
+    append_new: bool = False,
+    explicit_urls: list[str] | None = None,
     strict_gate: bool = True,
     target_date: str | None = None,
     max_items: int = 0,
@@ -1132,6 +1393,8 @@ def medallion_lakehouse_flow(
             direct,
             run_discovery=run_discovery,
             run_crawl=run_crawl,
+            append_new=append_new,
+            explicit_urls=explicit_urls,
             target_date=target_date,
             max_items=max_items,
             dry_run=dry_run,
@@ -1144,6 +1407,7 @@ def medallion_lakehouse_flow(
             direct,
             bronze_payload,
             execute_llm=execute_llm,
+            append_new=append_new,
             strict_gate=strict_gate,
             target_date=target_date,
             max_items=max_items,
@@ -1168,6 +1432,7 @@ def medallion_lakehouse_flow(
             silver_payload,
             gold_payload,
             ingest_qdrant=ingest_qdrant,
+            append_new=append_new,
             target_date=target_date,
             max_items=max_items,
         )
@@ -1195,6 +1460,8 @@ def medallion_lakehouse_flow(
         "status": manifest_dict["status"],
         "run_id": active_run_id,
         "mode": mode_label,
+        "append_new": append_new,
+        "new_competition_keys": list(silver_payload.get("new_competition_keys") or []),
         "bronze_objects": bronze_payload["bronze_count"],
         "silver_competitions": silver_payload["silver_count"],
         "gold_uri": gold_payload["gold_uri"],
@@ -1221,6 +1488,17 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--run-crawl", action="store_true", help="Execute Crawl4AI Bronze HTML crawl in Task 1")
     parser.add_argument("--execute-llm", action="store_true", help="Execute live LLM extraction in Task 2")
     parser.add_argument("--ingest-qdrant", action="store_true", help="Execute Task 4 Qdrant vector upsert")
+    parser.add_argument(
+        "--append-new",
+        action="store_true",
+        help="Single-command append mode: discover brand-new URL(s), crawl, extract, Delta MERGE, rebuild Gold from full Delta, and append Qdrant without pruning",
+    )
+    parser.add_argument(
+        "--urls",
+        nargs="+",
+        default=None,
+        help="Optional explicit URL(s) to append (skips Discovery when paired with --append-new)",
+    )
     parser.add_argument("--no-strict-gate", action="store_true", help="Disable fail-fast ODCS & DQ-05 circuit breakers")
     parser.add_argument("--date", type=str, default=None, help="Target date filter (YYYY-MM-DD)")
     parser.add_argument("--max-items", type=int, default=0, help="Optional item cap for crawl/LLM/Qdrant stages")
@@ -1232,14 +1510,23 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
+    append_new = bool(args.append_new)
+    explicit_urls = list(args.urls) if args.urls else None
+    run_discovery = (not bool(explicit_urls)) if append_new else args.run_discovery
+    run_crawl = True if (append_new or explicit_urls) else args.run_crawl
+    execute_llm = True if append_new else args.execute_llm
+    ingest_qdrant = True if append_new else args.ingest_qdrant
+    max_items = (args.max_items if args.max_items > 0 else 1) if (append_new and not explicit_urls) else args.max_items
     flow_kwargs = {
-        "run_discovery": args.run_discovery,
-        "run_crawl": args.run_crawl,
-        "execute_llm": args.execute_llm,
-        "ingest_qdrant": args.ingest_qdrant,
+        "run_discovery": run_discovery,
+        "run_crawl": run_crawl,
+        "execute_llm": execute_llm,
+        "ingest_qdrant": ingest_qdrant,
+        "append_new": append_new,
+        "explicit_urls": explicit_urls,
         "strict_gate": not args.no_strict_gate,
         "target_date": args.date,
-        "max_items": args.max_items,
+        "max_items": max_items,
         "dry_run": args.dry_run,
         "fixture_path": args.fixture,
         "manifest_out": args.manifest_out,
@@ -1261,11 +1548,18 @@ def main(argv: list[str] | None = None) -> int:
 
     print("\n================ PREFECT v2 EXECUTION SUMMARY ================")
     print(f"Execution Mode  : {exec_mode} ({result['mode']})")
+    if result.get("append_new"):
+        print(
+            f"Append Mode     : ON | newly_added={len(result.get('new_competition_keys') or [])} "
+            f"| keys={result.get('new_competition_keys') or []}"
+        )
     print(f"Run ID / Status : {result['run_id']} -> {result['status']}")
     print(f"Bronze / Silver : {result['bronze_objects']} bronze -> {result['silver_competitions']} silver competitions")
     print(f"Gold / DQ-05    : {result['gold_tables']} Parquets | DQ-05 Passed={result['dq05_passed']} | sha256={result['gold_snapshot_sha256'][:16]}...")
     print(f"Qdrant VectorDB : collection={result['qdrant_collection']} | points={result['qdrant_points']} | sha256={result['qdrant_snapshot_sha256'][:16]}...")
     print(f"Manifest Bytes  : {result['manifest_bytes']:,} B | Total Duration: {result['total_duration_ms']:.2f} ms")
+    if result.get("append_new"):
+        print("Tip             : Refresh Web cache immediately via /admin (POST /api/v1/admin/cache/refresh) or wait TTL 600s.")
     print("==============================================================")
     return 0 if result["status"] == "COMPLETE" else 1
 
