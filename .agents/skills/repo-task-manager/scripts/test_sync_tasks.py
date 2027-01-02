@@ -8,10 +8,25 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from sync_tasks import render_task_registry_md, validate_tasks_data
+from sync_tasks import EMBED_END, EMBED_START, embed_json_in_html, render_task_registry_md, validate_tasks_data
 
 
 class TestSyncTasks(unittest.TestCase):
+    def test_portal_sync_is_repeatable_and_escapes_script_end(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            portal = Path(tmp) / "index.html"
+            data = {"tasks": [{"title": "Kiểm tra </script>"}]}
+            portal.write_text("no markers", encoding="utf-8")
+            self.assertFalse(embed_json_in_html(portal, data))
+            portal.write_text(f"before{EMBED_START}old{EMBED_END}after", encoding="utf-8")
+            self.assertTrue(embed_json_in_html(portal, data))
+            result = portal.read_text(encoding="utf-8")
+            self.assertTrue(result.startswith("before") and result.endswith("after"))
+            self.assertIn(r"Kiểm tra \u003c/script>", result)
+            self.assertNotIn("old", result)
+            self.assertTrue(embed_json_in_html(portal, data))
+            self.assertEqual(result, portal.read_text(encoding="utf-8"))
+
     def test_validate_and_render(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

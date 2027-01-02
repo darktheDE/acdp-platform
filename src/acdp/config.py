@@ -613,8 +613,10 @@ class AppConfig(BaseSettings):
     def create_r2_client(self):
         """Create a configured boto3 S3/R2 client from unified settings."""
         import boto3
+        from botocore.config import Config
 
         return boto3.client(
+            config=Config(retries={"mode": "standard", "total_max_attempts": 8}),
             service_name="s3",
             endpoint_url=self.aws_endpoint_url or None,
             aws_access_key_id=self.aws_access_key_id or None,

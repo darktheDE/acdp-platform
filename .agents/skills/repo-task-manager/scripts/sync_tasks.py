@@ -125,6 +125,11 @@ def validate_tasks_data(data: dict[str, Any], repo_root: Path) -> list[str]:
             errors.append(f"{tid}: invalid layer '{task.get('layer')}'")
         if not isinstance(task.get("is_no_code"), bool):
             errors.append(f"{tid}: 'is_no_code' must be boolean")
+        commits = task.get("commits", [])
+        if not isinstance(commits, list) or any(
+            not isinstance(ref, str) or not re.fullmatch(r"[0-9a-f]{40}", ref) for ref in commits
+        ):
+            errors.append(f"{tid}: commits must be a list of full Git commit hashes")
 
         if task.get("status") == "done":
             for rel in task.get("deliverables", []):
@@ -182,6 +187,8 @@ def render_task_registry_md(data: dict[str, Any], repo_root: Path | None = None)
             deliv_links = "-"
         badge = STATUS_BADGE.get(t.get("status", "todo"), t.get("status", "todo"))
         title_clean = t.get("title", "").replace("|", "\\|")
+        if t.get("commits"):
+            title_clean += "<br>Commit " + ", ".join(f"`{ref[:7]}`" for ref in t["commits"])
         lines.append(
             f"| **{t['id']}** | {t['cycle']} | {t['scope']} | {t['layer']} | "
             f"{title_clean}{no_code_tag} | {t['owner']} | {deliv_links} | {badge} |"
@@ -202,6 +209,11 @@ def render_task_registry_md(data: dict[str, Any], repo_root: Path | None = None)
     return "\n".join(lines)
 
 
+def render_portal_data(data: dict[str, Any]) -> str:
+    payload = json.dumps(data, ensure_ascii=False, indent=2).replace("<", "\\u003c")
+    return f"{EMBED_START}\nwindow.__ACDP_TASKS_DATA__ = {payload};\n{EMBED_END}"
+
+
 def embed_json_in_html(html_path: Path, data: dict[str, Any]) -> bool:
     if not html_path.exists():
         return False
@@ -210,10 +222,9 @@ def embed_json_in_html(html_path: Path, data: dict[str, Any]) -> bool:
         re.escape(EMBED_START) + r".*?" + re.escape(EMBED_END),
         re.DOTALL,
     )
-    if not pattern.search(content):
+    if content.count(EMBED_START) != 1 or content.count(EMBED_END) != 1 or not pattern.search(content):
         return False
-    payload = json.dumps(data, ensure_ascii=False, indent=2)
-    replacement = f"{EMBED_START}\nwindow.__ACDP_TASKS_DATA__ = {payload};\n{EMBED_END}"
+    replacement = render_portal_data(data)
     updated = pattern.sub(lambda _: replacement, content, count=1)
     html_path.write_text(updated, encoding="utf-8")
     return True
@@ -245,9 +256,19 @@ def main() -> int:
     print(f"[PASS] Validated {len(data.get('tasks', []))} tasks in tasks-data.json.")
 
     if args.sync:
+        if not embed_json_in_html(html_path, data):
+            print(f"[FAIL] Missing portal or task markers in {html_path}")
+            return 1
+        print(f"[SYNC] Wrote {html_path.relative_to(root)}")
         md_content = render_task_registry_md(data, root)
         md_path.write_text(md_content, encoding="utf-8")
         print(f"[SYNC] Wrote {md_path.relative_to(root)}")
+
+    if args.validate:
+        if not html_path.exists() or render_portal_data(data) not in html_path.read_text(encoding="utf-8"):
+            print("[FAIL] Portal data is missing or out of date. Run --sync.")
+            return 1
+        print("[PASS] Embedded portal data matches tasks-data.json.")
 
     return 0
 
