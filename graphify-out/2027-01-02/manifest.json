@@ -162,15 +162,15 @@
     "semantic_hash": "b2b4e1aae305d77c32fa56320c8a0317"
   },
   "apps/web/app/competitions/[key]/page.tsx": {
-    "mtime": 1798873963.7869768,
-    "seen": 1798874237.7330267,
-    "ast_hash": "30c1fd316055e1dea7dcaec790f2fbcf",
+    "mtime": 1798874627.7704494,
+    "seen": 1798874712.3950644,
+    "ast_hash": "f46a34d5469872c32daf13c44214430b",
     "semantic_hash": ""
   },
   "apps/web/app/competitions/page.tsx": {
-    "mtime": 1798874062.660496,
-    "seen": 1798874237.7330291,
-    "ast_hash": "fd4fcc3fa8a59286d91c6f6be074bae1",
+    "mtime": 1798874627.0412173,
+    "seen": 1798874712.395067,
+    "ast_hash": "8bc0cf20a5eb72f2c06c610e1f19a2ff",
     "semantic_hash": ""
   },
   "apps/web/app/copilot/page.tsx": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "apps/web/app/dashboard/page.tsx": {
-    "mtime": 1798874062.521897,
-    "seen": 1798874237.7330332,
-    "ast_hash": "b3c7d5b4b7e21d01562fc77700049c4b",
+    "mtime": 1798874626.787515,
+    "seen": 1798874712.3950708,
+    "ast_hash": "a1a3234732bab8ca0e76ffaaaf4c336a",
     "semantic_hash": ""
   },
   "apps/web/app/error.tsx": {
@@ -216,9 +216,9 @@
     "semantic_hash": ""
   },
   "apps/web/app/page.tsx": {
-    "mtime": 1798874050.1587267,
-    "seen": 1798874237.733051,
-    "ast_hash": "f7cb81e0bb4cef8278c15f139d61dca8",
+    "mtime": 1798874627.5828443,
+    "seen": 1798874712.395087,
+    "ast_hash": "2c351b49eb2514a4e30ecb3e4a5514cb",
     "semantic_hash": ""
   },
   "apps/web/app/profile/page.tsx": {
@@ -276,9 +276,9 @@
     "semantic_hash": ""
   },
   "apps/web/components/competitions/FilterSidebar.tsx": {
-    "mtime": 1798874050.295204,
-    "seen": 1798874237.733088,
-    "ast_hash": "03dee6ca63dcb4253a609fe9a5d251a7",
+    "mtime": 1798874627.3780994,
+    "seen": 1798874712.3951232,
+    "ast_hash": "80a44028ee655a4069049e3010c81dc5",
     "semantic_hash": ""
   },
   "apps/web/components/copilot/CopilotWorkspace.tsx": {
@@ -372,9 +372,9 @@
     "semantic_hash": ""
   },
   "openapi.json": {
-    "mtime": 1798872392.632296,
-    "seen": 1798872432.3107128,
-    "ast_hash": "24e4f6ed2658d7bdd95160150cf3abcd",
+    "mtime": 1798874626.3155308,
+    "seen": 1798874712.3951786,
+    "ast_hash": "def6ebab4ccc3da0dd8fad409f7c273f",
     "semantic_hash": ""
   },
   "pyproject.toml": {
@@ -492,10 +492,10 @@
     "semantic_hash": ""
   },
   "src/acdp/api/routers/analytics.py": {
-    "mtime": 1795504066.4535613,
-    "seen": 1795852069.9282,
-    "ast_hash": "1626c8a2327b3d0e9ffdabcac4564de5",
-    "semantic_hash": "1626c8a2327b3d0e9ffdabcac4564de5"
+    "mtime": 1798874601.3541813,
+    "seen": 1798874712.3952265,
+    "ast_hash": "955e358677793e8c0f61bf66c423a945",
+    "semantic_hash": ""
   },
   "src/acdp/api/routers/auth.py": {
     "mtime": 1798160809.9694743,
@@ -510,10 +510,10 @@
     "semantic_hash": "3c8b71fb8541b2e7e73e31249da5ece4"
   },
   "src/acdp/api/routers/competitions.py": {
-    "mtime": 1795504066.455603,
-    "seen": 1795852069.928204,
-    "ast_hash": "b31861e4891d18582b44b017aaab017a",
-    "semantic_hash": "b31861e4891d18582b44b017aaab017a"
+    "mtime": 1798874601.5102563,
+    "seen": 1798874712.3952315,
+    "ast_hash": "acf68225a5a0fcee6448cb8ce10e241d",
+    "semantic_hash": ""
   },
   "src/acdp/api/routers/health.py": {
     "mtime": 1795504066.455603,
@@ -600,9 +600,9 @@
     "semantic_hash": ""
   },
   "src/acdp/api/services/gold_queries.py": {
-    "mtime": 1798872359.1087527,
-    "seen": 1798872432.310856,
-    "ast_hash": "03c4fc875973fe499e9b97c096a02c8d",
+    "mtime": 1798874601.1979702,
+    "seen": 1798874712.395264,
+    "ast_hash": "eec07ddfc4498328379f61a6e9a70f1b",
     "semantic_hash": ""
   },
   "src/acdp/api/services/rag_service.py": {
@@ -666,9 +666,9 @@
     "semantic_hash": ""
   },
   "src/acdp/v2/gold_star_schema.py": {
-    "mtime": 1798793686.9349961,
-    "seen": 1798793894.5806034,
-    "ast_hash": "d8b324387ca2675e53411ae1ad2c07fe",
+    "mtime": 1798874601.0478268,
+    "seen": 1798874712.3953054,
+    "ast_hash": "ad595ca6938ee5232f80e7aad8cc461e",
     "semantic_hash": ""
   },
   "src/acdp/v2/rag_eval.py": {
@@ -2310,15 +2310,15 @@
     "semantic_hash": ""
   },
   "src/acdp/v2/mock_seed.py": {
-    "mtime": 1798160810.4775467,
-    "seen": 1798793894.5806098,
-    "ast_hash": "145c5d862a9aafe45ac887fe579bfb7f",
+    "mtime": 1798874572.957861,
+    "seen": 1798874712.39531,
+    "ast_hash": "29c0afc74c590639fa17270b356976c8",
     "semantic_hash": ""
   },
   "tests/test_pipeline_audit_fin04.py": {
-    "mtime": 1798872372.7167368,
-    "seen": 1798872432.3110552,
-    "ast_hash": "46997b239dd505a28d6cf038074e5a35",
+    "mtime": 1798874657.1151986,
+    "seen": 1798874712.3953977,
+    "ast_hash": "cba5e2da559c46b17ef88318b38f34e1",
     "semantic_hash": ""
   },
   "docs/deliverables/TASK-FIN-04-pipeline-rerun-and-mock-dataset-visual-dossier.html": {

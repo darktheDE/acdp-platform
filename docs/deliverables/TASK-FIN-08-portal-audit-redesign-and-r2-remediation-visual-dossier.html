@@ -59,19 +59,19 @@
         ACDP Web Portal Audit, UI/UX Redesign &amp; R2 Data Lakehouse Remediation
       </h1>
       <p class="mt-2 max-w-3xl text-sm leading-relaxed text-slate-300">
-        Khắc phục trọn vẹn 24 hạng mục kiểm toán từ live site (UI/UX mobile &amp; dark mode, lỗi console 401, bookmark sync, SEO/CSP), nâng cấp giao diện theo chuẩn Luma / Linear / Vercel / Unstop và làm sạch dữ liệu trực tiếp trên Cloudflare R2 Silver Delta v4 cùng 15 Gold Parquets.
+        Khắc phục trọn vẹn 24 hạng mục kiểm toán từ live site (UI/UX mobile &amp; dark mode, lỗi console 401, bookmark sync, SEO/CSP), nâng cấp giao diện theo chuẩn Luma / Linear / Vercel / Unstop, làm sạch dữ liệu trực tiếp trên Cloudflare R2 Silver Delta v4 cùng 15 Gold Parquets, đồng thời xử lý dứt điểm lỗi từ chối trả lời sai (false abstention) trên RAG Copilot và đồng bộ Qdrant Cloud về 55/55.
       </p>
 
       <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
           <p class="text-xs text-slate-400">Pytest &amp; Next.js Build</p>
-          <p class="mt-1 font-mono text-2xl font-bold text-emerald-400">34 / 34 PASS</p>
-          <p class="mt-1 text-xs text-slate-400">tsc 0 lỗi · build 2.5s · 14 routes</p>
+          <p class="mt-1 font-mono text-2xl font-bold text-emerald-400">36 / 36 PASS</p>
+          <p class="mt-1 text-xs text-slate-400">tsc 0 lỗi · build 1.8s · 14 routes</p>
         </div>
         <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-          <p class="text-xs text-slate-400">Console, CSP &amp; Mobile</p>
-          <p class="mt-1 font-mono text-2xl font-bold text-blue-400">0 Errors</p>
-          <p class="mt-1 text-xs text-slate-400">390/390 no overflow · Ctrl+K OK</p>
+          <p class="text-xs text-slate-400">RAG Sample Prompts</p>
+          <p class="mt-1 font-mono text-2xl font-bold text-blue-400">4 / 4 Grounded</p>
+          <p class="mt-1 text-xs text-slate-400">Gemini &amp; Groq · 0 console 401/CSP</p>
         </div>
         <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
           <p class="text-xs text-slate-400">R2 Silver Delta &amp; Gold</p>
@@ -79,9 +79,9 @@
           <p class="mt-1 text-xs text-slate-400">35 thật + 20 mock · 15 Gold Parquet</p>
         </div>
         <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-          <p class="text-xs text-slate-400">SEO Endpoints &amp; Cache</p>
-          <p class="mt-1 font-mono text-2xl font-bold text-amber-400">HTTP 200</p>
-          <p class="mt-1 text-xs text-slate-400">robots.txt + sitemap 14 KB · ISR 120s</p>
+          <p class="text-xs text-slate-400">Qdrant Cloud v4 Parity</p>
+          <p class="mt-1 font-mono text-2xl font-bold text-amber-400">55 / 55 Keys</p>
+          <p class="mt-1 text-xs text-slate-400">480 pts · 0 missing · 0 orphan</p>
         </div>
       </div>
     </section>
@@ -101,8 +101,11 @@
 flowchart LR
   D["R2 Silver Delta v4\n(35 thật + 20 mock sạch)"] --> SP["3 Silver Parquets\n(ZSTD + ODCS PASS)"]
   SP --> GP["15 Gold Parquets\n(Bridge Diff = 0.00 VND)"]
-  GP --> API["FastAPI Gateway\ninclude_simulated param"]
+  GP --> QD["Qdrant Cloud v4\n(55/55 keys · 480 pts)"]
+  QD --> API["FastAPI Gateway\ninclude_simulated + RAG Rule 5"]
+  GP --> API
   API --> FE["Next.js 16 Portal\nSplit Hero · Bento · Ctrl+K"]
+  API --> COP["RAG Copilot\nScope Reset · 4/4 Grounded"]
   FE --> SEO["SEO + CSP + ISR\nrobots.txt · sitemap.xml · OG"]
         </div>
       </div>
@@ -156,12 +159,26 @@ flowchart LR
 
       <details class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
         <summary class="cursor-pointer text-sm font-semibold text-slate-100">
-          3. Verbatim Verification Logs
+          3. RAG Copilot False-Abstention Fix, Scope UX &amp; Qdrant Cloud v4 Parity
+        </summary>
+        <div class="mt-3 space-y-2 text-xs leading-relaxed text-slate-300">
+          <p><strong>Grounding &amp; Ranking (<code>rag_service.py</code>):</strong> Bổ sung Rule 5 vào <code>SYSTEM_PROMPT</code> để nhận diện tiêu chí mở/bao trùm (toàn quốc, 15–24 / 18–22 tuổi, kết hợp giữa các trường, hỗ trợ ghép đội) là hợp lệ; mở rộng <code>_NEEDS_SILVER_RULEBOOK</code> thêm <code>liên trường|khác trường|ghép nhóm|ghép đội</code>; lọc bỏ chỉ năm 3–4 khi hỏi năm 1–2 và chấm điểm <code>team_description</code> + <code>target_audience</code> cho câu hỏi liên trường.</p>
+          <p><strong>Guardrail &amp; UX (<code>CopilotWorkspace.tsx</code>):</strong> Chỉnh <code>is_abstention_answer()</code> bảo vệ câu trả lời nhiều ý kèm URL (<code>&gt;= 220</code> ký tự) trước bước kiểm tra 140 ký tự đầu; reset <code>domainFilter</code> khi bấm phiên mới hoặc chọn câu hỏi gợi ý; bổ sung thanh trạng thái phạm vi kèm nút <em>"Bỏ lọc (tất cả cuộc thi)"</em>.</p>
+          <p><strong>Qdrant Cloud v4 Parity:</strong> Nạp lại 7 khóa <code>v4</code> thiếu, dọn toàn bộ orphan <code>v3</code> và nạp lại 6 bản gốc 2026 bị ghi đè UUIDv5 do trùng <code>source_key</code> trước đó. Kết quả cuối: <code>Gold=55 | Qdrant pts=480 | Qdrant unique keys=55 | Missing=0 | Orphans=0</code>.</p>
+        </div>
+      </details>
+
+      <details class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+        <summary class="cursor-pointer text-sm font-semibold text-slate-100">
+          4. Verbatim Verification Logs
         </summary>
         <pre class="mt-3 overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-4 font-mono text-[11px] leading-relaxed text-emerald-300">DELTA COMMITTED: version=4, total_rows=55 (35 real + 20 clean mock)
 R2 VERIFY: total_competitions=55, open_competitions=13, total_prize_pool_vnd=8615091840, bridge_diff_vnd=0.0
-PYTEST: 34 passed, 7 warnings in 18.22s
-NEXT BUILD: Next.js 16.4.6 (Turbopack) | Compiled successfully in 2.5s | 14 routes
+QDRANT FINAL PARITY: Gold=55 | Qdrant pts=480 | Qdrant unique keys=55 | Missing=0 | Orphans=0
+PYTEST: 36 passed, 8 warnings in 11.48s
+RAG SMOKE: Prompt1 gemini grounded=True (6 cits, 3107ms) | Prompt2 (1 cit, 1776ms) | Prompt3 (1 cit, 1877ms) | Prompt4 (1 cit, 1630ms)
+RAG GROQ: qwen/qwen3.8-27b Prompt1 grounded=True (6 cits) | Prompt4 grounded=True (4 cits)
+NEXT BUILD: Next.js 16.4.6 (Turbopack) | Compiled successfully in 1839ms | 14 routes
 PLAYWRIGHT: DASHBOARD_390 overflowX=False consoleErrs=0 | DETAIL_1440 cspErrs=[] | CTRL+K_MODAL_OPEN=True
 SEO: /robots.txt HTTP 200 (111 B) | /sitemap.xml HTTP 200 (13968 B)</pre>
       </details>
@@ -202,10 +219,10 @@ SEO: /robots.txt HTTP 200 (111 B) | /sitemap.xml HTTP 200 (13968 B)</pre>
     new Chart(document.getElementById('auditChart'), {
       type: 'bar',
       data: {
-        labels: ['Console 401/route', 'Mobile overflow px', 'SEO 404 endpoints', 'Dead expired open/up'],
+        labels: ['Console 401/route', 'Mobile overflow px', 'SEO 404', 'Expired open/up', 'Qdrant v4 drift', 'RAG prompt fails'],
         datasets: [
-          { label: 'Trước TASK-FIN-08', data: [1, 190, 2, 22], backgroundColor: '#EF4444' },
-          { label: 'Sau TASK-FIN-08', data: [0, 0, 0, 0], backgroundColor: '#22C55E' }
+          { label: 'Trước TASK-FIN-08', data: [1, 190, 2, 22, 7, 2], backgroundColor: '#EF4444' },
+          { label: 'Sau TASK-FIN-08', data: [0, 0, 0, 0, 0, 0], backgroundColor: '#22C55E' }
         ]
       },
       options: {

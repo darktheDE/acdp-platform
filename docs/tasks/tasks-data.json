@@ -2884,7 +2884,7 @@
     },
     {
       "id": "TASK-FIN-08",
-      "title": "Audit toàn diện Web Portal, Redesign UI/UX (Split Hero, Bento, Ctrl+K, 4-Col Footer), Tối ưu SEO/CSP & Làm sạch Backend/R2 Lakehouse",
+      "title": "Audit toàn diện Web Portal, Redesign UI/UX (Split Hero, Bento, Ctrl+K, 4-Col Footer), Tối ưu SEO/CSP, Sửa RAG Copilot & Làm sạch Backend/R2/Qdrant v4",
       "cycle": "Cycle 12",
       "scope": "TLCN (Phase 1)",
       "layer": "Serving & Web",
@@ -2893,11 +2893,12 @@
       "owner": "Hung & Duy",
       "status": "done",
       "priority": "high",
-      "problem_statement": "Audit trực tiếp live site https://acdp-platform.vercel.app/ phát hiện 24 hạng mục cần khắc phục (Donut mobile bị cắt & tràn ngang 580/390, nút CompetitionCard rớt 2 dòng, SeasonalityChart trùng nhãn 07/26 & 08/26, badge OrganizerRanking vỡ 4 dòng, lỗi đỏ 401 /auth/refresh cho khách, BookmarkButton không đồng bộ sau reload, mất ngữ cảnh sau login, thiếu robots.txt/sitemap.xml/OG/CSP, 404 tiếng Anh) cùng giao diện Hero/TopNav/Footer đơn điệu, KPI bị double-count bởi 20 bản (Mô phỏng 2027), 22 bản ghi hết hạn chưa đóng và URL SETA trả HTTP 502.",
+      "problem_statement": "Audit trực tiếp live site https://acdp-platform.vercel.app/ phát hiện 24 hạng mục cần khắc phục (Donut mobile bị cắt & tràn ngang 580/390, nút CompetitionCard rớt 2 dòng, SeasonalityChart trùng nhãn 07/26 & 08/26, badge OrganizerRanking vỡ 4 dòng, lỗi đỏ 401 /auth/refresh cho khách, BookmarkButton không đồng bộ sau reload, mất ngữ cảnh sau login, thiếu robots.txt/sitemap.xml/OG/CSP, 404 tiếng Anh) cùng giao diện Hero/TopNav/Footer đơn điệu, KPI bị double-count bởi 20 bản (Mô phỏng 2027), 22 bản ghi hết hạn chưa đóng, URL SETA trả HTTP 502; sau đó phát hiện thêm lỗi từ chối trả lời sai (false abstention) trên /copilot với câu hỏi sinh viên năm 1–2 và ghép nhóm liên trường, kẹt bộ lọc phạm vi domainFilter và lệch 7 khóa trên Qdrant Cloud sau Silver Delta v4.",
       "acceptance_criteria": [
         "Khắc phục toàn bộ lỗi UI/UX mobile & desktop (390px/1440px, Light/Dark, 0 overflowX, 0 lỗi console 401/CSP), đồng bộ BookmarkButton qua AuthProvider, giữ ?next= sau login, thêm not-found.tsx tiếng Việt và fix tương phản Dark Mode tại /admin.",
         "Redesign TopNav kính mờ + CommandSearch (Ctrl+K) + User Dropdown, Footer 4 cột có status pill, Split Hero 60/40 kèm Live Spotlight, FeaturedTabs, 5 Domain Cards, HomeBentoGrid, auto-apply FilterSidebar và bổ sung robots.ts, sitemap.ts, generateMetadata, OG, ISR 120s và CSP header.",
-        "Sửa _parse_expiry_date/resolve_effective_registration_status, chuẩn hóa mock_seed.py (tách hạn open/upcoming, tăng số mùa, đồng bộ tháng), bổ sung include_simulated trên API & FE, thay URL chết 502 của SETA bằng bài ybox.vn HTTP 200, rebuild Silver Delta v4 + 3 Silver Parquets + 15 Gold Parquets trên R2 (Bridge Diff = 0.00 VND) và đạt 34/34 pytest + next build sạch."
+        "Sửa _parse_expiry_date/resolve_effective_registration_status, chuẩn hóa mock_seed.py (tách hạn open/upcoming, tăng số mùa, đồng bộ tháng), bổ sung include_simulated trên API & FE, thay URL chết 502 của SETA bằng bài ybox.vn HTTP 200, rebuild Silver Delta v4 + 3 Silver Parquets + 15 Gold Parquets trên R2 (Bridge Diff = 0.00 VND).",
+        "Sửa false abstention trên RAG Copilot (Rule 5 cho tiêu chí sinh viên mở/liên trường trong SYSTEM_PROMPT, mở rộng _NEEDS_SILVER_RULEBOOK, siết is_abstention_answer cho câu trả lời nhiều ý kèm URL >= 220 ký tự, xếp hạng junior/cross-school tại _filter_catalog_by_query), thêm UX reset domainFilter và thanh trạng thái bỏ lọc trên CopilotWorkspace.tsx, đồng bộ Qdrant Cloud acdp_competitions_bge_m3 về 55/55 (480 điểm, Missing=0, Orphans=0), đạt 36/36 pytest + 4/4 câu hỏi mẫu grounded=True trên Gemini & Groq."
       ],
       "deliverables": [
         "apps/web/app/page.tsx",
@@ -2914,16 +2915,19 @@
         "apps/web/components/home/HomeBentoGrid.tsx",
         "apps/web/components/competitions/CompetitionCard.tsx",
         "apps/web/components/competitions/FilterSidebar.tsx",
+        "apps/web/components/copilot/CopilotWorkspace.tsx",
         "src/acdp/v2/gold_star_schema.py",
         "src/acdp/v2/mock_seed.py",
         "src/acdp/api/services/gold_queries.py",
+        "src/acdp/api/services/rag_service.py",
         "src/acdp/api/routers/analytics.py",
         "src/acdp/api/routers/competitions.py",
         "tests/test_pipeline_audit_fin04.py",
+        "tests/test_rag_qa07_gate.py",
         "docs/deliverables/TASK-FIN-08-portal-audit-redesign-and-r2-remediation.md",
         "docs/deliverables/TASK-FIN-08-portal-audit-redesign-and-r2-remediation-visual-dossier.html"
       ],
-      "notes": "Hoàn tất 2027-01-02: Silver Delta R2 v4 (35 thực tế + 20 mô phỏng sạch; 22 bản ghi hết hạn đã về closed; SETA thay URL 502 bằng bài ybox.vn 200 OK), 15 Gold Parquets Bridge Diff 0.00 VND, 34/34 pytest, Next.js 16.4.6 build sạch (14 routes), Playwright 390/1440 Light/Dark 0 lỗi console 401/CSP, /robots.txt & /sitemap.xml HTTP 200.",
+      "notes": "Hoàn tất 2027-01-02: Silver Delta R2 v4 (35 thực tế + 20 mô phỏng sạch; 22 bản ghi hết hạn đã về closed; SETA thay URL 502 bằng bài ybox.vn 200 OK), 15 Gold Parquets Bridge Diff 0.00 VND, Qdrant Cloud 55/55 (480 pts, Missing=0, Orphans=0), 36/36 pytest, 4/4 câu hỏi mẫu grounded=True (Gemini & Groq qwen/qwen3.8-27b), Next.js 16.4.6 build sạch (14 routes), Playwright 390/1440 Light/Dark 0 lỗi console 401/CSP, /robots.txt & /sitemap.xml HTTP 200.",
       "updated_at": "2027-01-02"
     },
     {

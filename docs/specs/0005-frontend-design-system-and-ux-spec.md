@@ -274,6 +274,7 @@ Mọi giá trị tiền tệ (`total_prize_vnd`, `allocated_prize_vnd`, `estimat
 
 - **Shell & Discovery**: `TopNav.tsx` chuyển sang thanh kính mờ `h-16` kết hợp `CommandSearch.tsx` (`Ctrl+K` / `⌘K`) và User Dropdown; `AppShell.tsx` triển khai Footer 4 cột kèm chỉ báo trạng thái hệ thống; trang chủ dùng Split Hero 60/40 + Live Spotlight, `FeaturedTabs.tsx` (loại bỏ cặp trùng 2026/2027), lưới 5 lĩnh vực và `HomeBentoGrid.tsx`.
 - **Trạng thái phiên & Bookmark**: `AuthProvider` (`lib/auth-context.tsx`) dùng cờ phiên `acdp_has_session` trên `localStorage` để tránh gọi `POST /api/v1/auth/refresh` thừa gây lỗi `401` cho khách, đồng thời giữ `bookmarkedKeys` dùng chung toàn ứng dụng.
+- **Phạm vi hỏi đáp `/copilot`**: `CopilotWorkspace.tsx` tự động reset `domainFilter` khi bấm `"Phiên hỏi đáp mới"` hoặc chọn câu hỏi gợi ý (`SAMPLE_PROMPTS`), đồng thời hiển thị thanh trạng thái phạm vi đang lọc kèm nút `"Bỏ lọc (tất cả cuộc thi)"` ngay phía trên ô nhập khi `domainFilter` được kích hoạt.
 - **Tách dữ liệu thực tế vs. mô phỏng**: `/dashboard` mặc định tải `?include_simulated=false` (có nút bật `Gồm mô phỏng 2027`); `/competitions` và `FilterSidebar.tsx` hỗ trợ checkbox **Ẩn bản mô phỏng 2027** cùng auto-apply filter trên desktop.
 - **SEO, Caching & CSP**: Bổ sung `robots.ts`, `sitemap.ts`, `generateMetadata` động, metadata layout riêng cho từng route client, `next: { revalidate: 120 }` trong `api-client.ts` và header `Content-Security-Policy` tại `apps/web/next.config.ts` (`connect-src 'self' https:` trên Vercel).
 

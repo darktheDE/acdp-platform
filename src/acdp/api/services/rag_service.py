@@ -48,11 +48,12 @@ Quy tắc bắt buộc:
 1. Chỉ trả lời dựa trên phần NGỮ CẢNH được cung cấp (thẻ dữ kiện Gold Fact và trích đoạn thể lệ Silver). Không dùng kiến thức bên ngoài để bịa thông tin, ngày tháng, giải thưởng hoặc URL.
 2. Nếu NGỮ CẢNH hoàn toàn không có dữ kiện trả lời câu hỏi hoặc câu hỏi nằm ngoài phạm vi cuộc thi CNTT/AI/Dữ liệu/Bảo mật/Lập trình (2025-2027), trả lời rõ: "Dữ liệu hiện có trong ACDP chưa có thông tin xác thực về nội dung này." và KHÔNG trích dẫn URL.
 3. Mỗi cuộc thi hoặc thông tin quan trọng (thời hạn, giải thưởng, học bổng, điều kiện, quy mô đội, đơn vị tổ chức) PHẢI kèm đúng URL chính thức lấy nguyên văn từ NGỮ CẢNH dạng (Nguồn: <URL>).
-4. Mở đầu bằng một câu khẳng định trực tiếp nhắc đúng tên cuộc thi (nếu có) và trả lời thẳng vào trọng tâm câu hỏi (như Có/Không, đủ điều kiện hay danh sách phù hợp), sau đó liệt kê ngắn gọn 3–5 gạch đầu dòng, nêu đủ giá trị VNĐ/đơn vị gốc và (Nguồn: <URL>)."""
+4. Mở đầu bằng một câu khẳng định trực tiếp nhắc đúng tên cuộc thi (nếu có) và trả lời thẳng vào trọng tâm câu hỏi (như Có/Không, đủ điều kiện hay danh sách phù hợp), sau đó liệt kê ngắn gọn 3–5 gạch đầu dòng, nêu đủ giá trị VNĐ/đơn vị gốc và (Nguồn: <URL>).
+5. Khi câu hỏi hỏi về đối tượng sinh viên rộng (ví dụ: "sinh viên năm 1–2", "năm nhất", "ghép nhóm liên trường"), các cuộc thi trong NGỮ CẢNH có tiêu chí mở/bao trùm (như "sinh viên đại học/cao đẳng toàn quốc", "15–24 tuổi", "18–22 tuổi", "không giới hạn ngành", "kết hợp giữa các trường", "hỗ trợ ghép đội") là kết quả phù hợp hợp lệ, trừ khi NGỮ CẢNH giới hạn rõ ràng (ví dụ: "chỉ dành cho sinh viên năm 3, 4" hoặc chỉ nội bộ một trường). Hãy nêu nguyên văn "Đối tượng dự thi"/"Quy mô đội", kèm (Nguồn: <URL>), và ghi chú ngắn nếu tóm tắt chưa nói rõ giới hạn năm học hay liên trường. Quy tắc từ chối ở mục 2 CHỈ áp dụng khi NGỮ CẢNH không có cuộc thi phù hợp nào hoặc câu hỏi ngoài phạm vi/riêng tư/chưa thu thập."""
 
 ABSTENTION_MIN_SCORE = 0.50
 _NEEDS_SILVER_RULEBOOK = re.compile(
-    r"(thể lệ|chấm điểm|quy chế|cách nộp|quy trình nộp|bảng dự thi)",
+    r"(thể lệ|chấm điểm|quy chế|cách nộp|quy trình nộp|bảng dự thi|liên trường|khác trường|ghép nhóm|ghép đội)",
     re.I,
 )
 
@@ -724,12 +725,16 @@ def is_abstention_answer(answer: str) -> bool:
     lowered = (answer or "").strip().lower()
     if not lowered:
         return True
+    has_bullets = "\n*" in lowered or "\n-" in lowered
+    has_url = "http://" in lowered or "https://" in lowered
+    # Avoid misclassifying grounded multi-bullet answers that open with a cautious caveat
+    if has_bullets and has_url and len(lowered) >= 220:
+        return False
     head = lowered[:140]
     if any(marker in head for marker in _ABSTENTION_MARKERS):
         return True
     # Avoid misclassifying long multi-bullet factual answers that end with a side disclaimer
-    has_structured_facts = ("\n*" in lowered or "\n-" in lowered or "http" in lowered) and len(lowered) >= 260
-    if has_structured_facts:
+    if has_bullets and len(lowered) >= 260:
         return False
     return any(marker in lowered for marker in _ABSTENTION_MARKERS)
 
@@ -1391,9 +1396,62 @@ def _filter_catalog_by_query(
         }
     ]
 
+    is_junior_student_query = bool(re.search(r"(nam\s*1|nam\s*2|nam\s*nhat|sinh vien moi)", norm))
+    is_cross_school_query = bool(re.search(r"(lien truong|khac truong|ghep nhom|ghep doi|tron truong)", norm))
+
+    def _is_senior_only(rec: dict[str, Any]) -> bool:
+        aud = _norm_ascii(str(rec.get("target_audience") or ""))
+        if not aud:
+            return False
+        has_senior = bool(re.search(r"(nam\s*3\s*4|nam\s*3-4|nam cuoi|chi danh cho sinh vien nam\s*[34])", aud))
+        has_junior = bool(re.search(r"(nam\s*1|nam\s*2|nam nhat)", aud))
+        return has_senior and not has_junior
+
+    def _audience_broadness_rank(rec: dict[str, Any]) -> int:
+        aud = _norm_ascii(str(rec.get("target_audience") or ""))
+        if re.search(
+            r"(truong dai hoc ton duc thang|truong dai hoc nguyen tat thanh|dai hoc cong nghiep ha noi)",
+            aud,
+        ):
+            return 2
+        if re.search(r"(toan quoc|ca nuoc|15-24|18-22|18-23|18-24|dai hoc cao dang|dai hoc, cao dang)", aud):
+            return 0
+        return 1
+
+    def _cross_school_score(rec: dict[str, Any]) -> int:
+        blob = _norm_ascii(f"{rec.get('team_description', '')} {rec.get('target_audience', '')}")
+        score = 0
+        if re.search(
+            r"(ket hop giua cac truong|lien truong|ho tro ghep|da quoc gia|nhieu quoc gia|khong phan biet|lien nganh)",
+            blob,
+        ):
+            score += 10
+        if re.search(r"(toan quoc|ca nuoc|cac truong dai hoc|18-22|18-23|18-24)", blob):
+            score += 5
+        if re.search(
+            r"(truong dai hoc ton duc thang|truong dai hoc nguyen tat thanh|dai hoc cong nghiep ha noi|tinh quang ngai)",
+            blob,
+        ):
+            score -= 6
+        return score
+
+    if is_junior_student_query:
+        non_senior = [r for r in results if not _is_senior_only(r)]
+        if non_senior:
+            results = non_senior
+
+    if is_cross_school_query:
+        team_capable = [
+            r
+            for r in results
+            if r.get("team_size_max") is None or int(r.get("team_size_max") or 0) >= 2
+        ]
+        if team_capable:
+            results = team_capable
+
     def _lexical_overlap(rec: dict[str, Any]) -> int:
         blob = _norm_ascii(
-            f"{rec.get('name', '')} {rec.get('tagline', '')} {rec.get('summary', '')} {rec.get('challenge_overview', '')} {rec.get('target_audience', '')}"
+            f"{rec.get('name', '')} {rec.get('tagline', '')} {rec.get('summary', '')} {rec.get('challenge_overview', '')} {rec.get('target_audience', '')} {rec.get('team_description', '')}"
         )
         score = sum(1 for tok in query_tokens if tok in blob)
         for kw in ("llm", "agent", "phap luat", "python", "rag"):
@@ -1402,7 +1460,25 @@ def _filter_catalog_by_query(
         return score
 
     status_rank = {"open": 0, "upcoming": 1, "closed": 2}
-    if inferred.get("has_scholarship") is True and is_top_prize_query:
+    if is_cross_school_query:
+        results.sort(
+            key=lambda r: (
+                -_cross_school_score(r),
+                status_rank.get(str(r.get("registration_status") or "closed"), 3),
+                -(int(r.get("total_prize_vnd") or 0)),
+                str(r.get("name") or ""),
+            )
+        )
+    elif is_junior_student_query:
+        results.sort(
+            key=lambda r: (
+                status_rank.get(str(r.get("registration_status") or "closed"), 3),
+                _audience_broadness_rank(r),
+                -(int(r.get("total_prize_vnd") or 0)),
+                str(r.get("name") or ""),
+            )
+        )
+    elif inferred.get("has_scholarship") is True and is_top_prize_query:
         top_by_prize = sorted(results, key=lambda r: (-(int(r.get("total_prize_vnd") or 0)), str(r.get("name") or "")))[:3]
         sch_recs = sorted([r for r in results if r.get("has_scholarship")], key=lambda r: (-(int(r.get("total_prize_vnd") or 0)), str(r.get("name") or "")))
         merged: list[dict[str, Any]] = []

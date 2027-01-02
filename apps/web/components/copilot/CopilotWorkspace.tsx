@@ -121,6 +121,7 @@ export function CopilotWorkspace({
   const startNewChat = () => {
     setActiveSessionId(null);
     setMessages([]);
+    setDomainFilter("");
     setErrorMsg(null);
   };
 
@@ -344,7 +345,10 @@ export function CopilotWorkspace({
                   <button
                     key={sample}
                     type="button"
-                    onClick={() => setInput(sample)}
+                    onClick={() => {
+                      setDomainFilter("");
+                      setInput(sample);
+                    }}
                     className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-left text-xs text-[var(--color-text-primary)] hover:bg-[var(--color-surface-subtle)]"
                   >
                     {sample}
@@ -459,6 +463,24 @@ export function CopilotWorkspace({
             className="mt-3 rounded-lg border border-[var(--color-brand-accent)]/40 bg-orange-50 px-3 py-2 text-xs text-[var(--color-brand-accent)] dark:bg-orange-950/30"
           >
             {errorMsg}
+          </div>
+        )}
+
+        {domainFilter && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--color-brand-primary)]/30 bg-[var(--color-brand-primary)]/5 px-3 py-2 text-xs text-[var(--color-text-primary)]">
+            <span className="truncate">
+              Đang lọc phạm vi:{" "}
+              <strong className="font-semibold text-[var(--color-brand-primary)]">
+                {competitionScopes.find((s) => s.value === domainFilter)?.label || domainFilter}
+              </strong>
+            </span>
+            <button
+              type="button"
+              onClick={() => setDomainFilter("")}
+              className="shrink-0 font-semibold text-[var(--color-brand-primary)] underline underline-offset-2 hover:opacity-80"
+            >
+              Bỏ lọc (tất cả cuộc thi)
+            </button>
           </div>
         )}
 
