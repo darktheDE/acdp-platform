@@ -690,7 +690,7 @@ user_stories:
       - "POST /api/v1/auth/logout"
       - "GET /api/v1/auth/me"
     api_dtos: [TokenResponse, UserProfileDTO]
-    ui_routes: ["/", "/login"]
+    ui_routes: ["/", "/login", "/legal", "/legal/disclaimer", "/legal/privacy", "/legal/security-warnings", "/legal/terms"]
     verification_gates: [TASK-SEC-01, TASK-SEC-02]
 
   - us_id: US-26
