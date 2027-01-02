@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Bot,
   Brain,
+  CirclePlay,
   Code2,
   Compass,
   Cpu,
@@ -138,7 +139,7 @@ export default async function HomePage() {
     : "/copilot";
 
   return (
-    <div className="space-y-12 pb-6 sm:space-y-14">
+    <div className="home-sections space-y-12 pb-6 sm:space-y-14">
       {/* 1. Split Asymmetric Hero (60 / 40) */}
       <section className="bg-dot-grid hero-ambient relative overflow-hidden rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-8 lg:p-12">
         <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
@@ -210,7 +211,13 @@ export default async function HomePage() {
               ))}
             </div>
 
-            <HomeTutorial />
+            <a
+              href="#huong-dan"
+              className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm font-semibold text-[var(--color-brand-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
+            >
+              <CirclePlay aria-hidden="true" className="size-5" />
+              Xem hướng dẫn
+            </a>
 
             {overview && (
               <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-[var(--color-border)] pt-6 sm:grid-cols-4">
@@ -297,6 +304,8 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      <HomeTutorial />
 
       {/* 2. Ecosystem Organizer Trust Strip */}
       {topOrganizers.length > 0 && (

@@ -1,7 +1,8 @@
 "use client";
 
-import { CirclePlay, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, Film, Play, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 const chapters = [
   [0, "Giới thiệu"],
@@ -14,31 +15,86 @@ const chapters = [
   [112, "Đội của tôi và xuất PDF"],
 ] as const;
 
+function timestamp(seconds: number) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
 export function HomeTutorial() {
   const dialog = useRef<HTMLDialogElement>(null);
   const player = useRef<HTMLVideoElement>(null);
   const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    if (open) dialog.current?.showModal();
-  }, [open]);
+  function playChapter(seconds: number) {
+    if (!open) {
+      // Mount and play within the original user gesture, including on mobile Safari.
+      flushSync(() => setOpen(true));
+      dialog.current?.showModal();
+    }
+    const video = player.current;
+    if (!video) return;
+    dialog.current?.scrollTo(0, 0);
+    video.currentTime = seconds;
+    void video.play().catch(() => {
+      if (video.isConnected) video.focus({ preventScroll: true });
+    });
+  }
 
   return (
     <>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm font-semibold text-[var(--color-brand-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
-        onClick={() => setOpen(true)}
+      <section
+        id="huong-dan"
+        aria-labelledby="tutorial-heading"
+        className="tutorial-panel grid scroll-mt-24 items-center gap-5 overflow-hidden rounded-3xl border border-blue-900 p-5 text-white sm:p-8 lg:grid-cols-[5fr_7fr] lg:gap-x-10 lg:p-10"
       >
-        <CirclePlay aria-hidden="true" className="size-5" />
-        Xem hướng dẫn
-        <span className="text-xs font-medium text-[var(--color-text-muted)]">· 2:08</span>
-      </button>
+        <div className="lg:self-end">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-blue-200">
+            <Film className="size-4" aria-hidden="true" />
+            Video hướng dẫn
+          </p>
+          <h2 id="tutorial-heading" className="mt-3 text-balance text-2xl font-bold leading-tight tracking-tight sm:text-3xl lg:text-4xl">
+            Từ tìm cuộc thi đến lập đội
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-blue-100">
+            Xem cách dùng ACDP trong 2 phút 08 giây hoặc chọn một chương để bắt đầu.
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label="Phát video hướng dẫn ACDP từ đầu, 2 phút 08 giây"
+          onClick={() => playChapter(0)}
+          className="group relative isolate flex aspect-video w-full items-center justify-center overflow-hidden rounded-2xl bg-slate-950 shadow-xl ring-1 ring-white/25 focus-visible:outline-2 focus-visible:outline-offset-4 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+        >
+          <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[url('/tutorial/acdp-v2.webp')] bg-cover bg-center" />
+          <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-slate-950/80 via-slate-950/25 to-slate-950/10" />
+          <span className="grid size-14 place-items-center rounded-full bg-white text-blue-900 shadow-lg ring-8 ring-white/20 motion-safe:transition-transform motion-safe:group-hover:scale-110 sm:size-20">
+            <Play className="ml-1 size-6 fill-current sm:size-8" aria-hidden="true" />
+          </span>
+          <span className="absolute inset-x-4 bottom-3 flex items-center justify-between text-sm font-semibold sm:inset-x-6 sm:bottom-5">
+            Xem từ đầu
+            <span className="rounded bg-black/70 px-2 py-1 font-mono text-xs">2:08</span>
+          </span>
+        </button>
+        <nav aria-label="Chọn nhanh chương hướng dẫn" className="divide-y divide-white/15 lg:self-start">
+          {chapters.map(([seconds, label]) => [4, 24, 52, 80].includes(seconds) && (
+            <button
+              key={seconds}
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => playChapter(seconds)}
+              className="group flex min-h-11 w-full items-center gap-3 rounded-sm text-left text-sm font-medium hover:text-blue-200 focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              <span className="font-mono text-xs text-blue-200">{timestamp(seconds)}</span>
+              {label}
+              <ArrowUpRight aria-hidden="true" className="ml-auto size-4 text-blue-200 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+            </button>
+          ))}
+        </nav>
+      </section>
       <dialog
         ref={dialog}
         aria-labelledby="tutorial-title"
-        className="fixed inset-0 m-auto h-dvh max-h-none w-screen max-w-none overflow-y-auto overscroll-contain bg-[var(--color-surface)] text-[var(--color-text-primary)] backdrop:bg-black"
+        className="tutorial-dialog fixed inset-0 m-auto h-dvh max-h-none w-screen max-w-none overflow-y-auto overscroll-contain bg-[var(--color-surface)] text-[var(--color-text-primary)] backdrop:bg-black"
         onClose={() => setOpen(false)}
         onClick={(event) => {
           if (event.target === event.currentTarget) dialog.current?.close();
@@ -80,16 +136,12 @@ export function HomeTutorial() {
                     type="button"
                     className="min-h-11 rounded-lg border border-[var(--color-border)] px-3 py-2 text-left text-sm hover:bg-[var(--color-surface-subtle)]"
                     onClick={() => {
-                      const video = player.current;
-                      if (!video) return;
-                      video.currentTime = seconds;
-                      video.scrollIntoView({ block: "center" });
-                      video.focus({ preventScroll: true });
-                      void video.play().catch(() => video.focus());
+                      playChapter(seconds);
+                      player.current?.focus({ preventScroll: true });
                     }}
                   >
                     <span className="mr-2 font-mono text-[var(--color-brand-primary)]">
-                      {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+                      {timestamp(seconds)}
                     </span>
                     {label}
                   </button>
