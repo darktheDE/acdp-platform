@@ -271,7 +271,7 @@ class AppConfig(BaseSettings):
     tavily_api_key: str = Field(default="")
     exa_api_key: str = Field(default="")
     serper_api_key: str = Field(default="")
-    discovery_max_queries_per_run: int = Field(default=12)
+    discovery_max_queries_per_run: int = Field(default=18)
 
     # Serving API & Auth (SPEC-0004, TASK-SEC-01)
     api_host: str = Field(default="0.0.0.0")

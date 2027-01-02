@@ -481,17 +481,42 @@ def test_append_new_flow_discovers_merges_delta_rebuilds_full_gold_and_appends_q
 ) -> None:
     """Single-command append_new discovers brand-new URL, merges Delta, rebuilds full Gold, appends Qdrant safely."""
     from acdp.v2 import bronze_crawl, delta_storage, discovery
-    from acdp.v2.schemas import Competition
+    from acdp.v2.schemas import Competition, compute_competition_key
 
-    sample_comps, _ = run_manifest.load_raw_fixture_competitions(DEFAULT_DQ04_FIXTURE)
-    existing_comps = sample_comps[:2]
-    existing_hosts_set = {
-        (c.url.split("//", 1)[-1].split("/", 1)[0]).lower().removeprefix("www.")
-        for c in existing_comps
-    }
-    new_comp = next(
-        c for c in sample_comps[2:]
-        if (c.url.split("//", 1)[-1].split("/", 1)[0]).lower().removeprefix("www.") not in existing_hosts_set
+    existing_comps = [
+        Competition(
+            name="Alpha AI Contest 2026",
+            url="https://alpha.example.vn",
+            source_url="https://alpha.example.vn",
+            summary="Alpha AI contest.",
+            organizers=["Alpha Org"],
+            category=["Artificial Intelligence"],
+            mode="online",
+            season_year=2026,
+            competition_key=compute_competition_key("https://alpha.example.vn", season_year=2026),
+        ),
+        Competition(
+            name="Beta Data Challenge 2026",
+            url="https://beta.example.vn",
+            source_url="https://beta.example.vn",
+            summary="Beta data challenge.",
+            organizers=["Beta Org"],
+            category=["Data Science"],
+            mode="offline",
+            season_year=2026,
+            competition_key=compute_competition_key("https://beta.example.vn", season_year=2026),
+        ),
+    ]
+    new_comp = Competition(
+        name="Gamma Security CTF 2027",
+        url="https://gamma.example.vn",
+        source_url="https://gamma.example.vn",
+        summary="Gamma security CTF.",
+        organizers=["Gamma Org"],
+        category=["Cybersecurity"],
+        mode="hybrid",
+        season_year=2027,
+        competition_key=compute_competition_key("https://gamma.example.vn", season_year=2027),
     )
     new_url = discovery.canonicalize_url(new_comp.url) or new_comp.url
     new_bronze_key = "bronze/newcontest.vn/year=2027/month=01/day=02/1800000002.html"
@@ -657,3 +682,60 @@ def test_append_new_flow_discovers_merges_delta_rebuilds_full_gold_and_appends_q
     assert captured["gold_input_count"] == 3
     assert captured["qdrant_prune_orphans"] is False
     assert captured["qdrant_only_keys"] == {new_comp.competition_key}
+
+
+def test_filter_new_discovery_urls_future_first_diversity_and_name_dedup() -> None:
+    """Pre-crawl filter drops past 2026 contests, skips name duplicates on hubs, and ranks new root domains first."""
+    from acdp.v2.discovery import DiscoveredCandidate
+
+    candidates = [
+        DiscoveredCandidate(
+            canonical_url="https://ntt.edu.vn/?p=110248",
+            raw_url="https://ntt.edu.vn/?p=110248",
+            domain="ntt.edu.vn",
+            title="AI Contest 2027",
+            discovery_tier="tier2_search_api",
+            relevance_score=0.95,
+            needs_crawl=True,
+        ),
+        DiscoveredCandidate(
+            canonical_url="https://oldcontest.example.vn/hackathon-2026",
+            raw_url="https://oldcontest.example.vn/hackathon-2026",
+            domain="oldcontest.example.vn",
+            title="Old Hackathon 2026",
+            discovery_tier="tier2_search_api",
+            relevance_score=0.99,
+            needs_crawl=True,
+        ),
+        DiscoveredCandidate(
+            canonical_url="https://ybox.vn/cuoc-thi/code-tour-2027-dang-ky-6a1234",
+            raw_url="https://ybox.vn/cuoc-thi/code-tour-2027-dang-ky-6a1234",
+            domain="ybox.vn",
+            title="Code Tour 2027",
+            discovery_tier="tier2_search_api",
+            relevance_score=0.92,
+            needs_crawl=True,
+        ),
+        DiscoveredCandidate(
+            canonical_url="https://brandnew.example.vn/",
+            raw_url="https://brandnew.example.vn/",
+            domain="brandnew.example.vn",
+            title="Brand New AI Hackathon 2027",
+            discovery_tier="tier2_search_api",
+            relevance_score=0.72,
+            needs_crawl=True,
+        ),
+    ]
+    urls, stats = flow_mod._filter_new_discovery_urls(
+        candidates,
+        existing_urls=set(),
+        existing_hosts={"cntt.ntt.edu.vn"},
+        existing_root_domains={"ntt.edu.vn"},
+        existing_name_tokens=[("code-tour", frozenset({"code", "tour"}), 2027)],
+        reference_year=2027,
+        future_only=True,
+        return_stats=True,
+    )
+    assert stats["skipped_past_year"] == 1
+    assert stats["skipped_name_dup"] == 1
+    assert urls == ["https://brandnew.example.vn/", "https://ntt.edu.vn/?p=110248"]

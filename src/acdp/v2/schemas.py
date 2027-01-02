@@ -210,7 +210,11 @@ ORGANIZER_ALIAS_MAP: dict[str, str] = {
 }
 
 _FRAMING_PREFIX_RE = re.compile(
-    r"^(?:cuoc thi|hoi thi|dau truong|giai dau|san choi|chuong trinh|thong bao|khoi dong|chung ket)\s+"
+    r"^(?:cuoc thi|hoi thi|dau truong|giai dau|san choi|chuong trinh|thong bao|khoi dong|phat dong|tong ket|be mac|chung ket|trao giai|ket qua|vinh danh|chao don)\s+"
+)
+_ORG_OR_YEAR_QUALIFIER_RE = re.compile(
+    r"^(?:khoa|truong|dai hoc|dh\b|hoc vien|vien\b|bo mon|clb|cau lac bo|doan|hoi sinh vien|hcmute|hcm\b|tphcm|tp hcm|ha noi|vietnam|viet nam|nam\s+20[2-3]\d|20[2-3]\d|mua\s*\d|lan\s*thu\s*\d|season\s*\d)",
+    re.I,
 )
 _GENERIC_DOMAIN_PREFIX_RE = re.compile(
     r"^(?:khoa hoc du lieu|tri tue nhan tao|an toan thong tin|lap trinh|cong nghe thong tin)\s+"
@@ -362,8 +366,17 @@ def normalize_competition_name(name: str) -> tuple[str, str]:
         return re.sub(r"\s+", " ", f).strip()
 
     full_norm = _clean_segment(raw)
-    # Split thematic subtitles (e.g. "Datathon 2026: The Gridbreaker" -> "Datathon 2026")
-    head = re.split(r"[:–|]|\s+-\s+", raw, maxsplit=1)[0].strip() or raw
+    # Split thematic subtitles (e.g. "Datathon 2026: The Gridbreaker" -> "Datathon 2026"),
+    # but keep organizer/faculty/year qualifiers after dashes (e.g. "– Khoa Công nghệ thông tin năm 2026").
+    split_parts = re.split(r"[:–—|]|\s+-\s+", raw, maxsplit=1)
+    if len(split_parts) == 2:
+        tail_folded = _clean_segment(split_parts[1])
+        if _ORG_OR_YEAR_QUALIFIER_RE.match(tail_folded):
+            head = raw
+        else:
+            head = split_parts[0].strip() or raw
+    else:
+        head = raw
     core = _clean_segment(head)
 
     # Strip year, month, and ordinal edition markers from core

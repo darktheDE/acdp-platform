@@ -81,7 +81,7 @@ from acdp.v2.run_manifest import (
     get_git_commit_sha,
     load_raw_fixture_competitions,
 )
-from acdp.v2.schemas import Competition, normalize_canonical_url
+from acdp.v2.schemas import Competition, fold_vietnamese, normalize_canonical_url, normalize_competition_name
 from acdp.v2.silver_transform import (
     EXTRACTION_PROMPT_SHA256,
     LLM_PROVIDER,
@@ -295,10 +295,15 @@ def _build_dry_run_discovery_and_bronze(
     }
 
 
-def _load_existing_competition_identities(s3_client: Any, bucket: str) -> tuple[set[str], set[str]]:
-    """Collect existing canonical URLs and standalone domains from Silver Delta and Bronze R2."""
+def _load_existing_competition_identities(
+    s3_client: Any,
+    bucket: str,
+) -> tuple[set[str], set[str], set[str], list[tuple[str, frozenset[str], int | None]]]:
+    """Collect existing URLs, hosts, root domains, and normalized name tokens from Delta + Bronze."""
     existing_urls: set[str] = set()
     existing_hosts: set[str] = set()
+    existing_root_domains: set[str] = set()
+    existing_name_tokens: list[tuple[str, frozenset[str], int | None]] = []
 
     def _add_url(raw_url: str | None) -> None:
         if not raw_url:
@@ -308,8 +313,11 @@ def _load_existing_competition_identities(s3_client: Any, bucket: str) -> tuple[
             return
         existing_urls.add(canon)
         host = urlparse(canon).netloc.lower().removeprefix("www.")
-        if host and not silver_transform.is_media_or_aggregator_url(canon):
+        if host and not discovery.is_true_contest_hub(canon):
             existing_hosts.add(host)
+            root = discovery.extract_root_domain(host)
+            if root:
+                existing_root_domains.add(root)
 
     try:
         from acdp.v2 import delta_storage
@@ -320,6 +328,10 @@ def _load_existing_competition_identities(s3_client: Any, bucket: str) -> tuple[
             _add_url(comp.source_url)
             for merged_url in comp.merged_source_urls:
                 _add_url(merged_url)
+            full_norm, core_slug = normalize_competition_name(comp.name)
+            toks = frozenset(t for t in (core_slug.replace("-", " ").split() or full_norm.split()) if len(t) >= 2)
+            if toks:
+                existing_name_tokens.append((core_slug, toks, comp.season_year))
     except Exception as exc:  # noqa: BLE001 - Missing Delta table falls back to Bronze scan only
         print(f">> [STEP 1/6] Note: Unable to read existing Delta table ({exc}); scanning Bronze only.")
 
@@ -334,41 +346,146 @@ def _load_existing_competition_identities(s3_client: Any, bucket: str) -> tuple[
                 domain_folder = parts[1].strip().lower().removeprefix("www.")
                 if not domain_folder or domain_folder.startswith("_"):
                     continue
-                probe_url = f"https://{domain_folder}/"
-                if not silver_transform.is_media_or_aggregator_url(probe_url):
+                if not discovery.is_true_contest_hub(domain_folder):
                     existing_hosts.add(domain_folder)
+                    root = discovery.extract_root_domain(domain_folder)
+                    if root:
+                        existing_root_domains.add(root)
     except Exception as exc:  # noqa: BLE001 - Non-fatal if Bronze listing fails in mocked/partial runs
         print(f">> [STEP 1/6] Note: Unable to scan Bronze domains ({exc}).")
 
-    return existing_urls, existing_hosts
+    return existing_urls, existing_hosts, existing_root_domains, existing_name_tokens
+
+
+_PRE_CRAWL_STOPWORDS = frozenset(
+    {
+        "cuoc", "thi", "hoi", "nam", "toan", "quoc", "cho", "tai", "cua", "va", "do",
+        "mien", "phi", "tham", "du", "vnd", "co", "nhan", "tong", "giai", "thuong",
+        "to", "chuc", "truong", "dai", "hoc", "sinh", "vien", "khoa", "tin", "tuc",
+        "thong", "bao", "khoi", "dong", "phat", "hoat", "the", "le", "tu", "qua",
+    }
+)
+
+
+def _token_dice(a: frozenset[str], b: frozenset[str]) -> float:
+    if not a or not b:
+        return 0.0
+    return (2.0 * len(a & b)) / (len(a) + len(b))
+
+
+def _matches_existing_name(
+    canon_url: str,
+    title: str,
+    existing_name_tokens: list[tuple[str, frozenset[str], int | None]],
+    cand_years: list[int],
+) -> bool:
+    if not existing_name_tokens:
+        return False
+    title_folded = fold_vietnamese(title)
+    title_toks = frozenset(t for t in title_folded.split() if len(t) >= 2 and t not in _PRE_CRAWL_STOPWORDS)
+    path_folded = fold_vietnamese(urlparse(canon_url).path)
+    path_toks = frozenset(t for t in path_folded.split() if len(t) >= 2 and t not in _PRE_CRAWL_STOPWORDS)
+    combined_toks = title_toks | path_toks
+    if len(combined_toks) < 2:
+        return False
+    cand_year = max(cand_years) if cand_years else None
+    for _, ex_toks, ex_year in existing_name_tokens:
+        if cand_year is not None and ex_year is not None and cand_year != ex_year:
+            continue
+        clean_ex = frozenset(t for t in ex_toks if t not in _PRE_CRAWL_STOPWORDS and not t.isdigit())
+        if len(clean_ex) < 2:
+            continue
+        if (title_toks and _token_dice(title_toks, clean_ex) >= 0.72) or (
+            path_toks and _token_dice(path_toks, clean_ex) >= 0.72
+        ) or (
+            _token_dice(combined_toks, clean_ex) >= 0.72
+        ) or (
+            len(clean_ex) >= 2 and clean_ex.issubset(title_toks)
+        ):
+            return True
+    return False
 
 
 def _filter_new_discovery_urls(
     candidates: list[Any],
     existing_urls: set[str],
     existing_hosts: set[str],
-) -> tuple[list[str], int]:
-    """Return ranked candidate URLs that are not yet present in existing Silver/Bronze."""
-    new_urls: list[str] = []
+    *,
+    existing_root_domains: set[str] | None = None,
+    existing_name_tokens: list[tuple[str, frozenset[str], int | None]] | None = None,
+    reference_year: int | None = None,
+    future_only: bool = False,
+    return_stats: bool = False,
+) -> Any:
+    """Filter noise, existing URLs/hosts/names, and past contests; rank future & new root domains first."""
+    ref_year = reference_year if reference_year is not None else datetime.now(UTC).year
+    roots_known = existing_root_domains or set()
+    names_known = existing_name_tokens or []
+
+    ranked_new: list[tuple[tuple[int, int, int, float], str]] = []
     seen: set[str] = set()
     skipped_existing = 0
+    skipped_past = 0
+    skipped_noise = 0
+    skipped_name = 0
 
     for cand in candidates:
         if not getattr(cand, "needs_crawl", True):
             continue
         raw_target = getattr(cand, "canonical_url", "") or getattr(cand, "raw_url", "")
+        title = str(getattr(cand, "title", "") or "")
+        snippet = str(getattr(cand, "snippet", "") or "")
+        score = float(getattr(cand, "relevance_score", 0.0) or 0.0)
         canon = discovery.canonicalize_url(raw_target) or str(raw_target).strip().rstrip("/")
         if not canon or canon in seen:
             continue
         seen.add(canon)
+
+        if discovery.is_noise_url(canon, title, snippet):
+            skipped_noise += 1
+            continue
+
         host = urlparse(canon).netloc.lower().removeprefix("www.")
-        is_agg = silver_transform.is_media_or_aggregator_url(canon)
-        if canon in existing_urls or (not is_agg and host in existing_hosts):
+        root = discovery.extract_root_domain(host)
+        is_hub = discovery.is_true_contest_hub(canon)
+        if canon in existing_urls or (not is_hub and host in existing_hosts):
             skipped_existing += 1
             continue
-        new_urls.append(canon)
 
-    return new_urls, skipped_existing
+        url_years = discovery.extract_candidate_years(canon)
+        title_years = discovery.extract_candidate_years("", title)
+        cand_years = url_years or title_years or discovery.extract_candidate_years(canon, title, snippet)
+        if _matches_existing_name(canon, title, names_known, cand_years):
+            skipped_name += 1
+            continue
+
+        if cand_years and max(cand_years) < ref_year:
+            if future_only:
+                skipped_past += 1
+                continue
+            year_rank = 2
+        elif cand_years and max(cand_years) >= ref_year:
+            year_rank = 0
+        else:
+            year_rank = 1
+
+        is_known_root = 1 if (not is_hub and root in roots_known) else 0
+        is_hub_post = 1 if is_hub else 0
+        sort_key = (is_known_root, year_rank, is_hub_post, -score)
+        ranked_new.append((sort_key, canon))
+
+    ranked_new.sort(key=lambda item: item[0])
+    new_urls = [url for _, url in ranked_new]
+    total_skipped = skipped_existing + skipped_name + skipped_past + skipped_noise
+    if return_stats:
+        return new_urls, {
+            "skipped_existing": skipped_existing,
+            "skipped_name_dup": skipped_name,
+            "skipped_past_year": skipped_past,
+            "skipped_noise": skipped_noise,
+            "brand_new": len(new_urls),
+        }
+    return new_urls, total_skipped
 
 
 @task(name="1. Discovery & Bronze", retries=2, retry_delay_seconds=5)
@@ -377,7 +494,10 @@ def task_discovery_and_bronze(
     run_discovery: bool = False,
     run_crawl: bool = False,
     append_new: bool = False,
+    allow_past: bool = False,
     explicit_urls: list[str] | None = None,
+    discovery_max_queries: int | None = None,
+    discovery_limit: int = 80,
     target_date: str | None = None,
     max_items: int = 0,
     dry_run: bool = False,
@@ -437,23 +557,40 @@ def task_discovery_and_bronze(
                 tier1_only=False,
                 include_seeds=not append_new,
                 check_http=append_new,
+                max_queries=discovery_max_queries,
+                limit=discovery_limit,
                 dry_run=False,
             )
         )
         if append_new:
-            existing_urls, existing_hosts = _load_existing_competition_identities(s3_client, bucket)
-            discovered_urls, skipped_existing = _filter_new_discovery_urls(
+            existing_urls, existing_hosts, existing_roots, existing_names = _load_existing_competition_identities(
+                s3_client,
+                bucket,
+            )
+            discovered_urls, stats = _filter_new_discovery_urls(
                 disc_manifest.candidates,
                 existing_urls,
                 existing_hosts,
+                existing_root_domains=existing_roots,
+                existing_name_tokens=existing_names,
+                future_only=not allow_past,
+                return_stats=True,
             )
+            skipped_existing = stats["skipped_existing"] + stats["skipped_name_dup"]
             print(
                 f">> [STEP 1/6 — DISCOVERY] raw={disc_manifest.total_raw} | "
                 f"deduped={disc_manifest.total_deduplicated} | "
-                f"skipped_existing={skipped_existing} | brand_new={len(discovered_urls)}"
+                f"skipped_existing={stats['skipped_existing']} | "
+                f"skipped_name_dup={stats['skipped_name_dup']} | "
+                f"skipped_past_year={stats['skipped_past_year']} | "
+                f"skipped_noise={stats['skipped_noise']} | "
+                f"brand_new_future={stats['brand_new']}"
             )
-            for idx_u, cand_u in enumerate(discovered_urls[:5], 1):
-                print(f"   {idx_u}. [NEW] {cand_u}")
+            for idx_u, cand_u in enumerate(discovered_urls[:10], 1):
+                root = discovery.extract_root_domain(cand_u)
+                yrs = discovery.extract_candidate_years(cand_u)
+                dom_tag = "existing_root" if root in existing_roots else "new_domain"
+                print(f"   {idx_u}. [NEW|{dom_tag}|years={yrs or 'unknown'}] {cand_u}")
         else:
             discovered_urls = [c.canonical_url for c in disc_manifest.candidates if c.needs_crawl]
         discovery_stage = StageExecutionRecord(
@@ -753,6 +890,12 @@ def task_silver_hybrid_and_odcs(
         from acdp.v2 import delta_storage
 
         delta_uri = delta_storage.default_silver_delta_uri()
+        existing_comps: list[Competition] = []
+        try:
+            existing_comps = delta_storage.read_competitions_from_delta(delta_uri)
+        except Exception as exc:  # noqa: BLE001 - Missing Delta table starts fresh
+            print(f">> [STEP 3/6] Note: Existing Delta table unreadable ({exc}); starting from new batch.")
+
         if new_comps:
             if strict_gate:
                 pre_rules = data_contracts.validate_silver_records_pydantic(new_comps)
@@ -767,7 +910,43 @@ def task_silver_hybrid_and_odcs(
                     )
                     if pre_report.circuit_breaker_tripped:
                         raise DataContractViolationError(pre_report)
-            dres = delta_storage.write_or_merge_competitions(delta_uri, new_comps, replace_all=False)
+
+            # Cross-batch 7-category ER across [existing_delta + new_comps]
+            resolved_all, er_report = resolve_competition_entities(
+                existing_comps + new_comps,
+                source_label=f"append_dedup:{delta_uri}",
+                drop_without_official_site=False,
+            )
+            print(
+                f">> [STEP 3/6 — CROSS-BATCH DEDUP] input={er_report.input_count} -> output={er_report.output_count} "
+                f"| merged={er_report.merged_duplicates_count} | categories={er_report.category_counts}"
+            )
+
+            existing_by_key = {c.competition_key: c for c in existing_comps}
+            resolved_keys = {c.competition_key for c in resolved_all}
+            removed_existing_keys = set(existing_by_key) - resolved_keys
+            incoming_urls = {
+                u
+                for nc in new_comps
+                for u in (nc.url, nc.source_url, *nc.merged_source_urls)
+                if u
+            }
+
+            if removed_existing_keys:
+                dres = delta_storage.write_or_merge_competitions(delta_uri, resolved_all, replace_all=True)
+            else:
+                changed_or_new = [
+                    c
+                    for c in resolved_all
+                    if c.competition_key not in existing_by_key
+                    or any(u in incoming_urls for u in (c.url, c.source_url, *c.merged_source_urls))
+                ]
+                dres = delta_storage.write_or_merge_competitions(
+                    delta_uri,
+                    changed_or_new or new_comps,
+                    replace_all=False,
+                )
+
             delta_metrics = {
                 "delta_uri": delta_uri,
                 "delta_version": dres["version"],
@@ -775,21 +954,28 @@ def task_silver_hybrid_and_odcs(
                 "delta_updated": dres["updated"],
                 "delta_unchanged": dres["unchanged"],
                 "delta_total_rows": dres["total_rows"],
+                "cross_batch_merged": er_report.merged_duplicates_count,
+                "dedup_categories": er_report.category_counts,
             }
-            new_competition_keys = [c.competition_key for c in new_comps]
+            new_competition_keys = [
+                c.competition_key
+                for c in resolved_all
+                if c.competition_key not in existing_by_key
+                or any(u in incoming_urls for u in (c.url, c.source_url, *c.merged_source_urls))
+            ]
+            competitions = resolved_all
+            source_label = f"delta:{delta_uri}"
             print(
                 f">> [STEP 3/6 — DELTA MERGE] {delta_uri} -> v{dres['version']} "
                 f"(ins={dres['inserted']}, upd={dres['updated']}, unch={dres['unchanged']}, total={dres['total_rows']})"
             )
         else:
             print(">> [STEP 3/6] No new valid tech competition accepted; existing Delta table preserved unchanged.")
-
-        try:
-            competitions = delta_storage.read_competitions_from_delta(delta_uri)
-            source_label = f"delta:{delta_uri}"
-        except Exception as exc:  # noqa: BLE001 - Fallback if Delta table does not exist yet
-            print(f">> [STEP 3/6] Delta read fallback ({exc}); loading from silver/extractions/.")
-            competitions, source_label = gold_star_schema.load_silver_competitions_from_r2(target_date=target_date)
+            if existing_comps:
+                competitions = existing_comps
+                source_label = f"delta:{delta_uri}"
+            else:
+                competitions, source_label = gold_star_schema.load_silver_competitions_from_r2(target_date=target_date)
 
         silver_uris = gold_star_schema.export_silver_parquet(
             competitions,
@@ -1355,7 +1541,10 @@ def medallion_lakehouse_flow(
     execute_llm: bool = False,
     ingest_qdrant: bool = False,
     append_new: bool = False,
+    allow_past: bool = False,
     explicit_urls: list[str] | None = None,
+    discovery_max_queries: int | None = None,
+    discovery_limit: int = 80,
     strict_gate: bool = True,
     target_date: str | None = None,
     max_items: int = 0,
@@ -1394,7 +1583,10 @@ def medallion_lakehouse_flow(
             run_discovery=run_discovery,
             run_crawl=run_crawl,
             append_new=append_new,
+            allow_past=allow_past,
             explicit_urls=explicit_urls,
+            discovery_max_queries=discovery_max_queries,
+            discovery_limit=discovery_limit,
             target_date=target_date,
             max_items=max_items,
             dry_run=dry_run,
@@ -1494,10 +1686,27 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Single-command append mode: discover brand-new URL(s), crawl, extract, Delta MERGE, rebuild Gold from full Delta, and append Qdrant without pruning",
     )
     parser.add_argument(
+        "--allow-past",
+        action="store_true",
+        help="Allow past-year (< current_year) competitions in --append-new discovery (disabled by default)",
+    )
+    parser.add_argument(
         "--urls",
         nargs="+",
         default=None,
         help="Optional explicit URL(s) to append (skips Discovery when paired with --append-new)",
+    )
+    parser.add_argument(
+        "--discovery-max-queries",
+        type=int,
+        default=None,
+        help="Override Tier 2 search query budget per run (defaults to settings.discovery_max_queries_per_run=18)",
+    )
+    parser.add_argument(
+        "--discovery-limit",
+        type=int,
+        default=80,
+        help="Maximum deduplicated candidates retained from Discovery (default: 80)",
     )
     parser.add_argument("--no-strict-gate", action="store_true", help="Disable fail-fast ODCS & DQ-05 circuit breakers")
     parser.add_argument("--date", type=str, default=None, help="Target date filter (YYYY-MM-DD)")
@@ -1523,7 +1732,10 @@ def main(argv: list[str] | None = None) -> int:
         "execute_llm": execute_llm,
         "ingest_qdrant": ingest_qdrant,
         "append_new": append_new,
+        "allow_past": bool(args.allow_past),
         "explicit_urls": explicit_urls,
+        "discovery_max_queries": args.discovery_max_queries,
+        "discovery_limit": args.discovery_limit,
         "strict_gate": not args.no_strict_gate,
         "target_date": args.date,
         "max_items": max_items,

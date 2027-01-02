@@ -41,7 +41,7 @@ from acdp.v2.discovery_sources import (
     DEFAULT_GDELT_QUERIES,
     DEFAULT_RSS_FEEDS,
     DEFAULT_SITEMAP_URLS,
-    DEFAULT_TIER2_QUERIES,
+    DEFAULT_TIER1_JSON_APIS,
     DEFAULT_VIETNAM_HUBS,
     NOISE_KEYWORDS,
     RELEVANCE_KEYWORDS_HIGH,
@@ -49,7 +49,10 @@ from acdp.v2.discovery_sources import (
     STATIC_ASSET_EXTENSIONS,
     TECH_DOMAIN_KEYWORDS,
     TRACKING_QUERY_PARAMS,
+    UPCOMING_INTENT_KEYWORDS,
     HubSourceConfig,
+    JsonApiSourceConfig,
+    build_future_tier2_queries,
 )
 
 if sys.stdout and hasattr(sys.stdout, "reconfigure"):
@@ -159,38 +162,137 @@ def is_noise_url(url: str, title: str = "", snippet: str = "") -> bool:
     return any(noise in combined for noise in NOISE_KEYWORDS)
 
 
+_MULTI_TENANT_HOST_SUFFIXES = (
+    "devpost.com",
+    "devfolio.co",
+    "vercel.app",
+    "github.io",
+    "netlify.app",
+    "web.app",
+    "pages.dev",
+    "lu.ma",
+)
+_MULTI_PART_PUBLIC_SUFFIXES = (
+    ".edu.vn",
+    ".gov.vn",
+    ".com.vn",
+    ".org.vn",
+    ".net.vn",
+    ".io.vn",
+    ".ac.vn",
+    ".co.uk",
+    ".edu.sg",
+    ".edu.au",
+)
+TRUE_CONTEST_HUB_DOMAINS = frozenset(
+    {
+        "ybox.vn",
+        "topdev.vn",
+        "vnoi.info",
+        "khoahoctre.com.vn",
+        "lu.ma",
+        "devpost.com",
+        "ctftime.org",
+        "unstop.com",
+        "kaggle.com",
+        "zindi.africa",
+        "drivendata.org",
+        "dorahacks.io",
+        "devfolio.co",
+        "mlh.io",
+    }
+)
+_YEAR_TOKEN_RE = re.compile(r"(?<!\d)(202\d|2030)(?!\d)")
+
+
+def extract_root_domain(host_or_url: str) -> str:
+    """Collapse subdomains to root domain (preserving multi-tenant hosts like *.devpost.com)."""
+    raw = (host_or_url or "").strip().lower()
+    if "://" in raw:
+        raw = urlparse(raw).netloc
+    host = raw.split(":")[0].removeprefix("www.").strip(".")
+    if not host:
+        return ""
+    for suffix in _MULTI_TENANT_HOST_SUFFIXES:
+        if host == suffix or host.endswith(f".{suffix}"):
+            return host
+    parts = host.split(".")
+    for suffix in _MULTI_PART_PUBLIC_SUFFIXES:
+        if host.endswith(suffix) and len(parts) >= 3:
+            return ".".join(parts[-3:])
+    if len(parts) >= 2:
+        return ".".join(parts[-2:])
+    return host
+
+
+def is_true_contest_hub(url_or_host: str) -> bool:
+    """Return True only for multi-organizer competition hubs (not university news subfolders)."""
+    root = extract_root_domain(url_or_host)
+    if root in TRUE_CONTEST_HUB_DOMAINS:
+        return True
+    return root.endswith(".devpost.com") or root.endswith(".devfolio.co") or root.endswith(".lu.ma")
+
+
+def _extract_hub_bucket(url_or_host: str) -> str:
+    """Collapse multi-tenant hub subdomains to their shared platform bucket for monopoly capping."""
+    root = extract_root_domain(url_or_host)
+    for base in ("devpost.com", "devfolio.co", "lu.ma"):
+        if root == base or root.endswith(f".{base}"):
+            return base
+    return root
+
+
+def extract_candidate_years(url: str, title: str = "", snippet: str = "") -> list[int]:
+    """Extract distinct 4-digit competition years (2020-2030) from URL, title, and snippet."""
+    combined = f"{url or ''} {title or ''} {snippet or ''}"
+    return sorted({int(y) for y in _YEAR_TOKEN_RE.findall(combined)})
+
+
 def compute_relevance_score(
     url: str,
     title: str = "",
     snippet: str = "",
     source_count: int = 1,
     discovery_tier: str = "tier1_zero_quota",
+    reference_year: int | None = None,
 ) -> float:
-    """Compute heuristic relevance score in [0.0, 1.0] for competition prioritization."""
+    """Compute unbiased future-first relevance score in [0.0, 1.0] (no .edu.vn inflation)."""
     text = f"{url.lower()} {title.lower()} {snippet.lower()}"
     score = 0.15
 
     high_hits = sum(1 for kw in RELEVANCE_KEYWORDS_HIGH if kw in text)
     med_hits = sum(1 for kw in RELEVANCE_KEYWORDS_MEDIUM if _contains_keyword(text, kw))
     score += min(0.42, high_hits * 0.18)
-    score += min(0.22, med_hits * 0.05)
+    score += min(0.20, med_hits * 0.05)
 
     parsed = urlparse(url)
     domain = parsed.netloc.lower()
     path = parsed.path.strip("/")
-    if domain.endswith(".edu.vn") or domain.endswith(".gov.vn"):
-        score += 0.08
     if not path or any(tok in domain for tok in ("hackathon", "datathon", "challenge", "codetour", "thucchien")):
-        score += 0.12
+        score += 0.08
+    if any(kw in text for kw in UPCOMING_INTENT_KEYWORDS):
+        score += 0.06
+
+    ref_year = reference_year if reference_year is not None else datetime.now(UTC).year
+    years = extract_candidate_years(url, title, snippet)
+    if years:
+        max_y = max(years)
+        if max_y > ref_year:
+            score += 0.22
+        elif max_y == ref_year:
+            score += 0.16
+        else:
+            score -= 0.28
+
     if discovery_tier == "seed_baseline":
         score += 0.25
     if source_count > 1:
         score += min(0.15, (source_count - 1) * 0.08)
 
-    return round(min(1.0, score), 4)
+    return round(max(0.0, min(1.0, score)), 4)
 
 
-_SHORT_BOUNDARY_KEYWORDS = frozenset({"ai", "data", "cntt", "icpc", "olp"})
+_SHORT_BOUNDARY_KEYWORDS = frozenset({"ai", "data", "cntt", "icpc", "olp", "ctf"})
 _SHORT_PATTERNS = {kw: re.compile(rf"\b{re.escape(kw)}\b") for kw in _SHORT_BOUNDARY_KEYWORDS}
 
 
@@ -357,6 +459,148 @@ def parse_gdelt_response(payload: dict) -> list[DiscoveredCandidate]:
     return candidates
 
 
+def parse_devpost_api_response(
+    payload: dict,
+    source_name: str = "api:devpost",
+    max_items: int = 12,
+) -> list[DiscoveredCandidate]:
+    """Parse Devpost public hackathons JSON API into online open/upcoming candidates."""
+    rows = payload.get("hackathons") or []
+    candidates: list[DiscoveredCandidate] = []
+    for item in rows:
+        if len(candidates) >= max_items:
+            break
+        if not isinstance(item, dict):
+            continue
+        state = str(item.get("open_state") or "").strip().lower()
+        if state and state not in {"open", "upcoming"}:
+            continue
+        raw_url = str(item.get("url") or "").strip()
+        title = str(item.get("title") or "").strip()
+        if not raw_url:
+            continue
+        location_obj = item.get("displayed_location")
+        location = (
+            str(location_obj.get("location") or "").strip()
+            if isinstance(location_obj, dict)
+            else str(location_obj or "").strip()
+        )
+        if location and location.lower() not in {"online", "global", "virtual"} and "online" not in location.lower():
+            continue
+        themes_raw = item.get("themes") or []
+        theme_names = [str(t.get("name") or "").strip() for t in themes_raw if isinstance(t, dict) and t.get("name")]
+        period = str(item.get("submission_period_dates") or "").strip()
+        snippet_parts = [p for p in (period, ", ".join(theme_names), location or "Online") if p]
+        snippet = " | ".join(snippet_parts)[:400]
+        canon = canonicalize_url(raw_url)
+        if not canon or is_noise_url(canon, title, snippet):
+            continue
+        candidates.append(
+            DiscoveredCandidate(
+                canonical_url=canon,
+                raw_url=raw_url,
+                domain=urlparse(canon).netloc,
+                title=title,
+                snippet=snippet,
+                discovery_tier="tier1_zero_quota",
+                sources=[source_name],
+                published_at=period or None,
+            )
+        )
+    return candidates
+
+
+def parse_ctftime_api_response(
+    payload: list[dict],
+    source_name: str = "api:ctftime",
+    max_items: int = 12,
+) -> list[DiscoveredCandidate]:
+    """Parse CTFtime API v1 events JSON into online open cybersecurity CTF candidates."""
+    if not isinstance(payload, list):
+        return []
+    candidates: list[DiscoveredCandidate] = []
+    for item in payload:
+        if len(candidates) >= max_items:
+            break
+        if not isinstance(item, dict):
+            continue
+        if item.get("onsite"):
+            continue
+        restrictions = str(item.get("restrictions") or "").strip().lower()
+        if restrictions not in {"", "open"}:
+            continue
+        raw_url = str(item.get("url") or "").strip() or str(item.get("ctftime_url") or "").strip()
+        title = str(item.get("title") or "").strip()
+        if not raw_url:
+            continue
+        fmt = str(item.get("format") or "CTF").strip()
+        start = str(item.get("start") or "").strip()
+        finish = str(item.get("finish") or "").strip()
+        snippet = f"CTF {fmt} | online open | {start} - {finish}".strip(" |")[:400]
+        canon = canonicalize_url(raw_url)
+        if not canon or is_noise_url(canon, title, snippet):
+            continue
+        candidates.append(
+            DiscoveredCandidate(
+                canonical_url=canon,
+                raw_url=raw_url,
+                domain=urlparse(canon).netloc,
+                title=title,
+                snippet=snippet,
+                discovery_tier="tier1_zero_quota",
+                sources=[source_name],
+                published_at=start or None,
+            )
+        )
+    return candidates
+
+
+def parse_unstop_api_response(
+    payload: dict,
+    source_name: str = "api:unstop",
+    max_items: int = 10,
+) -> list[DiscoveredCandidate]:
+    """Parse Unstop public opportunity search JSON keeping strictly online hackathons."""
+    data_obj = payload.get("data") if isinstance(payload, dict) else None
+    rows = data_obj.get("data") if isinstance(data_obj, dict) else []
+    if not isinstance(rows, list):
+        return []
+    candidates: list[DiscoveredCandidate] = []
+    for item in rows:
+        if len(candidates) >= max_items:
+            break
+        if not isinstance(item, dict):
+            continue
+        if str(item.get("region") or "").strip().lower() != "online":
+            continue
+        public_url = str(item.get("public_url") or "").strip().lstrip("/")
+        if not public_url:
+            continue
+        raw_url = f"https://unstop.com/{public_url}"
+        title = str(item.get("title") or "").strip()
+        org_obj = item.get("organisation")
+        org_name = str(org_obj.get("name") or "").strip() if isinstance(org_obj, dict) else ""
+        end_date = str(item.get("end_date") or "").strip()
+        snippet_parts = [p for p in ("Online hackathon", org_name, f"deadline {end_date}" if end_date else "") if p]
+        snippet = " | ".join(snippet_parts)[:400]
+        canon = canonicalize_url(raw_url)
+        if not canon or is_noise_url(canon, title, snippet):
+            continue
+        candidates.append(
+            DiscoveredCandidate(
+                canonical_url=canon,
+                raw_url=raw_url,
+                domain=urlparse(canon).netloc,
+                title=title,
+                snippet=snippet,
+                discovery_tier="tier1_zero_quota",
+                sources=[source_name],
+                published_at=end_date or None,
+            )
+        )
+    return candidates
+
+
 class _AnchorHTMLParser(HTMLParser):
     """Lightweight stdlib HTML anchor extractor used when bs4/lxml extras are unavailable."""
 
@@ -447,6 +691,7 @@ async def run_tier1_discovery(
     rss_feeds: list[tuple[str, str]] | None = None,
     gdelt_queries: list[str] | None = None,
     hubs: list[HubSourceConfig] | None = None,
+    json_apis: list[JsonApiSourceConfig] | None = None,
 ) -> tuple[list[DiscoveredCandidate], list[str]]:
     """Execute all Tier 1 zero-quota sources concurrently with per-source error isolation."""
     results: list[DiscoveredCandidate] = []
@@ -472,7 +717,10 @@ async def run_tier1_discovery(
         try:
             resp = await client.get(feed_url, timeout=15.0)
             resp.raise_for_status()
-            results.extend(parse_rss_or_atom(resp.text, name))
+            parsed_items = parse_rss_or_atom(resp.text, name)
+            results.extend(
+                c for c in parsed_items if _is_competition_relevant(c.canonical_url, c.title, c.snippet)
+            )
         except Exception as exc:  # noqa: BLE001
             errors.append(f"[Tier1:RSS] {name} ({feed_url}) -> {type(exc).__name__}: {exc}")
 
@@ -506,11 +754,32 @@ async def run_tier1_discovery(
         except Exception as exc:  # noqa: BLE001
             errors.append(f"[Tier1:Hub] {hub.name} ({hub.url}) -> {type(exc).__name__}: {exc}")
 
+    async def _fetch_json_api(api_cfg: JsonApiSourceConfig) -> None:
+        try:
+            params: dict[str, int] | None = None
+            if api_cfg.kind == "ctftime":
+                now_ts = int(datetime.now(UTC).timestamp())
+                params = {"limit": 25, "start": now_ts, "finish": now_ts + 180 * 86400}
+            resp = await client.get(api_cfg.url, params=params, timeout=15.0)
+            resp.raise_for_status()
+            payload = resp.json()
+            source_label = f"api:{api_cfg.name}"
+            if api_cfg.kind == "devpost":
+                results.extend(parse_devpost_api_response(payload, source_name=source_label, max_items=api_cfg.max_items))
+            elif api_cfg.kind == "ctftime":
+                results.extend(parse_ctftime_api_response(payload, source_name=source_label, max_items=api_cfg.max_items))
+            elif api_cfg.kind == "unstop":
+                results.extend(parse_unstop_api_response(payload, source_name=source_label, max_items=api_cfg.max_items))
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"[Tier1:API] {api_cfg.name} ({api_cfg.url}) -> {type(exc).__name__}: {exc}")
+
     gdelt_list = gdelt_queries if gdelt_queries is not None else DEFAULT_GDELT_QUERIES
+    api_list = json_apis if json_apis is not None else DEFAULT_TIER1_JSON_APIS
     tasks = [
         *(_fetch_sitemap(u) for u in (sitemaps if sitemaps is not None else DEFAULT_SITEMAP_URLS)),
         *(_fetch_rss(name, u) for name, u in (rss_feeds if rss_feeds is not None else DEFAULT_RSS_FEEDS)),
         *(_fetch_hub(h) for h in (hubs if hubs is not None else DEFAULT_VIETNAM_HUBS)),
+        *(_fetch_json_api(api_cfg) for api_cfg in api_list),
     ]
     if gdelt_list:
         tasks.append(_fetch_gdelt_batch(gdelt_list))
@@ -700,7 +969,7 @@ async def run_tier2_discovery(
 
     queries = [
         (tag, q)
-        for tag, q in DEFAULT_TIER2_QUERIES
+        for tag, q in build_future_tier2_queries()
         if include_pdf_queries or not tag.startswith("D_")
     ][:max_queries]
 
@@ -746,8 +1015,11 @@ async def run_tier2_discovery(
 def deduplicate_and_rank(
     raw_candidates: list[DiscoveredCandidate],
     min_score: float = 0.25,
+    max_per_root_domain: int = 2,
+    max_per_hub_domain: int = 8,
+    reference_year: int | None = None,
 ) -> tuple[list[DiscoveredCandidate], int]:
-    """Merge duplicate canonical URLs across tiers, compute scores, and sort descending."""
+    """Merge duplicate canonical URLs across tiers, score future-first, and cap single-domain dominance."""
     merged: dict[str, DiscoveredCandidate] = {}
     filtered_noise = 0
 
@@ -789,11 +1061,42 @@ def deduplicate_and_rank(
             snippet=candidate.snippet,
             source_count=len(candidate.sources),
             discovery_tier=candidate.discovery_tier,
+            reference_year=reference_year,
         )
         if score >= min_score or candidate.discovery_tier == "seed_baseline":
             scored.append(candidate.model_copy(update={"relevance_score": score}))
 
     scored.sort(key=lambda c: (c.relevance_score, len(c.sources)), reverse=True)
+
+    # Enforce per-root-domain diversity cap (and per-hub bucket cap to prevent platform monopoly)
+    if max_per_root_domain > 0 or max_per_hub_domain > 0:
+        capped: list[DiscoveredCandidate] = []
+        root_counts: dict[str, int] = {}
+        hub_counts: dict[str, int] = {}
+        for cand in scored:
+            if cand.discovery_tier == "seed_baseline":
+                capped.append(cand)
+                continue
+            if is_true_contest_hub(cand.canonical_url):
+                if max_per_hub_domain > 0:
+                    bucket = _extract_hub_bucket(cand.canonical_url)
+                    used_hub = hub_counts.get(bucket, 0)
+                    if used_hub >= max_per_hub_domain:
+                        filtered_noise += 1
+                        continue
+                    hub_counts[bucket] = used_hub + 1
+                capped.append(cand)
+                continue
+            if max_per_root_domain > 0:
+                root = extract_root_domain(cand.canonical_url)
+                used = root_counts.get(root, 0)
+                if used >= max_per_root_domain:
+                    filtered_noise += 1
+                    continue
+                root_counts[root] = used + 1
+            capped.append(cand)
+        scored = capped
+
     return scored, filtered_noise
 
 
@@ -938,7 +1241,7 @@ async def run_discovery_pipeline(
     include_seeds: bool = False,
     check_http: bool = False,
     min_score: float = 0.25,
-    limit: int = 50,
+    limit: int = 80,
     dry_run: bool = False,
 ) -> DiscoveryManifest:
     """Orchestrate 3-tier URL discovery and persist manifest to Cloudflare R2."""
@@ -1003,12 +1306,12 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default="auto",
         help="Tier 2 Search API provider selection",
     )
-    parser.add_argument("--max-queries", type=int, default=None, help="Max Tier 2 queries per run (default: 12)")
+    parser.add_argument("--max-queries", type=int, default=None, help="Max Tier 2 queries per run (default: 18)")
     parser.add_argument("--include-pdf", action="store_true", help="Include Group D PDF rulebook search queries")
     parser.add_argument("--include-seeds", action="store_true", help="Merge curated Phase 1 TLCN seed URLs")
     parser.add_argument("--check-http", action="store_true", help="Run HTTP HEAD ETag/If-Modified-Since checks")
     parser.add_argument("--min-score", type=float, default=0.25, help="Minimum relevance score [0.0-1.0]")
-    parser.add_argument("--limit", type=int, default=50, help="Max candidates to keep in manifest")
+    parser.add_argument("--limit", type=int, default=80, help="Max candidates to keep in manifest")
     parser.add_argument("--dry-run", action="store_true", help="Print manifest summary without uploading to R2")
     return parser.parse_args(argv)
 

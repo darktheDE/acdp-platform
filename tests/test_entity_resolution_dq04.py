@@ -7,6 +7,7 @@ from datetime import date
 from pathlib import Path
 
 import duckdb
+import pytest
 
 from acdp.v2 import data_contracts as dc
 from acdp.v2 import entity_resolution as er
@@ -358,3 +359,139 @@ def test_rules_url_cross_match_deduplicates_cyber_solutions_without_false_merges
     assert er._extract_rules_match_target("https://www.facebook.com/share/p/14jWu2n4CVd/") == ("", "")
     assert er._extract_rules_match_target("https://onyxdata.co.uk/terms-conditions/") == ("", "")
     assert er._extract_rules_match_target("https://skh.quangngai.gov.vn/upload/rules.pdf") == ("", "")
+
+
+def test_nttu_dash_and_recap_vs_launch_deduplicates_keeping_launch_survivor() -> None:
+    """Exact regression: /tin-tuc/ recap with en-dash merges into /hoat-dong/thong-bao/khoi-dong/ launch post."""
+    from acdp.v2.schemas import normalize_competition_name
+
+    name_dash = "Cuộc thi Trí tuệ nhân tạo – Khoa Công nghệ thông tin năm 2026"
+    name_plain = "Cuộc thi Trí tuệ nhân tạo Khoa Công nghệ thông tin năm 2026"
+    assert normalize_competition_name(name_dash) == normalize_competition_name(name_plain)
+
+    # Thematic subtitle must STILL be stripped cleanly
+    _, thematic_slug = normalize_competition_name("Datathon 2026: The Gridbreaker")
+    assert "gridbreaker" not in thematic_slug
+
+    recap = Competition(
+        name=name_dash,
+        url="https://cntt.ntt.edu.vn/tin-tuc/cuoc-thi-tri-tue-nhan-tao-khoa-cong-nghe-thong-tin-nam-2026-but-pha-sang-tao-kien-tao-tuong-lai",
+        source_url="https://cntt.ntt.edu.vn/tin-tuc/cuoc-thi-tri-tue-nhan-tao-khoa-cong-nghe-thong-tin-nam-2026-but-pha-sang-tao-kien-tao-tuong-lai",
+        summary="Tổng kết và trao giải cuộc thi Trí tuệ nhân tạo năm 2026.",
+        organizers=["Khoa Công nghệ thông tin - Đại học Nguyễn Tất Thành"],
+        category=["Artificial Intelligence"],
+        mode="offline",
+        season_year=2026,
+    )
+    launch = Competition(
+        name=name_plain,
+        url="https://cntt.ntt.edu.vn/hoat-dong/thong-bao/khoi-dong-cuoc-thi-tri-tue-nhan-tao-khoa-cong-nghe-thong-tin-nam-2026/",
+        source_url="https://cntt.ntt.edu.vn/hoat-dong/thong-bao/khoi-dong-cuoc-thi-tri-tue-nhan-tao-khoa-cong-nghe-thong-tin-nam-2026/",
+        summary="Khởi động cuộc thi Trí tuệ nhân tạo năm 2026 dành cho sinh viên.",
+        organizers=["Trường Đại học Nguyễn Tất Thành"],
+        category=["Artificial Intelligence"],
+        mode="offline",
+        season_year=2026,
+    )
+
+    assert er.classify_post_role(recap.url, recap.name, recap.summary) == er.PostRole.NEWS_RECAP_RESULT
+    assert er.classify_post_role(launch.url, launch.name, launch.summary) == er.PostRole.LAUNCH_ANNOUNCEMENT
+
+    resolved, report = er.resolve_competition_entities([recap, launch], source_label="nttu_regression")
+    assert len(resolved) == 1
+    assert report.merged_duplicates_count == 1
+    assert "hoat-dong/thong-bao/khoi-dong" in str(resolved[0].url)
+    assert resolved[0].name == name_plain
+    assert len(resolved[0].merged_source_urls) == 2
+    assert any(
+        cat in report.category_counts
+        for cat in ("CAT_02_PUNCTUATION_DASH_VARIANT", "CAT_03_RECAP_VS_LAUNCH_POST")
+    )
+
+
+def test_recap_vs_launch_category_matches_when_titles_have_slogan_or_prefix() -> None:
+    """CAT_03 merges /tin-tuc/ result post with slogan against /hoat-dong/thong-bao/ launch post on same domain."""
+    recap = Competition(
+        name="Bế mạc Cuộc thi Trí tuệ nhân tạo Khoa CNTT năm 2026 – Bứt phá sáng tạo kiến tạo tương lai",
+        url="https://cntt.ntt.edu.vn/tin-tuc/cuoc-thi-tri-tue-nhan-tao-khoa-cong-nghe-thong-tin-nam-2026-but-pha-sang-tao-kien-tao-tuong-lai",
+        source_url="https://cntt.ntt.edu.vn/tin-tuc/cuoc-thi-tri-tue-nhan-tao-khoa-cong-nghe-thong-tin-nam-2026-but-pha-sang-tao-kien-tao-tuong-lai",
+        summary="Đã trao giải cuộc thi Trí tuệ nhân tạo năm 2026.",
+        organizers=["Khoa CNTT NTT"],
+        category=["Artificial Intelligence"],
+        mode="offline",
+        season_year=2026,
+    )
+    launch = Competition(
+        name="Khởi động Cuộc thi Trí tuệ nhân tạo Khoa CNTT năm 2026",
+        url="https://cntt.ntt.edu.vn/hoat-dong/thong-bao/khoi-dong-cuoc-thi-tri-tue-nhan-tao-khoa-cong-nghe-thong-tin-nam-2026/",
+        source_url="https://cntt.ntt.edu.vn/hoat-dong/thong-bao/khoi-dong-cuoc-thi-tri-tue-nhan-tao-khoa-cong-nghe-thong-tin-nam-2026/",
+        summary="Thông báo thể lệ và mở đơn đăng ký.",
+        organizers=["Khoa CNTT NTT"],
+        category=["Artificial Intelligence"],
+        mode="offline",
+        season_year=2026,
+    )
+    dec = er.score_competition_pair(recap, launch)
+    assert dec.decision == "AUTO_MERGE"
+    assert dec.dedup_category in {"CAT_02_PUNCTUATION_DASH_VARIANT", "CAT_03_RECAP_VS_LAUNCH_POST"}
+
+    resolved, _ = er.resolve_competition_entities([recap, launch])
+    assert len(resolved) == 1
+    assert "hoat-dong/thong-bao/khoi-dong" in str(resolved[0].url)
+
+
+def test_dedup_categories_taxonomy_and_local_delta_task(tmp_path: Path) -> None:
+    """Verify 7-category taxonomy keys and deduplicate_silver_delta dry-run + live commit on local Delta."""
+    pytest.importorskip("deltalake")
+    from acdp.v2 import delta_storage
+
+    assert len(er.DEDUP_CATEGORIES) == 7
+    recap = Competition(
+        name="Cuộc thi Trí tuệ nhân tạo – Khoa Công nghệ thông tin năm 2026",
+        url="https://cntt.ntt.edu.vn/tin-tuc/cuoc-thi-tri-tue-nhan-tao-khoa-cong-nghe-thong-tin-nam-2026-but-pha-sang-tao-kien-tao-tuong-lai",
+        source_url="https://cntt.ntt.edu.vn/tin-tuc/cuoc-thi-tri-tue-nhan-tao-khoa-cong-nghe-thong-tin-nam-2026-but-pha-sang-tao-kien-tao-tuong-lai",
+        summary="Tổng kết cuộc thi.",
+        organizers=["NTTU"],
+        category=["Artificial Intelligence"],
+        mode="offline",
+        season_year=2026,
+    )
+    launch = Competition(
+        name="Cuộc thi Trí tuệ nhân tạo Khoa Công nghệ thông tin năm 2026",
+        url="https://cntt.ntt.edu.vn/hoat-dong/thong-bao/khoi-dong-cuoc-thi-tri-tue-nhan-tao-khoa-cong-nghe-thong-tin-nam-2026/",
+        source_url="https://cntt.ntt.edu.vn/hoat-dong/thong-bao/khoi-dong-cuoc-thi-tri-tue-nhan-tao-khoa-cong-nghe-thong-tin-nam-2026/",
+        summary="Khởi động cuộc thi.",
+        organizers=["NTTU"],
+        category=["Artificial Intelligence"],
+        mode="offline",
+        season_year=2026,
+    )
+    # Assign distinct keys so Delta stores both duplicate rows initially
+    r_dup = recap.model_copy(update={"competition_key": "k_recap_ntt_2026"})
+    l_dup = launch.model_copy(update={"competition_key": "k_launch_ntt_2026"})
+
+    delta_dir = str(tmp_path / "silver_delta_dedup")
+    delta_storage.write_or_merge_competitions(delta_dir, [r_dup, l_dup])
+    assert len(delta_storage.read_competitions_from_delta(delta_dir)) == 2
+
+    dry = er.deduplicate_silver_delta(table_uri=delta_dir, dry_run=True)
+    assert dry["input_count"] == 2
+    assert dry["output_count"] == 1
+    assert dry["merged_duplicates_count"] == 1
+    assert len(delta_storage.read_competitions_from_delta(delta_dir)) == 2  # untouched
+
+    # Patch export_silver_parquet only for local test to avoid touching R2
+    import acdp.v2.gold_star_schema as gss
+
+    orig_export = gss.export_silver_parquet
+    try:
+        gss.export_silver_parquet = lambda comps, output_dir=None, enforce_contract=True: []  # type: ignore[assignment]
+        committed = er.deduplicate_silver_delta(table_uri=delta_dir, dry_run=False)
+    finally:
+        gss.export_silver_parquet = orig_export  # type: ignore[assignment]
+
+    assert committed["changed"] is True
+    assert committed["delta_result"]["version"] == 1
+    after = delta_storage.read_competitions_from_delta(delta_dir)
+    assert len(after) == 1
+    assert "hoat-dong/thong-bao/khoi-dong" in str(after[0].url)
