@@ -2145,8 +2145,8 @@
         "docs/specs/0005-frontend-design-system-and-ux-spec.md",
         "docs/deliverables/TASK-FE-02-kltn-production-design-system-and-fe.md"
       ],
-      "notes": "Nâng cấp từ TASK-FE-01 cho giai đoạn KLTN ready-for-prod theo DIR-023; bắt buộc xong trước TASK-USR-01.",
-      "updated_at": "2026-11-25"
+      "notes": "Nâng cấp từ TASK-FE-01 cho giai đoạn KLTN ready-for-prod theo DIR-023; bắt buộc xong trước TASK-USR-01. Theo dõi giao diện video và hiệu ứng đã triển khai ở TASK-FE-03 và TASK-FE-04. Các cải tiến tiếp theo nằm ở TASK-FE-05 đến TASK-FE-07.",
+      "updated_at": "2027-01-02"
     },
     {
       "id": "TASK-USR-01",
@@ -3144,15 +3144,17 @@
       "acceptance_criteria": [
         "Triển khai bộ API CRUD cuộc thi có phân quyền RBAC (Admin) và validation Pydantic v2 đầy đủ.",
         "Triển khai giao diện quản lý cuộc thi trên /admin (tạo mới, sửa hạn đăng ký/trạng thái/giải thưởng/lịch trình, ẩn cuộc thi).",
-        "Mọi thao tác cập nhật được ghi phiên bản vào Silver Delta Lake và tự động đồng bộ lại Gold + Qdrant."
+        "Mọi thao tác cập nhật được ghi phiên bản vào Silver Delta Lake và tự động đồng bộ lại Gold + Qdrant.",
+        "Hiển thị bản nháp từ TASK-ING-04 cùng nguồn và các trường đã sửa. Chỉ người có quyền duyệt mới được xuất bản hoặc trả lại kèm lý do.",
+        "Kiểm tra thêm, sửa, ẩn, xóa mềm và khôi phục. Bản chờ duyệt và bản đã ẩn không xuất hiện trong kết quả công khai."
       ],
       "deliverables": [
         "src/acdp/api/routers/admin.py",
         "apps/web/app/admin/page.tsx",
         "docs/deliverables/TASK-SRV-07-competition-crud-portal.md"
       ],
-      "notes": "Bổ sung cho KLTN (Phase 2) theo DIR-027; phối hợp cùng TASK-ING-04.",
-      "updated_at": "2026-12-19"
+      "notes": "Bổ sung cho KLTN (Phase 2) theo DIR-027; phối hợp cùng TASK-ING-04. P0. Liên kết lịch sử quản trị với TASK-ADM-01.",
+      "updated_at": "2027-01-02"
     },
     {
       "id": "TASK-REC-01",
@@ -3338,11 +3340,331 @@
         "apps/web/next.config.ts",
         "docs/deliverables/acdp-home-video-v2.md"
       ],
-      "notes": "Commit 4b1dfb2 là mốc bản tạm trong repo. Phần chuyển sang R2 vẫn chưa thực hiện. Không phụ thuộc việc di chuyển CV và bản sao lưu.",
+      "notes": "Commit 4b1dfb2 là mốc bản tạm trong repo. Phần chuyển sang R2 vẫn chưa thực hiện. Không phụ thuộc việc di chuyển CV và bản sao lưu. TASK-FE-03 đã bổ sung khu vực video. Khi chuyển nguồn, kiểm tra cả ảnh bìa, bốn mốc xem nhanh và liên kết tải. TASK-ADM-06 quản lý phiên bản nội dung.",
       "updated_at": "2027-01-02",
       "commits": [
         "4b1dfb2e30822109559aa7807728d92f4b386bcd"
       ]
+    },
+    {
+      "id": "TASK-FE-03",
+      "title": "Hiển thị video hướng dẫn và chọn chương ngay trên trang chủ",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "review",
+      "priority": "medium",
+      "problem_statement": "Nút nhỏ trong phần mở đầu khiến người mới khó tìm video và phải mở trình phát để biết các chủ đề.",
+      "acceptance_criteria": [
+        "Đặt khu vực video ngay sau phần mở đầu. Liên kết Xem hướng dẫn dẫn đến #huong-dan. Ảnh bìa có nút phát và thời lượng 2:08.",
+        "Phát từ đầu hoặc từ 0:04, 0:24, 0:52, 1:20. Trình phát toàn màn hình có 8 chương, phụ đề tiếng Việt và liên kết tải.",
+        "Chưa bấm xem thì không tải MP4. Đóng bằng Esc hoặc nút đóng sẽ dừng phát và trả tiêu điểm về nút mở."
+      ],
+      "deliverables": [
+        "apps/web/app/page.tsx",
+        "apps/web/components/home/HomeTutorial.tsx",
+        "apps/web/app/globals.css",
+        "docs/deliverables/acdp-home-video-v2.md"
+      ],
+      "notes": "Commit 336ca63. Build production và 5 kiểm thử frontend đạt. Đã thử trên Chrome cục bộ ở chiều rộng 375, 768 và 1280 px. Chờ đánh giá giao diện, chưa phát hành lên production. Đã kiểm tra mốc 0:52, 32 đoạn phụ đề và phát lại từ đầu. Tệp vẫn ở repo theo TASK-CLD-13.",
+      "updated_at": "2027-01-02",
+      "commits": [
+        "336ca637a063333bf1f3916cdd8596f6102d4826"
+      ]
+    },
+    {
+      "id": "TASK-FE-04",
+      "title": "Hiệu ứng cuộn trang chủ, mở video và chuyển trang",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "review",
+      "priority": "medium",
+      "problem_statement": "Giúp người xem nhận ra nội dung vừa xuất hiện và đi tới phần hướng dẫn mà vẫn dùng được trang khi tắt chuyển động.",
+      "acceptance_criteria": [
+        "Cuộn mượt đến video. Các phần bên dưới hiện dần và dịch lên 16 px theo cuộn khi trình duyệt hỗ trợ view timeline.",
+        "Nội dung trang mới và hộp thoại video hiện dần trong 180 ms. Không áp dụng cuộn mượt của trang chủ khi đổi trang.",
+        "Tắt hiệu ứng khi prefers-reduced-motion là reduce. Nếu thiếu hỗ trợ CSS, nội dung vẫn đọc được và điều hướng bàn phím vẫn hoạt động."
+      ],
+      "deliverables": [
+        "apps/web/app/globals.css",
+        "apps/web/app/layout.tsx",
+        "apps/web/app/template.tsx",
+        "apps/web/app/page.tsx",
+        "apps/web/components/home/HomeTutorial.tsx"
+      ],
+      "notes": "Commit 336ca63. Build production và 5 kiểm thử frontend đạt. Đã thử trên Chrome cục bộ ở chiều rộng 375, 768 và 1280 px. Chờ đánh giá giao diện, chưa phát hành lên production. Đã kiểm tra điều hướng tới /competitions và tắt hiệu ứng ở 768 px.",
+      "updated_at": "2027-01-02",
+      "commits": [
+        "336ca637a063333bf1f3916cdd8596f6102d4826"
+      ]
+    },
+    {
+      "id": "TASK-FE-05",
+      "title": "Hiện lần lượt các thẻ cuộc thi khi cuộn",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "medium",
+      "problem_statement": "Giúp người xem theo dõi từng nhóm cuộc thi mới vào vùng nhìn.",
+      "acceptance_criteria": [
+        "Hiện lần lượt các thẻ trong nhóm trên trang chủ và danh sách, giữ nguyên kích thước và thứ tự.",
+        "Không phát lại cả danh sách khi lọc hoặc quay lại. Thẻ nhận tiêu điểm phải hiện ngay."
+      ],
+      "deliverables": [
+        "apps/web/app/globals.css",
+        "apps/web/app/page.tsx",
+        "apps/web/app/competitions/page.tsx"
+      ],
+      "notes": "Theo TASK-FE-04. Khi giảm chuyển động, hiển thị ngay trạng thái cuối. Kiểm tra trên điện thoại, máy tính và bằng bàn phím.",
+      "updated_at": "2027-01-02"
+    },
+    {
+      "id": "TASK-FE-06",
+      "title": "Tạo hiệu ứng bộ đếm cho số liệu thống kê",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "medium",
+      "problem_statement": "Làm nổi bật các chỉ số khi người xem đến vùng thống kê.",
+      "acceptance_criteria": [
+        "Đếm một lần khi số liệu thật đã tải và nằm trong tầm nhìn. Giá trị cuối, đơn vị và cách làm tròn khớp dữ liệu nguồn.",
+        "Không đếm khi thiếu dữ liệu. Trình đọc màn hình chỉ đọc giá trị cuối, không đọc từng bước."
+      ],
+      "deliverables": [
+        "apps/web/app/globals.css",
+        "apps/web/app/page.tsx",
+        "apps/web/app/dashboard/page.tsx"
+      ],
+      "notes": "Theo TASK-FE-04. Khi giảm chuyển động, hiển thị ngay trạng thái cuối. Kiểm tra trên điện thoại, máy tính và bằng bàn phím.",
+      "updated_at": "2027-01-02"
+    },
+    {
+      "id": "TASK-FE-07",
+      "title": "Chuyển tiếp từ thẻ cuộc thi sang trang chi tiết",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "medium",
+      "problem_statement": "Giữ liên hệ trực quan giữa thẻ được chọn và nội dung chi tiết.",
+      "acceptance_criteria": [
+        "Chuyển tiếp ảnh hoặc tiêu đề đúng cuộc thi, tránh chạy chồng hiệu ứng trang. Khi quay lại giữ bộ lọc và vị trí cuộn.",
+        "Mở URL trực tiếp, tab mới hoặc trình duyệt thiếu hỗ trợ vẫn dùng điều hướng thông thường."
+      ],
+      "deliverables": [
+        "apps/web/app/globals.css",
+        "apps/web/app/layout.tsx",
+        "apps/web/app/template.tsx",
+        "apps/web/app/competitions/page.tsx",
+        "apps/web/app/competitions/[key]/page.tsx"
+      ],
+      "notes": "Theo TASK-FE-04. Khi giảm chuyển động, hiển thị ngay trạng thái cuối. Kiểm tra trên điện thoại, máy tính và bằng bàn phím.",
+      "updated_at": "2027-01-02"
+    },
+    {
+      "id": "TASK-ADM-01",
+      "title": "Tra cứu nhật ký thao tác quản trị",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Nhật ký máy chủ chưa cho phép quản trị viên tra cứu thay đổi ngay trên /admin.",
+      "acceptance_criteria": [
+        "Ghi người thực hiện, thời gian, hành động, đối tượng, giá trị trước và sau, lý do và kết quả. Loại bỏ mật khẩu, token và nội dung CV.",
+        "Lọc theo thời gian, người thực hiện và đối tượng. Kiểm thử quyền đọc, không cho sửa lịch sử từ giao diện hoặc API quản trị."
+      ],
+      "deliverables": [
+        "apps/web/app/admin/page.tsx",
+        "src/acdp/api/routers/admin.py"
+      ],
+      "notes": "",
+      "updated_at": "2027-01-02"
+    },
+    {
+      "id": "TASK-ADM-02",
+      "title": "Xác nhận thay đổi tài khoản và phân trang phía máy chủ",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Thay đổi vai trò hoặc khóa tài khoản được gửi ngay. API còn lọc từ khóa sau khi tải danh sách.",
+      "acceptance_criteria": [
+        "Hiện tài khoản đích, giá trị cũ và mới trước khi đổi quyền, khóa hoặc mở khóa. Hủy không gửi PATCH. Ghi lý do vào TASK-ADM-01.",
+        "Tìm theo tên, email, mã số và lọc theo vai trò, trạng thái trong truy vấn có thứ tự ổn định, phân trang và tổng số kết quả.",
+        "Kiểm thử quyền API, chặn tự khóa hoặc tự hạ quyền và thu hồi phiên theo quy tắc khóa tài khoản."
+      ],
+      "deliverables": [
+        "apps/web/app/admin/page.tsx",
+        "src/acdp/api/routers/admin.py"
+      ],
+      "notes": "",
+      "updated_at": "2027-01-02"
+    },
+    {
+      "id": "TASK-ADM-03",
+      "title": "Giám sát pipeline và chất lượng dữ liệu cuộc thi trên trang quản trị",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "medium",
+      "problem_statement": "Quản trị viên cần biết nguồn nào ngừng cập nhật và cuộc thi nào cần rà soát.",
+      "acceptance_criteria": [
+        "Hiển thị lần chạy gần nhất, nguồn crawl, độ mới dữ liệu, số bản ghi thành công và lỗi theo từng bước từ TASK-DQ-13.",
+        "Lọc lỗi trích xuất, nguồn quá hạn cập nhật và cuộc thi hết hạn. Mở đúng bản ghi để kiểm duyệt theo TASK-ING-04 hoặc TASK-SRV-07."
+      ],
+      "deliverables": [
+        "apps/web/app/admin/page.tsx",
+        "src/acdp/api/routers/admin.py"
+      ],
+      "notes": "",
+      "updated_at": "2027-01-02"
+    },
+    {
+      "id": "TASK-ADM-04",
+      "title": "Kiểm duyệt đội thi và tin tuyển thành viên",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "medium",
+      "problem_statement": "Cần xử lý báo cáo vi phạm và tin tuyển thành viên bị đăng lặp.",
+      "acceptance_criteria": [
+        "Lọc báo cáo theo đội, lý do và trạng thái. Xem tin bị báo cáo, xác định spam và tránh xử lý trùng.",
+        "Cho phép bác báo cáo, ẩn hoặc khôi phục tin kèm lý do. Lưu lịch sử theo TASK-ADM-01 và kiểm tra quyền truy cập."
+      ],
+      "deliverables": [
+        "apps/web/app/admin/page.tsx",
+        "src/acdp/api/routers/admin.py"
+      ],
+      "notes": "",
+      "updated_at": "2027-01-02"
+    },
+    {
+      "id": "TASK-ADM-05",
+      "title": "Theo dõi mức sử dụng AI và phản hồi về câu trả lời",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "medium",
+      "problem_statement": "Cần xác định mô hình chậm, tốn chi phí hoặc nhận nhiều phản hồi tiêu cực.",
+      "acceptance_criteria": [
+        "Tổng hợp lượt gọi, token vào và ra, độ trễ, lỗi và chi phí theo thời gian, nhà cung cấp và mô hình từ TASK-AI-01. Phân biệt chi phí ước tính với số liệu chưa có.",
+        "Lọc phản hồi theo đánh giá và chủ đề, ghi trạng thái xử lý. Giới hạn quyền xem và không hiển thị toàn bộ hội thoại cá nhân."
+      ],
+      "deliverables": [
+        "apps/web/app/admin/page.tsx",
+        "src/acdp/api/routers/admin.py"
+      ],
+      "notes": "",
+      "updated_at": "2027-01-02"
+    },
+    {
+      "id": "TASK-ADM-06",
+      "title": "Quản lý video hướng dẫn, banner và cuộc thi nổi bật",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "medium",
+      "problem_statement": "Nội dung trang chủ hiện cần thay đổi mã nguồn để thay video hoặc biên tập nội dung nổi bật.",
+      "acceptance_criteria": [
+        "Xem trước, xuất bản và hoàn tác phiên bản video, poster, phụ đề và mốc chương. Kiểm tra nguồn công khai theo TASK-CLD-13 và trình phát TASK-FE-03.",
+        "Bật, tắt và sắp xếp banner, cuộc thi nổi bật. Không đưa bản nháp hoặc cuộc thi bị ẩn ra trang chủ. Ghi lịch sử theo TASK-ADM-01."
+      ],
+      "deliverables": [
+        "apps/web/app/admin/page.tsx",
+        "src/acdp/api/routers/admin.py",
+        "apps/web/app/page.tsx",
+        "apps/web/components/home/HomeTutorial.tsx"
+      ],
+      "notes": "",
+      "updated_at": "2027-01-02"
+    },
+    {
+      "id": "TASK-ADM-07",
+      "title": "Thống kê người dùng hoạt động và mức sử dụng tính năng",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "low",
+      "problem_statement": "Cần đo tính năng nào được sinh viên sử dụng để đối chiếu khảo sát TASK-USR-01.",
+      "acceptance_criteria": [
+        "Hiển thị người dùng hoạt động theo ngày và tháng, lượt tìm kiếm và tỷ lệ sử dụng từng tính năng theo khoảng ngày.",
+        "Ghi rõ định nghĩa người dùng duy nhất, mẫu số và múi giờ. Đối chiếu dữ liệu thử có lượt lặp và kỳ trống. Chỉ hiển thị số liệu tổng hợp."
+      ],
+      "deliverables": [
+        "apps/web/app/admin/page.tsx",
+        "src/acdp/api/routers/admin.py"
+      ],
+      "notes": "",
+      "updated_at": "2027-01-02"
+    },
+    {
+      "id": "TASK-ADM-08",
+      "title": "Soạn và lên lịch thông báo toàn nền tảng",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "low",
+      "problem_statement": "Quản trị viên cần thông báo bảo trì và cập nhật chung theo lịch.",
+      "acceptance_criteria": [
+        "Soạn, xem trước và xác nhận phát ngay hoặc hẹn giờ với múi giờ rõ ràng. Cho phép sửa hoặc hủy lịch chưa phát.",
+        "Hiển thị trạng thái và lịch sử theo TASK-ADM-01. Kiểm thử phát đúng thời điểm, không gửi trùng khi thử lại và không phát lịch đã hủy."
+      ],
+      "deliverables": [
+        "apps/web/app/admin/page.tsx",
+        "src/acdp/api/routers/admin.py"
+      ],
+      "notes": "",
+      "updated_at": "2027-01-02"
     }
   ]
 }
