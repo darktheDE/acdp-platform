@@ -3424,6 +3424,121 @@ window.__ACDP_TASKS_DATA__ = {
       ],
       "notes": "Bổ sung lấp khoảng trống phạm vi KLTN từ DangKy_DeTai_TLCN.md.",
       "updated_at": "2026-12-30"
+    },
+    {
+      "id": "TASK-SEC-04",
+      "title": "Phân quyền xem và tải CV theo chủ sở hữu và quan hệ đội thi",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "API tải CV hiện yêu cầu đăng nhập nhưng chưa kiểm tra quyền của người xem đối với từng hồ sơ. Cần áp dụng cùng một chính sách cho trang hồ sơ, yêu cầu gia nhập và danh sách thành viên.",
+      "research_questions": [],
+      "acceptance_criteria": [
+        "Chủ hồ sơ được đọc, thay và xóa CV của mình. Trưởng đội chỉ được xem CV của người đang ứng tuyển vào đúng đội mình quản lý. Thành viên cùng đội chỉ được xem khi chủ hồ sơ đồng ý. Từ chối khách và người dùng không liên quan.",
+        "FastAPI kiểm tra quyền trước khi đọc R2 hoặc cấp URL ký cho một tệp, thời hạn đề xuất 60–300 giây. Không công khai object, không cache chung nội dung riêng tư, không ghi URL ký vào log.",
+        "Kiểm tra cả liên kết CV, tên tệp và đường dẫn tải trong phản hồi hồ sơ và đội. Khi rút đơn, từ chối, rời đội hoặc thu hồi đồng ý, không cấp quyền mới theo quan hệ đã mất. Nếu cần thu hồi tức thì, truyền PDF qua API.",
+        "Bổ sung kiểm thử cho chủ sở hữu, khách, tài khoản khác, trưởng đội đúng và sai đội, đồng đội có và không có đồng ý. Xác nhận yêu cầu bị từ chối không đọc tệp từ R2."
+      ],
+      "deliverables": [
+        "src/acdp/api/routers/profile.py",
+        "src/acdp/api/routers/teams.py",
+        "tests/api/test_profile.py",
+        "tests/api/test_teams.py"
+      ],
+      "notes": "Ưu tiên trước khi nhận CV thật. Có thể triển khai độc lập với việc tách bucket. Đối chiếu TASK-SRV-01 và TASK-SEC-02.",
+      "updated_at": "2027-01-02"
+    },
+    {
+      "id": "TASK-CLD-11",
+      "title": "Tách CV và hồ sơ cá nhân sang bucket R2 riêng tư acdp-user-storage",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Cloud & Infra",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Dịch vụ CV đang dùng chung BUCKET_NAME với Lakehouse và lưu theo profiles/cv/{user_id}.pdf. Tách dữ liệu người dùng để giới hạn quyền truy cập và bảo toàn các CV đã tải lên.",
+      "research_questions": [],
+      "acceptance_criteria": [
+        "Cấu hình bucket riêng tư acdp-user-storage và thông tin xác thực giới hạn cho backend. Giữ acdp-lakehouse riêng tư cho Bronze, Silver và Gold. Chặn truy cập công khai và kiểm tra quyền giữa các bucket.",
+        "Lưu PDF theo users/{user_id}/cv.pdf hoặc khóa có phiên bản. PostgreSQL giữ chủ sở hữu, khóa object, tên gốc, dung lượng và ngày tải. Không lưu URL ký dài hạn.",
+        "Kiểm kê, sao chép, đối chiếu số tệp và checksum trước khi đổi tham chiếu. Hỗ trợ chạy lại và quay lui. Chỉ dọn bản cũ sau đối soát và phê duyệt.",
+        "Kiểm thử tải lên, xem, thay thế và xóa CV, kể cả lỗi giữa R2 và PostgreSQL. Xác minh CV cũ vẫn đọc được sau chuyển đổi và chính sách TASK-SEC-04 vẫn có hiệu lực."
+      ],
+      "deliverables": [
+        "src/acdp/api/services/cv_storage.py",
+        "src/acdp/api/db/models.py",
+        "src/acdp/config.py",
+        ".env.example",
+        "tests/api/test_profile.py"
+      ],
+      "notes": "Tên bucket là đề xuất. Nghiệm thu quyền theo TASK-SEC-04 trước khi mở cho người dùng thật.",
+      "updated_at": "2027-01-02"
+    },
+    {
+      "id": "TASK-CLD-12",
+      "title": "Tách bản sao lưu PostgreSQL sang bucket R2 riêng tư acdp-backups",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Cloud & Infra",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Luồng pg_dump của TASK-CLD-06 hiện sử dụng tiền tố backups/oltp trong bucket chung. Cần cô lập bản sao lưu khỏi dữ liệu phân tích, CV và nội dung công khai.",
+      "research_questions": [],
+      "acceptance_criteria": [
+        "Tách cấu hình và quyền cho acdp-backups, chỉ cho phép công việc sao lưu và phục hồi đã được cấp quyền. Không dùng quyền ghi media hay CV cho bản sao lưu.",
+        "Chuyển bản sao còn hạn sang postgresql/ theo quy trình có kiểm kê, xác minh checksum và phương án quay lui. Giữ lịch hiện có và chính sách lưu 30 ngày. Không xóa bản gốc trong lúc sao chép.",
+        "Thử khôi phục trên cơ sở dữ liệu cô lập, đối chiếu dữ liệu, kiểm tra dọn bản hết hạn chỉ trong phạm vi backup và xác nhận lỗi sao lưu được báo cáo."
+      ],
+      "deliverables": [
+        "src/acdp/v2/cloud_ops.py",
+        "src/acdp/config.py",
+        ".github/workflows/keep-alive.yml",
+        ".env.example"
+      ],
+      "notes": "Mở rộng TASK-CLD-06. Không thay đổi lịch CI/CD hoặc quyền truy cập của hệ thống đang chạy trong bước lập kế hoạch.",
+      "updated_at": "2027-01-02"
+    },
+    {
+      "id": "TASK-CLD-13",
+      "title": "Chuyển video hướng dẫn, poster và phụ đề từ Git sang Cloudflare R2 và CDN",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "medium",
+      "problem_statement": "Tạm phục vụ bộ video V2 từ apps/web/public/tutorial/ đã có trong commit 4b1dfb2. Khi triển khai KLTN, tách các tệp media công khai khỏi gói web và các bucket riêng tư.",
+      "research_questions": [],
+      "acceptance_criteria": [
+        "Tạo acdp-media dành riêng cho nội dung công khai. Cấu hình tên miền CDN, CORS cho origin của web, kiểu nội dung MP4, WebP, WebVTT và cache theo phiên bản. Không bật public cho Lakehouse, CV hoặc bản sao lưu.",
+        "Tải cả ba tệp V2 lên tutorials/v2/, đối chiếu checksum. Dùng NEXT_PUBLIC_MEDIA_BASE_URL cho trình phát và liên kết tải, hỗ trợ đường dẫn local khi chưa cấu hình trong giai đoạn chuyển tiếp. Cập nhật CSP và crossorigin để phụ đề khác nguồn hoạt động.",
+        "Kiểm tra HTTP Range 206, tua, 8 chương, 32 đoạn phụ đề, tiếng, poster, tải xuống và Esc trên máy tính và điện thoại. Không yêu cầu MP4 trước khi mở trình phát.",
+        "Chỉ bỏ tệp lớn khỏi bản build và ngừng theo dõi trong Git sau khi xác minh CDN, có phương án quay lại phiên bản cũ và được duyệt. Không viết lại lịch sử Git."
+      ],
+      "deliverables": [
+        "apps/web/components/home/HomeTutorial.tsx",
+        "apps/web/app/page.tsx",
+        "apps/web/next.config.ts",
+        "docs/deliverables/acdp-home-video-v2.md"
+      ],
+      "notes": "Commit 4b1dfb2 là mốc bản tạm trong repo. Phần chuyển sang R2 vẫn chưa thực hiện. Không phụ thuộc việc di chuyển CV và bản sao lưu.",
+      "updated_at": "2027-01-02",
+      "commits": [
+        "4b1dfb2e30822109559aa7807728d92f4b386bcd"
+      ]
     }
   ]
 };
@@ -3512,7 +3627,7 @@ window.__ACDP_TASKS_DATA__ = {
         if (ct === 'NOCODE' && !t.is_no_code) return false;
         if (q) {
           const hay = [t.id, t.title, t.problem_statement, t.notes, ...(t.research_questions || []),
-            ...(t.deliverables || []), ...(t.commits || [])].join(' ').toLowerCase();
+            ...(t.deliverables || []), ...(t.commits || []), ...(t.acceptance_criteria || [])].join(' ').toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -3544,6 +3659,11 @@ window.__ACDP_TASKS_DATA__ = {
     }
 
     function taskCard(t) {
+      const criteria = (t.acceptance_criteria || []).map(item => {
+        const li = document.createElement('li');
+        li.textContent = item;
+        return li.outerHTML;
+      }).join('');
       const delivs = (t.deliverables || []).map(d =>
         `<a href="../../${d}" target="_blank" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-mono text-blue-700 dark:text-blue-300">📄 ${d}</a>`
       ).join(' ');
@@ -3566,6 +3686,10 @@ window.__ACDP_TASKS_DATA__ = {
           <h3 class="font-semibold text-sm">${t.title}</h3>
           ${t.commits?.length ? `<p class="font-mono text-xs text-slate-500">Commit · ${t.commits.map(hash => hash.slice(0, 7)).join(' · ')}</p>` : ''}
           <p class="text-xs text-slate-600 dark:text-slate-400">${t.problem_statement}</p>
+          ${criteria ? `<details class="text-xs">
+            <summary class="cursor-pointer font-semibold">Tiêu chí nghiệm thu (${t.acceptance_criteria.length})</summary>
+            <ol class="mt-2 list-decimal space-y-1 pl-5">${criteria}</ol>
+          </details>` : ''}
           ${delivs ? `<div class="flex flex-wrap gap-1.5 pt-1">${delivs}</div>` : ''}
         </div>
       `;
@@ -3739,8 +3863,7 @@ flowchart LR
     });
 
     ['filterSearch', 'filterScope', 'filterLayer', 'filterStatus', 'filterCodeType'].forEach(id => {
-      document.getElementById(id).addEventListener('input', render);
-      document.getElementById(id).addEventListener('change', render);
+      document.getElementById(id).addEventListener(id === 'filterSearch' ? 'input' : 'change', render);
     });
 
     loadInitialData();

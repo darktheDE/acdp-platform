@@ -2,8 +2,8 @@
 
 This ledger is auto-generated from [`tasks-data.json`](./tasks-data.json) and synchronized with the interactive portal [`index.html`](./index.html) per **DIR-018**.
 
-- **Total tasks**: `121` (`73` completed)
-- **Scope distribution**: `80` TLCN (Phase 1) | `46` KLTN (Phase 2)
+- **Total tasks**: `125` (`73` completed)
+- **Scope distribution**: `80` TLCN (Phase 1) | `50` KLTN (Phase 2)
 - **Last updated**: `2027-01-02`
 
 ---
@@ -133,6 +133,10 @@ This ledger is auto-generated from [`tasks-data.json`](./tasks-data.json) and sy
 | **TASK-REC-01** | Cycle 09 | KLTN (Phase 2) | Serving & Web | Thuật toán Gợi ý Đồng đội Bù trừ Kỹ năng & Kết nối Giảng viên Hướng dẫn (skills_json + Rule Filtering) | Hung & Duy | [`team_matching.py`](../../src/acdp/api/services/team_matching.py), [`teams.py`](../../src/acdp/api/routers/teams.py), `docs/deliverables/TASK-REC-01-teammate-and-advisor-recommendation.md` | ⏳ Todo |
 | **TASK-ING-05** | Cycle 09 | KLTN (Phase 2) | Silver | Trích xuất Đa phương thức (OCR / Vision) cho Poster Ảnh & Tệp PDF Thể lệ Cuộc thi | Duy & Hung | `src/acdp/v2/multimodal_extract.py`, [`silver_transform.py`](../../src/acdp/v2/silver_transform.py), `docs/deliverables/TASK-ING-05-multimodal-poster-pdf-extraction.md` | ⏳ Todo |
 | **TASK-KNW-01** | Cycle 10 | KLTN (Phase 2) | Serving & Web | Kho Lưu trữ Tri thức Cuộc thi: Đề thi Các năm trước, Mã nguồn & Cẩm nang Đội đạt giải | Duy & Hung | `src/acdp/api/routers/knowledge.py`, `apps/web/app/knowledge/page.tsx`, `docs/deliverables/TASK-KNW-01-competition-knowledge-archive.md` | ⏳ Todo |
+| **TASK-SEC-04** | Cycle 09 | KLTN (Phase 2) | Serving & Web | Phân quyền xem và tải CV theo chủ sở hữu và quan hệ đội thi | Hung & Duy | [`profile.py`](../../src/acdp/api/routers/profile.py), [`teams.py`](../../src/acdp/api/routers/teams.py), [`test_profile.py`](../../tests/api/test_profile.py), [`test_teams.py`](../../tests/api/test_teams.py) | ⏳ Todo |
+| **TASK-CLD-11** | Cycle 09 | KLTN (Phase 2) | Cloud & Infra | Tách CV và hồ sơ cá nhân sang bucket R2 riêng tư acdp-user-storage | Hung & Duy | [`cv_storage.py`](../../src/acdp/api/services/cv_storage.py), [`models.py`](../../src/acdp/api/db/models.py), [`config.py`](../../src/acdp/config.py), [`.env.example`](../../.env.example), [`test_profile.py`](../../tests/api/test_profile.py) | ⏳ Todo |
+| **TASK-CLD-12** | Cycle 09 | KLTN (Phase 2) | Cloud & Infra | Tách bản sao lưu PostgreSQL sang bucket R2 riêng tư acdp-backups | Hung & Duy | [`cloud_ops.py`](../../src/acdp/v2/cloud_ops.py), [`config.py`](../../src/acdp/config.py), [`keep-alive.yml`](../../.github/workflows/keep-alive.yml), [`.env.example`](../../.env.example) | ⏳ Todo |
+| **TASK-CLD-13** | Cycle 09 | KLTN (Phase 2) | Serving & Web | Chuyển video hướng dẫn, poster và phụ đề từ Git sang Cloudflare R2 và CDN<br>Commit `4b1dfb2` | Hung & Duy | [`HomeTutorial.tsx`](../../apps/web/components/home/HomeTutorial.tsx), [`page.tsx`](../../apps/web/app/page.tsx), [`next.config.ts`](../../apps/web/next.config.ts), [`acdp-home-video-v2.md`](../../docs/deliverables/acdp-home-video-v2.md) | ⏳ Todo |
 
 ---
 
