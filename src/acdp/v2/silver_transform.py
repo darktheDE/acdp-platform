@@ -96,6 +96,25 @@ MEDIA_NEWS_PATH_MARKERS = (
     "/su-kien/",
     "/news/",
 )
+FACEBOOK_POST_HOSTS = frozenset(
+    {
+        "facebook.com",
+        "www.facebook.com",
+        "fb.com",
+        "m.facebook.com",
+    }
+)
+FACEBOOK_SPECIFIC_PATH_MARKERS = (
+    "/posts/",
+    "/events/",
+    "/share/",
+    "/permalink.php",
+    "/story.php",
+    "/groups/",
+    "/photos/",
+    "/videos/",
+    "/pfbid",
+)
 SOCIAL_OR_FORM_HOSTS = frozenset(
     {
         "facebook.com",
@@ -286,6 +305,7 @@ class DeterministicSignals:
     json_ld: dict[str, Any] = field(default_factory=dict)
     official_rules_urls: list[str] = field(default_factory=list)
     candidate_official_urls: list[str] = field(default_factory=list)
+    source_content_urls: list[str] = field(default_factory=list)
     detected_dates: list[str] = field(default_factory=list)
     detected_years: list[int] = field(default_factory=list)
     detected_prizes: list[str] = field(default_factory=list)
@@ -555,16 +575,118 @@ def _extract_json_ld_summary(soup: BeautifulSoup) -> dict[str, Any]:
     return summary
 
 
+def is_specific_facebook_post_url(url: str | None) -> bool:
+    """Return True if URL points to a specific Facebook post/event/share (not root/profile homepage)."""
+    if not url or not isinstance(url, str):
+        return False
+    parsed = urlparse(url.strip())
+    host = parsed.netloc.lower().split(":")[0]
+    if host not in FACEBOOK_POST_HOSTS:
+        return False
+    path_lower = (parsed.path or "").lower().rstrip("/")
+    query_lower = (parsed.query or "").lower()
+    if not path_lower or path_lower in {"", "/"}:
+        return False
+    if any(marker in path_lower for marker in FACEBOOK_SPECIFIC_PATH_MARKERS):
+        return True
+    if any(tok in query_lower for tok in ("story_fbid=", "fbid=", "set=", "multi_permalinks=")):
+        return True
+    segments = [seg for seg in path_lower.split("/") if seg]
+    return len(segments) >= 2
+
+
 def is_media_or_aggregator_url(url: str) -> bool:
-    """Return True if URL is a third-party competition aggregator or news/media-partner post."""
+    """Return True if URL is a third-party competition aggregator, news/media-partner post, or Facebook post."""
     parsed = urlparse(url)
-    host = parsed.netloc.lower()
+    host = parsed.netloc.lower().split(":")[0]
     path = parsed.path.lower()
-    if host in AGGREGATOR_HOSTS:
+    if host in AGGREGATOR_HOSTS or host in FACEBOOK_POST_HOSTS:
         return True
     if any(marker in path for marker in MEDIA_NEWS_PATH_MARKERS):
         return True
     return False
+
+
+_PLAIN_URL_RE = re.compile(r"https?://[^\s<>)\"'\]]+")
+
+
+def _url_match_key(url: str) -> tuple[str, str]:
+    norm = normalize_url(url)
+    if not norm:
+        return ("", "")
+    parsed = urlparse(norm)
+    bare_host = parsed.netloc.lower().split(":")[0]
+    if bare_host.startswith("www."):
+        bare_host = bare_host[4:]
+    path = (parsed.path or "/").rstrip("/") or "/"
+    return (bare_host, path)
+
+
+def is_url_grounded_in_source1(
+    candidate_url: str,
+    signals: DeterministicSignals,
+    clean_md: str = "",
+) -> bool:
+    """Return True if candidate_url matches Source 1 or appears inside Source 1's HTML/JSON-LD/Markdown."""
+    cand_norm = normalize_url(candidate_url)
+    if not cand_norm:
+        return False
+    cand_key = _url_match_key(cand_norm)
+
+    anchors = [
+        signals.source_url,
+        signals.canonical_url,
+        signals.canonical_official_url,
+        *signals.page_urls,
+        *signals.source_content_urls,
+        *signals.candidate_official_urls,
+    ]
+    for ref in anchors:
+        if not ref:
+            continue
+        ref_norm = normalize_url(ref)
+        if not ref_norm:
+            continue
+        if cand_norm == ref_norm or cand_key == _url_match_key(ref_norm):
+            return True
+
+    if clean_md:
+        host, path = cand_key
+        if host:
+            pattern = f"{host}{'' if path == '/' else path}"
+            if pattern in clean_md.lower():
+                return True
+    return False
+
+
+def extract_verified_source2_url(html_content: str, source1_url: str) -> str | None:
+    """Extract an explicit, verified Source 2 official competition website URL from Source 1 HTML."""
+    if not html_content or not source1_url:
+        return None
+    norm_s1 = normalize_url(source1_url)
+    if not norm_s1 or not is_media_or_aggregator_url(norm_s1):
+        return None
+    domain = urlparse(norm_s1).netloc.lower() or source1_url
+    pages = split_bronze_pages(html_content, domain)
+    if pages:
+        pages = [(norm_s1, pages[0][1]), *pages[1:]]
+    else:
+        pages = [(norm_s1, html_content)]
+
+    signals = extract_deterministic_signals(pages, clean_md="", source_domain=domain, is_html=True)
+    cand = normalize_url(signals.canonical_official_url)
+    if not cand:
+        return None
+    cand_host = urlparse(cand).netloc.lower().split(":")[0]
+    s1_bare = _canonical_domain(norm_s1)
+    cand_bare = _canonical_domain(cand)
+    if cand_bare == s1_bare:
+        return None
+    if cand_host in SOCIAL_OR_FORM_HOSTS or cand_host in AGGREGATOR_HOSTS:
+        return None
+    if any(cand_bare == agg.removeprefix("www.") or cand_bare.endswith(f".{agg.removeprefix('www.')}") for agg in AGGREGATOR_HOSTS):
+        return None
+    return cand
 
 
 EXPLICIT_OFFICIAL_ANCHOR_KEYWORDS = (
@@ -860,6 +982,19 @@ def extract_deterministic_signals(
     )
 
     explicit_official_urls: list[str] = []
+    source_content_urls: list[str] = []
+    seen_content_urls: set[str] = set()
+
+    def _record_content_url(raw_u: str | None) -> None:
+        norm_u = normalize_url(raw_u)
+        if norm_u and norm_u not in seen_content_urls:
+            seen_content_urls.add(norm_u)
+            source_content_urls.append(norm_u)
+
+    _record_content_url(signals.source_url)
+    for pu in signals.page_urls:
+        _record_content_url(pu)
+
     if is_html:
         from bs4 import BeautifulSoup
 
@@ -877,6 +1012,7 @@ def extract_deterministic_signals(
                 canon_tag = soup.find("link", attrs={"rel": lambda v: v and "canonical" in v})
                 if canon_tag and canon_tag.get("href"):
                     signals.canonical_url = normalize_url(urljoin(page_url, str(canon_tag["href"])))
+                    _record_content_url(signals.canonical_url)
 
                 for prop, attr_name in (
                     ("og:title", "og_title"),
@@ -894,15 +1030,32 @@ def extract_deterministic_signals(
                     og_url = soup.find("meta", attrs={"property": "og:url"})
                     if og_url and og_url.get("content"):
                         signals.canonical_url = normalize_url(str(og_url["content"]))
+                        _record_content_url(signals.canonical_url)
 
             ld_data = _extract_json_ld_summary(soup)
             for k, v in ld_data.items():
                 signals.json_ld.setdefault(k, v)
+            if isinstance(ld_data.get("url"), str):
+                _record_content_url(ld_data["url"])
+            same_as = ld_data.get("sameAs")
+            if isinstance(same_as, str):
+                _record_content_url(same_as)
+            elif isinstance(same_as, list):
+                for su in same_as:
+                    if isinstance(su, str):
+                        _record_content_url(su)
 
             # For aggregators/media news posts, only scan the primary article page (idx == 0)
             # so adaptive-crawled feed/sidebar pages cannot pollute official link candidates.
             if is_primary_aggregator and idx > 0:
                 continue
+
+            main_soup = _prune_layout_noise(soup)
+            scan_soup = main_soup if main_soup.find("a", href=True) else soup
+            for a_tag in scan_soup.find_all("a", href=True):
+                raw_href = str(a_tag["href"]).strip()
+                if raw_href and not raw_href.startswith(("#", "mailto:", "tel:", "javascript:")):
+                    _record_content_url(urljoin(page_url, raw_href))
 
             cand_official, cand_rules = _extract_links_from_soup(soup, page_url, source_domain)
             cand_explicit = _extract_explicit_official_links_from_soup(soup, page_url, source_domain)
@@ -919,7 +1072,17 @@ def extract_deterministic_signals(
         signals.candidate_official_urls = all_official_candidates
         signals.official_rules_urls = all_rules
 
-    base_source = signals.canonical_url or signals.source_url
+    if clean_md:
+        for match in _PLAIN_URL_RE.finditer(clean_md):
+            _record_content_url(match.group(0).rstrip(".,;:!?"))
+
+    signals.source_content_urls = source_content_urls
+
+    # For specific Facebook posts, keep Source 1 as the crawled post URL (never let og:url drop path to root).
+    if is_specific_facebook_post_url(signals.source_url):
+        base_source = signals.source_url
+    else:
+        base_source = signals.canonical_url or signals.source_url
     signals.is_media_or_aggregator = is_media_or_aggregator_url(base_source)
 
     if signals.is_media_or_aggregator:
@@ -932,7 +1095,7 @@ def extract_deterministic_signals(
             signals.canonical_official_url = explicit_official_urls[0]
             signals.has_official_website = True
         else:
-            # DIR-027: When no explicit official microsite exists, preserve the exact crawled article URL
+            # DIR-027: When no explicit official microsite exists, preserve the exact crawled Source 1 URL
             # as the reference source ('Nguồn tham khảo') instead of guessing random outbound/ad links.
             signals.canonical_official_url = base_source
             signals.has_official_website = bool(base_source)
@@ -1136,8 +1299,9 @@ def apply_post_llm_guards(
     result: CompetitionExtractionResult,
     signals: DeterministicSignals,
     reference_year: int = DEFAULT_REFERENCE_YEAR,
+    clean_md: str = "",
 ) -> CompetitionExtractionResult:
-    """Stage 4 deterministic post-LLM validation, canonical URL enforcement, and scope re-check."""
+    """Stage 4 deterministic post-LLM validation, Source 1/2 grounding, and scope re-check."""
     if not result.is_competition or not result.competitions:
         return CompetitionExtractionResult(
             is_competition=False,
@@ -1146,18 +1310,57 @@ def apply_post_llm_guards(
         )
 
     min_year, max_year = reference_year - 1, reference_year + 1
+    has_grounding_corpus = bool(signals.source_content_urls or clean_md)
+    source1_norm = normalize_url(signals.source_url) or normalize_url(signals.canonical_url)
+    canon_official_norm = normalize_url(signals.canonical_official_url)
+    cand_official_keys = {_url_match_key(u) for u in signals.candidate_official_urls if u}
+    source1_keys = {_url_match_key(u) for u in (signals.source_url, signals.canonical_url) if u}
+
     filtered: list[Competition] = []
     for comp in result.competitions:
         comp_url_norm = normalize_url(comp.url)
-        if signals.canonical_official_url and (not comp_url_norm or is_media_or_aggregator_url(comp_url_norm)):
-            resolved_url = signals.canonical_official_url
+        fallback_url = signals.canonical_official_url or source1_norm
+
+        if not comp_url_norm:
+            resolved_url = fallback_url
+        elif has_grounding_corpus and not is_url_grounded_in_source1(comp_url_norm, signals, clean_md):
+            # Reject hallucinated/ungrounded LLM URL not present inside Source 1's content
+            resolved_url = fallback_url
+        elif signals.is_media_or_aggregator:
+            comp_key = _url_match_key(comp_url_norm)
+            comp_host = urlparse(comp_url_norm).netloc.lower().split(":")[0]
+            matches_canon = bool(canon_official_norm) and (
+                comp_url_norm == canon_official_norm or comp_key == _url_match_key(canon_official_norm)
+            )
+            matches_source1 = comp_key in source1_keys
+            has_distinct_source2 = bool(canon_official_norm) and (
+                _url_match_key(canon_official_norm) not in source1_keys
+            )
+            is_verified_candidate = comp_key in cand_official_keys and comp_host not in SOCIAL_OR_FORM_HOSTS
+            if matches_canon:
+                resolved_url = comp_url_norm
+            elif has_grounding_corpus and is_verified_candidate:
+                resolved_url = comp_url_norm
+            elif matches_source1 and not has_distinct_source2:
+                resolved_url = comp_url_norm
+            else:
+                resolved_url = fallback_url
+        elif is_media_or_aggregator_url(comp_url_norm):
+            resolved_url = fallback_url
         else:
-            resolved_url = comp_url_norm or signals.canonical_official_url or signals.source_url
+            resolved_url = comp_url_norm
+
         if not resolved_url:
             continue
-        resolved_host = urlparse(resolved_url).netloc.lower()
+        resolved_host = urlparse(resolved_url).netloc.lower().split(":")[0]
         if resolved_host in SOCIAL_OR_FORM_HOSTS:
-            continue
+            # Allow a specific Facebook communication post strictly when it is Source 1 itself
+            is_grounded_fb_source1 = (
+                is_specific_facebook_post_url(resolved_url)
+                and _url_match_key(resolved_url) in source1_keys
+            )
+            if not is_grounded_fb_source1:
+                continue
 
         text_blob = " ".join(
             [
@@ -1457,7 +1660,7 @@ def run_silver_transform(
 
         if run_llm and client is not None:
             raw_result = extract_competition_hybrid(client, signals, clean_md)
-            guarded = apply_post_llm_guards(raw_result, signals, reference_year=reference_year)
+            guarded = apply_post_llm_guards(raw_result, signals, reference_year=reference_year, clean_md=clean_md)
             if not guarded.is_competition or not guarded.competitions:
                 drop_counts["post_llm_scope_or_empty"] += 1
                 audit_entries.append(

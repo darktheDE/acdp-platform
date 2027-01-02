@@ -254,6 +254,7 @@ def upload_to_bronze_with_result(
     crawled_at: datetime | None = None,
     skip_if_unchanged: bool = True,
     enforce_immutable: bool = True,
+    extra_metadata: dict[str, str] | None = None,
     s3_client: Any | None = None,
 ) -> BronzeUploadResult:
     """Upload Raw Rendered HTML to R2 Bronze with provenance, immutability, and idempotency."""
@@ -322,6 +323,10 @@ def upload_to_bronze_with_result(
         "http_status": sanitize_s3_meta_value(resolved_http_status, max_len=32),
         "crawl_mode": sanitize_s3_meta_value(crawl_mode, max_len=64),
     }
+    if extra_metadata:
+        for mk, mv in extra_metadata.items():
+            if mk not in REQUIRED_PROVENANCE_KEYS and mv:
+                metadata[mk] = sanitize_s3_meta_value(str(mv))
 
     base_ts = int(now.timestamp())
     conflict_retries = 0
@@ -588,7 +593,7 @@ def _upload_benchmark_report(report: dict[str, Any]) -> str:
     return key
 
 
-async def crawl_urls_to_bronze(urls: list[str]) -> list[str]:
+async def crawl_urls_to_bronze(urls: list[str], *, follow_source2: bool = False) -> list[str]:
     """Crawl given URLs, upload Raw Rendered HTML to R2 Bronze, and record benchmark metrics."""
     import time
 
@@ -655,8 +660,17 @@ async def crawl_urls_to_bronze(urls: list[str]) -> list[str]:
             embedding_quality_max_confidence=1,
         )
 
-        for idx, url in enumerate(urls, 1):
-            print(f"\n>> [{idx}/{len(urls)}] Crawling Raw HTML: {url}")
+        # Queue supports optional 1-hop Source 2 follow discovered inside Source 1 HTML
+        crawl_queue: list[tuple[str, str | None]] = [(u, None) for u in urls]
+        queued_norms: set[str] = {_normalize_url_for_compare(u) for u in urls}
+        source2_discovered: list[dict[str, str]] = []
+        idx = 0
+
+        while idx < len(crawl_queue):
+            url, parent_source1_url = crawl_queue[idx]
+            idx += 1
+            hop_label = " [hop2<-source1]" if parent_source1_url else ""
+            print(f"\n>> [{idx}/{len(crawl_queue)}] Crawling Raw HTML{hop_label}: {url}")
             url_start = time.perf_counter()
             domain = urlparse(url).netloc or url
             html_content = ""
@@ -703,17 +717,20 @@ async def crawl_urls_to_bronze(urls: list[str]) -> list[str]:
                             "content_hash": None,
                             "crawled_at": None,
                             "r2_key": None,
+                            "source1_url": parent_source1_url,
                             "error": err_detail[:300],
                         }
                     )
                     continue
 
+            extra_meta = {"source1_url": parent_source1_url} if parent_source1_url else None
             upload_res = upload_to_bronze_with_result(
                 html_content,
                 url,
                 page_count=page_count,
                 http_status=http_status,
                 crawl_mode=crawl_mode,
+                extra_metadata=extra_meta,
             )
             uploaded_key = upload_res.bronze_key
             elapsed_s = round(time.perf_counter() - url_start, 2)
@@ -725,6 +742,20 @@ async def crawl_urls_to_bronze(urls: list[str]) -> list[str]:
                 status = "skipped_unchanged"
             else:
                 status = "skipped_empty"
+
+            # Hop limit = 1: only follow verified Source 2 URLs extracted from Source 1 HTML
+            if follow_source2 and parent_source1_url is None and html_content:
+                try:
+                    from acdp.v2.silver_transform import extract_verified_source2_url
+
+                    s2_url = extract_verified_source2_url(html_content, url)
+                    if s2_url and _normalize_url_for_compare(s2_url) not in queued_norms:
+                        queued_norms.add(_normalize_url_for_compare(s2_url))
+                        crawl_queue.append((s2_url, url))
+                        source2_discovered.append({"source1_url": url, "source2_url": s2_url})
+                        print(f"[SOURCE2-FOLLOW] Queued verified Source 2 from Source 1: {url} -> {s2_url}")
+                except Exception as s2_exc:  # noqa: BLE001 - Non-fatal optional discovery
+                    print(f"[WARN] Source 2 extraction failed for {url}: {s2_exc}")
 
             per_url_metrics.append(
                 {
@@ -740,6 +771,7 @@ async def crawl_urls_to_bronze(urls: list[str]) -> list[str]:
                     "content_hash": upload_res.content_hash,
                     "crawled_at": upload_res.crawled_at,
                     "r2_key": uploaded_key or upload_res.existing_key,
+                    "source1_url": parent_source1_url,
                     "error": error_msg[:300] if error_msg else None,
                 }
             )
@@ -752,17 +784,20 @@ async def crawl_urls_to_bronze(urls: list[str]) -> list[str]:
 
     summary = {
         "timestamp_utc": datetime.now(UTC).isoformat(),
-        "total_urls": len(urls),
+        "total_urls": len(crawl_queue),
+        "initial_urls": len(urls),
+        "source2_followed": len(source2_discovered),
+        "source2_pairs": source2_discovered,
         "succeeded_urls": len(succeeded),
         "unchanged_idempotent_urls": len(unchanged),
         "adaptive_succeeded": sum(1 for m in succeeded if m["mode"] == "adaptive"),
         "fallback_succeeded": sum(1 for m in succeeded if m["mode"] == "fallback_single_page"),
-        "failed_or_skipped": len(urls) - len(succeeded) - len(unchanged),
+        "failed_or_skipped": len(crawl_queue) - len(succeeded) - len(unchanged),
         "total_pages_captured": total_pages,
         "total_raw_html_bytes": total_bytes,
         "total_raw_html_mb": round(total_bytes / (1024 * 1024), 3),
         "total_elapsed_s": total_elapsed_s,
-        "avg_elapsed_per_url_s": round(total_elapsed_s / len(urls), 2) if urls else 0.0,
+        "avg_elapsed_per_url_s": round(total_elapsed_s / len(crawl_queue), 2) if crawl_queue else 0.0,
         "avg_bytes_per_succeeded_url": round(total_bytes / len(succeeded)) if succeeded else 0,
         "results": per_url_metrics,
     }
@@ -804,6 +839,11 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=0,
         help="Optional cap on number of URLs to crawl (0 = all).",
     )
+    parser.add_argument(
+        "--follow-source2",
+        action="store_true",
+        help="Follow verified Source 2 official competition URLs discovered inside Source 1 HTML (1-hop max).",
+    )
     return parser.parse_args(argv)
 
 
@@ -822,7 +862,7 @@ def main(argv: list[str] | None = None) -> None:
     if args.max_urls > 0:
         urls = urls[: args.max_urls]
 
-    asyncio.run(crawl_urls_to_bronze(urls))
+    asyncio.run(crawl_urls_to_bronze(urls, follow_source2=args.follow_source2))
 
 
 if __name__ == "__main__":

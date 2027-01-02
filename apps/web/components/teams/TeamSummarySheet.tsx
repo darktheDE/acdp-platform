@@ -456,7 +456,7 @@ export function TeamSummarySheet({ data }: { data: TeamSummaryResponse }) {
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3 text-xs">
               <div className="flex flex-wrap items-center gap-4 print:hidden">
                 <a
-                  href={competition.canonical_url}
+                  href={competition.display_url || competition.canonical_url}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 font-semibold text-[var(--color-brand-primary)] hover:underline"
@@ -477,7 +477,7 @@ export function TeamSummarySheet({ data }: { data: TeamSummaryResponse }) {
                 )}
               </div>
               <div className="hidden space-y-0.5 font-mono text-[11px] text-slate-700 print:block">
-                <p>Trang chính thức BTC: {competition.canonical_url}</p>
+                <p>Trang chính thức BTC: {competition.display_url || competition.canonical_url}</p>
                 {competition.official_rules_url && competition.official_rules_url !== competition.canonical_url && (
                   <p>Thể lệ chính thức: {competition.official_rules_url}</p>
                 )}

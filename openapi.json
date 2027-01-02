@@ -2259,6 +2259,17 @@
             "type": "string",
             "title": "Canonical Url"
           },
+          "display_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Url"
+          },
           "mode_canonical": {
             "type": "string",
             "title": "Mode Canonical"
@@ -2552,6 +2563,17 @@
           "canonical_url": {
             "type": "string",
             "title": "Canonical Url"
+          },
+          "display_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Url"
           },
           "mode_canonical": {
             "type": "string",

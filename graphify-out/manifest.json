@@ -144,9 +144,9 @@
     "semantic_hash": "b2ac2bea81dec73e996caf3b88ac3c39"
   },
   ".github/workflows/keep-alive.yml": {
-    "mtime": 1798160809.6822567,
-    "seen": 1798793894.5802107,
-    "ast_hash": "a920466d45027d70ce5c719e53524650",
+    "mtime": 1798795734.8662715,
+    "seen": 1798871466.1993558,
+    "ast_hash": "29dec56cfac6dd374a7da02ea23008fd",
     "semantic_hash": ""
   },
   "apps/web/app/admin/page.tsx": {
@@ -162,15 +162,15 @@
     "semantic_hash": "b2b4e1aae305d77c32fa56320c8a0317"
   },
   "apps/web/app/competitions/[key]/page.tsx": {
-    "mtime": 1798793655.6107087,
-    "seen": 1798793894.5802248,
-    "ast_hash": "45ad7fbc5baf6e3a1fa694a12b4da7e9",
+    "mtime": 1798872359.5567875,
+    "seen": 1798872432.3105786,
+    "ast_hash": "d8f897cee3ec72985f7a4b5a4c2606b7",
     "semantic_hash": ""
   },
   "apps/web/app/competitions/page.tsx": {
-    "mtime": 1798160809.7035103,
-    "seen": 1798793894.5802276,
-    "ast_hash": "22017904e7766cdfd39f449b9c9cd88c",
+    "mtime": 1798872359.7735412,
+    "seen": 1798872432.3105829,
+    "ast_hash": "885adf0dc0b4b6627e3537ed508b5af3",
     "semantic_hash": ""
   },
   "apps/web/app/copilot/page.tsx": {
@@ -270,9 +270,9 @@
     "semantic_hash": "7ee8605ccb21c78c82b9e1305a7d72d0"
   },
   "apps/web/components/competitions/CompetitionCard.tsx": {
-    "mtime": 1798160810.4172573,
-    "seen": 1798793894.5803013,
-    "ast_hash": "baca605b8bbadefd8d35ddf7db013d2c",
+    "mtime": 1798872359.3430862,
+    "seen": 1798872432.3106396,
+    "ast_hash": "f1446cdf5a130fb7f644ef35f6141768",
     "semantic_hash": ""
   },
   "apps/web/components/competitions/FilterSidebar.tsx": {
@@ -354,9 +354,9 @@
     "semantic_hash": "fb7634113034bccbca12ddc40348b77d"
   },
   "apps/web/types/api.d.ts": {
-    "mtime": 1798793709.4573262,
-    "seen": 1798793894.5803602,
-    "ast_hash": "9ac83b771bb3a062a7006c712f0ab663",
+    "mtime": 1798872398.5247736,
+    "seen": 1798872432.3106887,
+    "ast_hash": "30534198acc43ce78b984be9d2918585",
     "semantic_hash": ""
   },
   "docker-compose.yml": {
@@ -366,15 +366,15 @@
     "semantic_hash": ""
   },
   "docs/tasks/tasks-data.json": {
-    "mtime": 1798650196.9609714,
-    "seen": 1798793894.5803835,
-    "ast_hash": "dd38845012d7b181c9c67d42c6dab3bd",
+    "mtime": 1798794873.4514706,
+    "seen": 1798871466.1996365,
+    "ast_hash": "0ac58c6944185697d6339521626b742c",
     "semantic_hash": ""
   },
   "openapi.json": {
-    "mtime": 1798793703.0924442,
-    "seen": 1798793894.5803864,
-    "ast_hash": "ccfa2738c1222710d29805d30343f258",
+    "mtime": 1798872392.632296,
+    "seen": 1798872432.3107128,
+    "ast_hash": "24e4f6ed2658d7bdd95160150cf3abcd",
     "semantic_hash": ""
   },
   "pyproject.toml": {
@@ -564,9 +564,9 @@
     "semantic_hash": "45bd22cc47ed7c733c02fc442c1b11d6"
   },
   "src/acdp/api/schemas/competitions.py": {
-    "mtime": 1798793590.6580591,
-    "seen": 1798793894.5805056,
-    "ast_hash": "e11bf339dc310bc5a07f6f5b65489398",
+    "mtime": 1798872358.8678575,
+    "seen": 1798872432.3108342,
+    "ast_hash": "06a6ea5b0a2e2013076576ed8c3982ca",
     "semantic_hash": ""
   },
   "src/acdp/api/schemas/profile.py": {
@@ -600,9 +600,9 @@
     "semantic_hash": ""
   },
   "src/acdp/api/services/gold_queries.py": {
-    "mtime": 1798793590.3372009,
-    "seen": 1798793894.5805306,
-    "ast_hash": "8511cf9031e6a87572e76dd9310e362a",
+    "mtime": 1798872359.1087527,
+    "seen": 1798872432.310856,
+    "ast_hash": "03c4fc875973fe499e9b97c096a02c8d",
     "semantic_hash": ""
   },
   "src/acdp/api/services/rag_service.py": {
@@ -642,9 +642,9 @@
     "semantic_hash": ""
   },
   "src/acdp/v2/bronze_crawl.py": {
-    "mtime": 1798160810.4723196,
-    "seen": 1798793894.5805578,
-    "ast_hash": "7a41cf4224d1651680f57c007c337789",
+    "mtime": 1798870562.2999225,
+    "seen": 1798871466.1999583,
+    "ast_hash": "19cc7240e04ed8a982f96ef238d9770b",
     "semantic_hash": ""
   },
   "src/acdp/v2/cloud_ops.py": {
@@ -654,15 +654,15 @@
     "semantic_hash": ""
   },
   "src/acdp/v2/discovery.py": {
-    "mtime": 1798160810.4775467,
-    "seen": 1798793894.5805767,
-    "ast_hash": "2134e743e6cbcfbca3a49512c0163c3d",
+    "mtime": 1798795734.1678357,
+    "seen": 1798871466.2000759,
+    "ast_hash": "18199291a678a8a355ce70778d33507a",
     "semantic_hash": ""
   },
   "src/acdp/v2/discovery_sources.py": {
-    "mtime": 1798793686.1094127,
-    "seen": 1798793894.58058,
-    "ast_hash": "0ce290d20b1bfd6bdd62e00b1c09f110",
+    "mtime": 1798870562.5604868,
+    "seen": 1798871466.2000809,
+    "ast_hash": "558ef26592b82410a7fb186f9dc6dae1",
     "semantic_hash": ""
   },
   "src/acdp/v2/gold_star_schema.py": {
@@ -690,9 +690,9 @@
     "semantic_hash": ""
   },
   "src/acdp/v2/silver_transform.py": {
-    "mtime": 1798160810.4775467,
-    "seen": 1798793894.5806415,
-    "ast_hash": "84f8574343f658169547ea22012548d4",
+    "mtime": 1798870848.2017674,
+    "seen": 1798871466.200194,
+    "ast_hash": "40c7b8aad2d14d8232c79b55db7fafc4",
     "semantic_hash": ""
   },
   "tests/api/__init__.py": {
@@ -744,9 +744,9 @@
     "semantic_hash": ""
   },
   "tests/test_discovery_v2.py": {
-    "mtime": 1798793686.511549,
-    "seen": 1798793894.5807023,
-    "ast_hash": "d4391f7b70eca9ca2553aada747c6975",
+    "mtime": 1798795734.293763,
+    "seen": 1798871466.2003455,
+    "ast_hash": "e1925a9bffb226b114c979f8e31b0eb7",
     "semantic_hash": ""
   },
   "tests/test_frontend_ux_and_root_sync.py": {
@@ -1056,16 +1056,16 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798650196.9127,
-    "seen": 1798793894.580914,
-    "ast_hash": "ca177e8a45d8ff56e3126214ff650feb",
+    "mtime": 1798796817.6698017,
+    "seen": 1798871466.200723,
+    "ast_hash": "288ef08ccb21b36366b954413efb1395",
     "semantic_hash": ""
   },
   "docs/HOW_TO_USE.md": {
-    "mtime": 1795504066.382931,
-    "seen": 1795852069.928352,
-    "ast_hash": "e84a08b2b5d42a63c8816bd638a4b006",
-    "semantic_hash": "e84a08b2b5d42a63c8816bd638a4b006"
+    "mtime": 1798796908.115511,
+    "seen": 1798871466.2007272,
+    "ast_hash": "38560e768bcf84eec879927a91eeccbf",
+    "semantic_hash": ""
   },
   "docs/README.md": {
     "mtime": 1795504066.383929,
@@ -1614,22 +1614,22 @@
     "semantic_hash": ""
   },
   "docs/specs/0003-gold-dimensional-modeling-spec.md": {
-    "mtime": 1798160809.787663,
-    "seen": 1798793894.581257,
-    "ast_hash": "8f31bca1bb5367ca3bbf0d9adf4ac339",
+    "mtime": 1798796848.4239955,
+    "seen": 1798871466.201447,
+    "ast_hash": "7467b9441d776758be7668820aae8994",
     "semantic_hash": ""
   },
   "docs/specs/0004-serving-api-and-oltp-spec.md": {
-    "mtime": 1798160809.787663,
-    "seen": 1798793894.5812593,
-    "ast_hash": "e0a73d7e513d411058fa9beee4f1a265",
+    "mtime": 1798796848.6144726,
+    "seen": 1798871466.2014525,
+    "ast_hash": "ee1e9949f2e0da3588dba7b9b1f0e441",
     "semantic_hash": ""
   },
   "docs/specs/0005-frontend-design-system-and-ux-spec.md": {
-    "mtime": 1795504066.4353588,
-    "seen": 1795852069.9284852,
-    "ast_hash": "048ac52486721c4ce2b3a9e78c5fc8f5",
-    "semantic_hash": "048ac52486721c4ce2b3a9e78c5fc8f5"
+    "mtime": 1798796848.8021839,
+    "seen": 1798871466.2014582,
+    "ast_hash": "84da52b5377bb7dd60cffc98e94ff560",
+    "semantic_hash": ""
   },
   "docs/specs/0006-docker-infrastructure-and-resource-spec.md": {
     "mtime": 1798160809.787663,
@@ -1638,15 +1638,15 @@
     "semantic_hash": "1fa7b3ae884532f6b3cc386ca48aa770"
   },
   "docs/specs/SPEC.md": {
-    "mtime": 1798160809.787663,
-    "seen": 1798793894.5812666,
-    "ast_hash": "f8ddee1f909b5a4859e4aa9c6285a834",
-    "semantic_hash": "f8ddee1f909b5a4859e4aa9c6285a834"
+    "mtime": 1798796879.0327144,
+    "seen": 1798871466.2014694,
+    "ast_hash": "e40a74665413df4c2594973f2cc81c32",
+    "semantic_hash": ""
   },
   "docs/tasks/active-sprint.md": {
-    "mtime": 1798160810.4244723,
-    "seen": 1798793894.581269,
-    "ast_hash": "91d50fcb63ffabc1f0e47d398073d116",
+    "mtime": 1798796908.2604356,
+    "seen": 1798871466.201475,
+    "ast_hash": "9f378b1a50e07c18f0d5f213404b8085",
     "semantic_hash": ""
   },
   "docs/tasks/index.html": {
@@ -1656,10 +1656,10 @@
     "semantic_hash": ""
   },
   "docs/tasks/roadmap.md": {
-    "mtime": 1795504066.4353588,
-    "seen": 1795852069.9284918,
-    "ast_hash": "ed8eb5a9c1b596a4e2de240b8ebae457",
-    "semantic_hash": "ed8eb5a9c1b596a4e2de240b8ebae457"
+    "mtime": 1798796908.4528172,
+    "seen": 1798871466.2014859,
+    "ast_hash": "42474bd3f9c47c33bd06c6ae681b62a0",
+    "semantic_hash": ""
   },
   "docs/tasks/sprint-web-01-research-plan.md": {
     "mtime": 1795504066.4434407,
@@ -1668,9 +1668,9 @@
     "semantic_hash": "9d040c80a6385b8004c99192e8877816"
   },
   "docs/tasks/task-registry.md": {
-    "mtime": 1798650196.959346,
-    "seen": 1798793894.5812793,
-    "ast_hash": "da35ebdd5b6fded00da975305b94bf3a",
+    "mtime": 1798794937.7112033,
+    "seen": 1798871466.201497,
+    "ast_hash": "8a92a4ff1ca983b577f30af7a6509c63",
     "semantic_hash": ""
   },
   ".agents/skills/academic-researcher/SKILL.md": {
@@ -1752,9 +1752,9 @@
     "semantic_hash": ""
   },
   "src/acdp/v2/data_contracts.py": {
-    "mtime": 1798160810.4723196,
-    "seen": 1798793894.580571,
-    "ast_hash": "2ecf28d8ba965fcdba5425abc2b2ef8d",
+    "mtime": 1798870562.4329374,
+    "seen": 1798871466.2000628,
+    "ast_hash": "35318869fc868b23571d77d9f74abfe0",
     "semantic_hash": ""
   },
   "tests/fixtures/dq03/invalid_silver_batch.json": {
@@ -1770,9 +1770,9 @@
     "semantic_hash": ""
   },
   "tests/test_data_contracts_dq03.py": {
-    "mtime": 1798160810.4775467,
-    "seen": 1798793894.5806997,
-    "ast_hash": "2706810feba635e5de6794702ff89d4d",
+    "mtime": 1798870822.7715442,
+    "seen": 1798871466.2003405,
+    "ast_hash": "7ff7df0e6cadc9f45f6da1306f49c31c",
     "semantic_hash": ""
   },
   "docs/deliverables/TASK-DQ-03-data-contracts-and-quality-gates-visual-dossier.html": {
@@ -1788,9 +1788,9 @@
     "semantic_hash": ""
   },
   "src/acdp/v2/entity_resolution.py": {
-    "mtime": 1798793688.0962546,
-    "seen": 1798793894.58059,
-    "ast_hash": "1c7904961d442bc2f7691108464e16e5",
+    "mtime": 1798872358.5275595,
+    "seen": 1798872432.310904,
+    "ast_hash": "4410bfd3bc3c17fb28d98152ec44bcc0",
     "semantic_hash": ""
   },
   "tests/fixtures/dq04/multi_source_and_season_batch.json": {
@@ -1800,9 +1800,9 @@
     "semantic_hash": ""
   },
   "tests/test_entity_resolution_dq04.py": {
-    "mtime": 1798793688.4553614,
-    "seen": 1798793894.580708,
-    "ast_hash": "d79518badf8d5be049d47decc1e052ca",
+    "mtime": 1798872372.5112448,
+    "seen": 1798872432.311031,
+    "ast_hash": "c00d37529ea2118848769a40ecb3a238",
     "semantic_hash": ""
   },
   "docs/deliverables/TASK-DQ-04-entity-resolution-and-dedup-visual-dossier.html": {
@@ -1974,9 +1974,9 @@
     "semantic_hash": ""
   },
   "apps/web/components/teams/TeamSummarySheet.tsx": {
-    "mtime": 1798793655.7913501,
-    "seen": 1798793894.5803275,
-    "ast_hash": "05dee609d2047483ace500a1ae2456ad",
+    "mtime": 1798872372.3399365,
+    "seen": 1798872432.3106606,
+    "ast_hash": "cf8abf957a3f0924f1593fd19058999e",
     "semantic_hash": ""
   },
   "apps/web/lib/team-summary.ts": {
@@ -2046,9 +2046,9 @@
     "semantic_hash": ""
   },
   "docs/tasks/tlcn-final-closure-plan.md": {
-    "mtime": 1798160810.4375339,
-    "seen": 1798793894.581282,
-    "ast_hash": "f8affbb9dcee21346210ad51bca17e5e",
+    "mtime": 1798796818.199927,
+    "seen": 1798871466.2015018,
+    "ast_hash": "3e445f5234c16f7a7ab5c534d929f3d0",
     "semantic_hash": ""
   },
   "report-diagrams/acdp-pipeline.png": {
@@ -2124,9 +2124,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/ci-validation.yml": {
-    "mtime": 1798160809.6822567,
-    "seen": 1798793894.5802033,
-    "ast_hash": "dbb55b3a6ad49bce99a8bc5360fb0b98",
+    "mtime": 1798795734.6507978,
+    "seen": 1798871466.1993341,
+    "ast_hash": "9e945551cecef2f38d6656e94fdda559",
     "semantic_hash": ""
   },
   "src/acdp/v2/ci_data_gate.py": {
@@ -2154,9 +2154,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/deploy-production.yml": {
-    "mtime": 1798160809.6822567,
-    "seen": 1798793894.580207,
-    "ast_hash": "5e27d174ac8b88d2a58f7a01d39e9376",
+    "mtime": 1798795735.0401106,
+    "seen": 1798871466.199343,
+    "ast_hash": "a52e2eec9b947c6c3116b4188dab3bc0",
     "semantic_hash": ""
   },
   "apps/web/vercel.json": {
@@ -2274,9 +2274,9 @@
     "semantic_hash": ""
   },
   "tests/test_silver_delta_and_quality.py": {
-    "mtime": 1798161873.044003,
-    "seen": 1798793894.5807555,
-    "ast_hash": "97b238779802041b2631fdfffbf13404",
+    "mtime": 1798795516.5960116,
+    "seen": 1798871466.2004461,
+    "ast_hash": "227c5e1213982e963c8b76699a0a6c35",
     "semantic_hash": ""
   },
   "tests/test_v2_contribution_lineage.py": {
@@ -2316,9 +2316,9 @@
     "semantic_hash": ""
   },
   "tests/test_pipeline_audit_fin04.py": {
-    "mtime": 1798161873.0434709,
-    "seen": 1798793894.580732,
-    "ast_hash": "7155b671a697ef58f209f9253ba7bb9e",
+    "mtime": 1798872372.7167368,
+    "seen": 1798872432.3110552,
+    "ast_hash": "46997b239dd505a28d6cf038074e5a35",
     "semantic_hash": ""
   },
   "docs/deliverables/TASK-FIN-04-pipeline-rerun-and-mock-dataset-visual-dossier.html": {
@@ -2334,9 +2334,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/pipeline-discovery-refresh.yml": {
-    "mtime": 1798793688.8448489,
-    "seen": 1798793894.580214,
-    "ast_hash": "7216c68aa17a98077b2bd79da10b8c33",
+    "mtime": 1798795734.4543924,
+    "seen": 1798871466.199362,
+    "ast_hash": "0eb5652b2f33f16acea621e8d2d1f20e",
     "semantic_hash": ""
   },
   "scripts/build_tlcn_slides.py": {
@@ -2369,16 +2369,10 @@
     "ast_hash": "0d7eaf80000aa8d5685423bec33785c8",
     "semantic_hash": ""
   },
-  "THESIS-SUBMITTED-VER.md": {
-    "mtime": 1798790835.663893,
-    "seen": 1798793894.5809162,
-    "ast_hash": "78167ed83a1d70039ee83cda4e73db62",
-    "semantic_hash": ""
-  },
   "docs/academic/KichBan_Va_QA_BaoVe_TLCN.md": {
-    "mtime": 1798650196.913769,
-    "seen": 1798793894.580933,
-    "ast_hash": "0f6227df28a3f8a46d6270f834d604a3",
+    "mtime": 1798796848.9855425,
+    "seen": 1798871466.2007546,
+    "ast_hash": "c5061c351f8d15ac0750b0aab0378e80",
     "semantic_hash": ""
   },
   "docs/academic/Slide_BaoVe_TLCN.html": {
@@ -2391,6 +2385,24 @@
     "mtime": 1798650196.9583428,
     "seen": 1798793894.581296,
     "ast_hash": "f5b5d657f51f1b2eef515a89734fa08c",
+    "semantic_hash": ""
+  },
+  "docs/academic/THESIS-SUBMITTED-VER.md": {
+    "mtime": 1798790835.663893,
+    "seen": 1798871466.200782,
+    "ast_hash": "78167ed83a1d70039ee83cda4e73db62",
+    "semantic_hash": ""
+  },
+  "docs/deliverables/TASK-FIN-06-thesis-code-alignment-visual-dossier.html": {
+    "mtime": 1798794916.4736624,
+    "seen": 1798871466.201066,
+    "ast_hash": "df49613e468deeba05eb9569681f3b89",
+    "semantic_hash": ""
+  },
+  "docs/deliverables/TASK-FIN-06-thesis-code-alignment.md": {
+    "mtime": 1798794954.628915,
+    "seen": 1798871466.20107,
+    "ast_hash": "949db353780682665651d47198851d89",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {

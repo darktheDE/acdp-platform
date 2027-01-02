@@ -29,6 +29,43 @@ from acdp.api.schemas.competitions import (
 )
 from acdp.config import settings
 from acdp.v2.gold_star_schema import resolve_effective_registration_status
+from acdp.v2.schemas import normalize_canonical_url
+
+
+def resolve_display_url(canonical_url: str, source_url: str | None) -> str:
+    """Return source_url (preserving www./trailing slash) only when it maps to the exact same canonical resource."""
+    clean_canon = str(canonical_url or "").strip()
+    if not source_url or not isinstance(source_url, str):
+        return clean_canon
+    clean_src = source_url.strip()
+    if not (clean_src.startswith("http://") or clean_src.startswith("https://")):
+        return clean_canon
+    if normalize_canonical_url(clean_src) == normalize_canonical_url(clean_canon):
+        return clean_src
+    return clean_canon
+
+
+def _fetch_silver_source_urls_map(con: duckdb.DuckDBPyConnection) -> dict[str, str]:
+    """Load competition_key -> source_url from optional silver_competitions_meta table/view."""
+    try:
+        exists_row = con.execute(
+            """
+            SELECT COUNT(*)
+            FROM information_schema.tables
+            WHERE table_name = 'silver_competitions_meta'
+            """
+        ).fetchone()
+        if not exists_row or int(exists_row[0]) == 0:
+            return {}
+        cols = {str(r[0]) for r in con.execute("DESCRIBE silver_competitions_meta").fetchall()}
+        if "competition_key" not in cols or "source_url" not in cols:
+            return {}
+        rows = con.execute(
+            "SELECT competition_key, source_url FROM silver_competitions_meta WHERE source_url IS NOT NULL"
+        ).fetchall()
+        return {str(r[0]): str(r[1]) for r in rows if r[0] and r[1]}
+    except Exception:
+        return {}
 
 _T = TypeVar("_T")
 
@@ -358,17 +395,21 @@ def fetch_competitions(
             params,
         ).fetchall()
 
+        source_url_map = _fetch_silver_source_urls_map(con)
         all_items: list[CompetitionSummaryDTO] = []
         for r in rows:
             effective_status = _live_status(r[8], r[9], str(r[1]), r[15])
             if status_norm and effective_status != status_norm:
                 continue
+            comp_key_str = str(r[0])
+            canon_url_str = str(r[3])
             all_items.append(
                 CompetitionSummaryDTO(
-                    competition_key=str(r[0]),
+                    competition_key=comp_key_str,
                     name=str(r[1]),
                     tagline=r[2],
-                    canonical_url=str(r[3]),
+                    canonical_url=canon_url_str,
+                    display_url=resolve_display_url(canon_url_str, source_url_map.get(comp_key_str)),
                     mode_canonical=str(r[4]),
                     is_free=bool(r[5]),
                     total_prize_vnd=int(r[6] or 0),
@@ -394,6 +435,7 @@ def _fetch_silver_meta_for_competition(
 ) -> dict[str, Any]:
     """Read optional Silver advisor/eligibility metadata without changing the 15-table Gold schema."""
     wanted_cols = (
+        "source_url",
         "official_rules_url",
         "organizer_contact",
         "requires_advisor",
@@ -502,6 +544,7 @@ def fetch_competition_detail(con: duckdb.DuckDBPyConnection, competition_key: st
             name=str(row[2]),
             tagline=row[3],
             canonical_url=str(row[4]),
+            display_url=resolve_display_url(str(row[4]), silver_meta.get("source_url")),
             mode_canonical=str(row[5]),
             is_free=bool(row[6]),
             total_prize_vnd=int(row[7] or 0),

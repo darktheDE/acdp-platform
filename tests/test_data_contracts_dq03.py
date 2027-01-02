@@ -196,7 +196,7 @@ def test_silver_parquet_dir_audit_pass_and_fail_via_duckdb(tmp_path: Path) -> No
     bad_dir = tmp_path / "corrupt_parquet"
     dirty = Competition(
         name="Expired Contest 2022",
-        url="https://ybox.vn/cuoc-thi/expired-2022",
+        url="https://ybox.vn/",
         summary="Cuộc thi AI hết hạn từ năm 2022.",
         category=["Artificial Intelligence"],
         event_start="2022-05-01",
@@ -303,7 +303,7 @@ def test_silver_transform_strict_gate_blocks_dirty_record(monkeypatch: pytest.Mo
     pytest.importorskip("bs4")
     fake_s3 = _InMemoryR2Stub()
     html_doc = (
-        '<!-- ACDP_PAGE_BOUNDARY url="https://bad-ai-contest.edu.vn/" -->\n'
+        '<!-- ACDP_PAGE_BOUNDARY url="https://tracuu.citd.edu.vn/" -->\n'
         "<html><body><h1>Bad AI Contest</h1>"
         "<p>Cuộc thi Trí tuệ Nhân tạo dành cho sinh viên đại học năm 2026 với nhiều vòng thi hấp dẫn. "
         "Thông tin giải thưởng và đăng ký tham gia được cập nhật công khai trên cổng thông tin chính thức.</p>"
@@ -311,7 +311,7 @@ def test_silver_transform_strict_gate_blocks_dirty_record(monkeypatch: pytest.Mo
     )
     fake_s3.put_object(
         "acdp-test",
-        "bronze/bad-ai-contest.edu.vn/year=2026/month=11/day=23/1795417999.html",
+        "bronze/tracuu.citd.edu.vn/year=2026/month=11/day=23/1795417999.html",
         html_doc.encode("utf-8"),
     )
     monkeypatch.setattr(silver_transform.settings, "bucket_name", "acdp-test")

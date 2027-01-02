@@ -106,7 +106,7 @@ export function CompetitionCard({ item }: { item: CompetitionSummaryDTO }) {
             Chi tiết
           </Link>
           <a
-            href={item.canonical_url}
+            href={item.display_url || item.canonical_url}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Mở nguồn tham khảo của ${item.name}`}

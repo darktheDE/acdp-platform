@@ -315,3 +315,46 @@ def test_duckdb_blocking_matches_python_blocking_exactly() -> None:
     assert rep_duck.output_count == rep_py.output_count == 12
     assert rep_duck.blocking_comparisons == rep_py.blocking_comparisons
     assert [c.competition_key for c in res_duck] == [c.competition_key for c in res_py]
+
+
+def test_rules_url_cross_match_deduplicates_cyber_solutions_without_false_merges() -> None:
+    """Verify R2B_RULES_URL_CROSS_MATCH merges Cyber Solutions Challenge across Source 1/2 and ignores generic links."""
+    from acdp.v2.schemas import Competition
+
+    src1 = Competition(
+        name="Cyber Solutions Challenge 2026",
+        url="https://cntt.ntt.edu.vn/tin-tuc/khoi-dong-cuoc-thi-mang-may-tinh-va-truyen-thong-du-lieu",
+        source_url="https://cntt.ntt.edu.vn/tin-tuc/khoi-dong-cuoc-thi-mang-may-tinh-va-truyen-thong-du-lieu",
+        official_rules_url="https://cyber2026.kcntt.edu.vn",
+        summary="Cuộc thi An toàn thông tin và Mạng máy tính dành cho sinh viên ĐH Nguyễn Tất Thành năm 2026.",
+        organizers=["Khoa CNTT - ĐH Nguyễn Tất Thành"],
+        category=["Cybersecurity"],
+        season_year=2026,
+    )
+    src2 = Competition(
+        name="Cyber Solutions Challenge 2026",
+        url="https://cyber2026.kcntt.edu.vn/",
+        source_url="https://cyber2026.kcntt.edu.vn/",
+        summary="Cyber Solutions Challenge 2026 về AI và An toàn thông tin.",
+        organizers=["Trường Đại học Nguyễn Tất Thành"],
+        category=["Cybersecurity", "Artificial Intelligence"],
+        season_year=2026,
+    )
+    decision = er.score_competition_pair(src1, src2)
+    assert decision.decision == "AUTO_MERGE"
+    assert decision.rule_id == "R2B_RULES_URL_CROSS_MATCH"
+
+    resolved, report = er.resolve_competition_entities([src1, src2], source_label="rules_cross_test")
+    assert report.output_count == 1
+    assert report.merged_duplicates_count == 1
+    assert len(resolved[0].merged_source_urls) >= 2
+
+    # Different season must NOT merge even if official_rules_url points to same domain
+    src2_2027 = src2.model_copy(update={"name": "Cyber Solutions Challenge 2027", "season_year": 2027})
+    assert er.score_competition_pair(src1, src2_2027).decision == "NON_MATCH"
+
+    # Generic / ignored rules hosts (canva.link, facebook.com, /terms-conditions/) must NOT cross-match
+    assert er._extract_rules_match_target("https://canva.link/abc123") == ("", "")
+    assert er._extract_rules_match_target("https://www.facebook.com/share/p/14jWu2n4CVd/") == ("", "")
+    assert er._extract_rules_match_target("https://onyxdata.co.uk/terms-conditions/") == ("", "")
+    assert er._extract_rules_match_target("https://skh.quangngai.gov.vn/upload/rules.pdf") == ("", "")

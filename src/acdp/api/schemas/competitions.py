@@ -10,6 +10,7 @@ class CompetitionSummaryDTO(BaseModel):
     name: str
     tagline: str | None = None
     canonical_url: str
+    display_url: str | None = None
     mode_canonical: str
     is_free: bool
     total_prize_vnd: int
