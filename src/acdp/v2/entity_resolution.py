@@ -336,6 +336,8 @@ class _EntityProfile:
     canonical_url: str
     official_domain: str
     source_domain: str
+    official_rules_canonical_url: str
+    official_rules_domain: str
     authority: SourceAuthority
     is_direct_official_source: bool
     full_norm_name: str
@@ -372,9 +374,90 @@ def _count_non_null_scalars(comp: Competition) -> int:
     return sum(1 for val in scalar_fields if val is not None and str(val).strip() != "")
 
 
+_RULES_IGNORED_HOSTS = frozenset(
+    {
+        "canva.link",
+        "www.canva.link",
+        "canva.com",
+        "www.canva.com",
+        "docs.google.com",
+        "drive.google.com",
+        "forms.gle",
+        "bit.ly",
+        "tinyurl.com",
+        "shorturl.at",
+        "facebook.com",
+        "www.facebook.com",
+        "fb.com",
+        "m.facebook.com",
+        "youtube.com",
+        "www.youtube.com",
+        "tiktok.com",
+        "www.tiktok.com",
+        "instagram.com",
+        "www.instagram.com",
+        "linkedin.com",
+        "www.linkedin.com",
+        "zalo.me",
+        "t.me",
+        "x.com",
+        "twitter.com",
+        "ybox.vn",
+        "www.ybox.vn",
+        "khoahoctre.com.vn",
+        "www.khoahoctre.com.vn",
+        "topdev.vn",
+        "www.topdev.vn",
+        "vnoi.info",
+        "www.vnoi.info",
+        "vnexpress.net",
+        "tuoitre.vn",
+        "thanhnien.vn",
+        "kenh14.vn",
+        "svvn.tienphong.vn",
+    }
+)
+_RULES_GENERIC_POLICY_MARKERS = (
+    "/terms",
+    "/terms-conditions",
+    "/terms-of-service",
+    "/privacy",
+    "/policy",
+    "/cookie",
+)
+_RULES_DOCUMENT_EXTENSIONS = (".pdf", ".docx", ".doc", ".pptx", ".xlsx", ".zip")
+
+
+def _extract_rules_match_target(rules_url: str | None) -> tuple[str, str]:
+    """Extract (canonical_url, official_domain) for a dedicated competition rules/microsite URL."""
+    if not rules_url or not isinstance(rules_url, str):
+        return "", ""
+    raw = rules_url.strip()
+    if not raw or not (raw.startswith("http://") or raw.startswith("https://")):
+        return "", ""
+    canon = canonicalize_official_url(raw)
+    if not canon:
+        return "", ""
+    parsed = urlparse(canon)
+    host = parsed.netloc.lower().split(":")[0]
+    bare = host[4:] if host.startswith("www.") else host
+    if host in _RULES_IGNORED_HOSTS or bare in _RULES_IGNORED_HOSTS:
+        return "", ""
+    path_lower = (parsed.path or "").lower().rstrip("/")
+    if any(marker in path_lower for marker in _RULES_GENERIC_POLICY_MARKERS):
+        return "", ""
+    if any(path_lower.endswith(ext) for ext in _RULES_DOCUMENT_EXTENSIONS):
+        return "", ""
+    dom = extract_official_domain(canon)
+    if not dom:
+        return "", ""
+    return canon, dom
+
+
 def _build_profile(index: int, comp: Competition) -> _EntityProfile:
     canon_url = canonicalize_official_url(comp.url)
     official_domain = extract_official_domain(comp.url)
+    rules_canon_url, rules_domain = _extract_rules_match_target(comp.official_rules_url)
     src_canon = canonicalize_official_url(comp.source_url)
     _, src_bare = _host_and_bare(src_canon) if src_canon else ("", "")
     authority = classify_url_authority(comp.url, comp.source_url)
@@ -429,6 +512,8 @@ def _build_profile(index: int, comp: Competition) -> _EntityProfile:
         canonical_url=canon_url,
         official_domain=official_domain,
         source_domain=src_bare,
+        official_rules_canonical_url=rules_canon_url,
+        official_rules_domain=rules_domain,
         authority=authority,
         is_direct_official_source=is_direct_official,
         full_norm_name=full_norm,
@@ -535,6 +620,46 @@ def _score_profiles(a: _EntityProfile, b: _EntityProfile) -> EntityMatchDecision
                 score=0.98,
                 feature_scores={"name": 0.95, "org": 1.0, "domain": 1.0, "date": 1.0},
                 reason=f"Matched official domain '{a.official_domain}' in season {a.season_year or b.season_year}",
+            )
+
+    # Rule 2b: Cross-match official_rules_url pointing to the other record's canonical URL / official domain
+    def _rules_cross_matches(src: _EntityProfile, tgt: _EntityProfile) -> tuple[bool, bool, str]:
+        if not src.official_rules_canonical_url or not tgt.canonical_url:
+            return False, False, ""
+        if src.official_rules_canonical_url == tgt.canonical_url:
+            return True, True, src.official_rules_canonical_url
+        if src.official_rules_domain and tgt.official_domain and src.official_rules_domain == tgt.official_domain:
+            path_r = urlparse(src.official_rules_canonical_url).path.rstrip("/")
+            path_t = urlparse(tgt.canonical_url).path.rstrip("/")
+            if path_r == path_t or not path_r or not path_t:
+                return True, False, src.official_rules_domain
+        return False, False, ""
+
+    matched_ab, exact_ab, ref_ab = _rules_cross_matches(a, b)
+    matched_ba, exact_ba, ref_ba = _rules_cross_matches(b, a)
+    if matched_ab or matched_ba:
+        is_exact_rules_match = exact_ab or exact_ba
+        match_ref = ref_ab if matched_ab else ref_ba
+        if is_exact_rules_match:
+            rules_ok = True
+            quick_name = 0.95
+        else:
+            d_full = _token_dice_sets(a.full_tokens, b.full_tokens)
+            d_core = _token_dice_sets(a.core_tokens, b.core_tokens)
+            jw_f = _jaro_winkler_similarity(a.full_norm_name, b.full_norm_name) if max(d_full, d_core) >= 0.2 else d_full
+            quick_name = max(d_full, d_core, jw_f)
+            rules_ok = quick_name >= 0.45
+        if rules_ok:
+            return EntityMatchDecision(
+                left_index=a.index,
+                right_index=b.index,
+                left_name=a.comp.name,
+                right_name=b.comp.name,
+                decision="AUTO_MERGE",
+                rule_id="R2B_RULES_URL_CROSS_MATCH",
+                score=0.97,
+                feature_scores={"name": round(quick_name, 4), "org": 0.9, "domain": 1.0, "date": 1.0},
+                reason=f"Cross-matched official_rules_url -> canonical URL/domain ({match_ref}) in season {a.season_year or b.season_year}",
             )
 
     # Compute feature similarities for Rule 3 & Rule 4 using precomputed token sets first

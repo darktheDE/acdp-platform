@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TASK-FIN-07 — Visual Dossier: Supplemental Pipeline, Source 1/2 Audit &amp; Fixes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: 'neutral' });</script>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans">
+  <div class="max-w-7xl mx-auto px-6 py-8 space-y-8">
+    <header class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="inline-block px-3 py-1 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800">Task ID: TASK-FIN-07 • COMPLETED • Cycle 12</span>
+          <h1 class="mt-2 text-2xl font-bold text-slate-900">Pipeline Bổ sung (Zero Data Loss), Audit Source 1/2 &amp; Vá Phân trang / AdaptiveCrawler / ER</h1>
+          <p class="mt-1 text-sm text-slate-600">Delta Lake v2 → v3 (55 dòng) • Qdrant 488 → 616 pts • litellm 1.116.0 • R2B_RULES_URL_CROSS_MATCH • display_url (www.olp.vn) • /competitions Pagination</p>
+        </div>
+        <div class="text-right text-xs font-mono text-slate-500">
+          <div>Run ID: acdp-v2-supp-20270102T062754Z</div>
+          <div>Gold: 15 Parquets / 55 rows • RTM: 293/293</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Tier 1: Executive KPI Cards -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 uppercase">Cuộc thi (Delta v3)</div>
+        <div class="mt-1 text-3xl font-bold text-emerald-700">55</div>
+        <div class="mt-1 text-xs text-slate-600">+10 mới • 0 mất • 10.09 tỷ VND</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 uppercase">Qdrant Cloud Parity</div>
+        <div class="mt-1 text-3xl font-bold text-indigo-700">616</div>
+        <div class="mt-1 text-xs text-slate-600">+128 chunk • 55/55 key • 0 orphan</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 uppercase">AdaptiveCrawler Live</div>
+        <div class="mt-1 text-3xl font-bold text-sky-700">3 trang</div>
+        <div class="mt-1 text-xs text-slate-600">litellm 1.116.0 • Adaptive=1 • Fallback=0</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 uppercase">Kiểm định &amp; Quality Gates</div>
+        <div class="mt-1 text-3xl font-bold text-emerald-700">60/60</div>
+        <div class="mt-1 text-xs text-slate-600">DQ-05 50/50 • RTM 293/293 • OWASP 8/8</div>
+      </div>
+    </section>
+
+    <!-- Tier 2: Architecture Diagram & Charts -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm lg:col-span-2">
+        <h2 class="text-lg font-semibold mb-4">Luồng Pipeline Bổ sung &amp; Kiểm soát Source 1 / Source 2</h2>
+        <div class="mermaid">
+flowchart LR
+    D["Discovery 3 Tầng<br/>(2026 OR 2027)<br/>203 raw → 40 apps"] --> B["Bronze R2 (52 HTML)<br/>AdaptiveCrawler (litellm 1.116.0)<br/>--follow-source2 (1-hop)"]
+    B --> S["Silver Hybrid &amp; ODCS<br/>Source 1/2 Grounding<br/>R2B_RULES_URL_CROSS_MATCH"]
+    S --> DL["Delta Lake v3<br/>45 → 55 rows<br/>(0 removed, 559 ms)"]
+    DL --> SP["Silver Parquet<br/>55 / 156 / 151<br/>C02_SQL Aligned"]
+    DL --> G["Gold R2 (15 Parquets)<br/>DQ-05 50/50 • 19/19 BQ<br/>10.09 tỷ VND"]
+    G --> Q["Qdrant Cloud<br/>488 → 616 pts<br/>(55/55 exact parity)"]
+    SP --> API["FastAPI<br/>display_url (www.olp.vn)"]
+    G --> API
+    API --> FE["Next.js 16 Portal<br/>/competitions Pagination<br/>24 / page (3 trang)"]
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+        <h2 class="text-lg font-semibold mb-3">Tăng trưởng Quy mô Dữ liệu (Trước vs Sau)</h2>
+        <canvas id="scaleChart" height="220"></canvas>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+        <h2 class="text-lg font-semibold mb-3">Audit Trạng thái HTTP của 35 Nguồn Thật</h2>
+        <canvas id="httpChart" height="220"></canvas>
+      </div>
+    </section>
+
+    <!-- Tier 3: Collapsible Details -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+      <details open class="border border-slate-200 rounded-xl p-4">
+        <summary class="font-semibold cursor-pointer text-slate-900">10 Cuộc thi Mới Đã Nạp (Delta v2 → v3)</summary>
+        <div class="mt-3 overflow-x-auto">
+          <table class="min-w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="border-b bg-slate-100">
+                <th class="p-2">#</th><th class="p-2">Tên cuộc thi</th><th class="p-2">Status</th><th class="p-2">Hạn ĐK</th><th class="p-2">Source 1 / Source 2</th><th class="p-2">HTTP</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y">
+              <tr><td class="p-2 font-mono">01</td><td class="p-2">GEFE 2027 Humanlog Hackathon (2 tỷ VND)</td><td class="p-2 text-emerald-700 font-semibold">open</td><td class="p-2 font-mono">25/01/2027</td><td class="p-2">YBox → InnoEx Source 2</td><td class="p-2 font-mono">200 / 200</td></tr>
+              <tr><td class="p-2 font-mono">02</td><td class="p-2">SETA International Agentic AI Hackathon 2026</td><td class="p-2 text-amber-700 font-semibold">upcoming</td><td class="p-2 font-mono">24/05/2026</td><td class="p-2">YBox → SETA Source 2</td><td class="p-2 font-mono">200 / 502</td></tr>
+              <tr><td class="p-2 font-mono">03</td><td class="p-2">Grab The Future Hackathon 2026</td><td class="p-2 text-amber-700 font-semibold">upcoming</td><td class="p-2 font-mono">07/06/2026</td><td class="p-2">Source 1 YBox (deep article)</td><td class="p-2 font-mono">200</td></tr>
+              <tr><td class="p-2 font-mono">04</td><td class="p-2">Hack4Biz Competition 2026</td><td class="p-2 text-amber-700 font-semibold">upcoming</td><td class="p-2 font-mono">22/11/2026</td><td class="p-2">Source 1 YBox (deep article)</td><td class="p-2 font-mono">200</td></tr>
+              <tr><td class="p-2 font-mono">05</td><td class="p-2">Olympic Trí tuệ nhân tạo Quốc tế (IAIO) 2027</td><td class="p-2 text-amber-700 font-semibold">upcoming</td><td class="p-2 font-mono">—</td><td class="p-2">Viện CNTT (VAST)</td><td class="p-2 font-mono">200</td></tr>
+              <tr><td class="p-2 font-mono">06</td><td class="p-2">IT Got Talent 2026</td><td class="p-2 text-emerald-700 font-semibold">open</td><td class="p-2 font-mono">23/12/2026</td><td class="p-2">Trang chính thức HUTECH</td><td class="p-2 font-mono">200</td></tr>
+              <tr><td class="p-2 font-mono">07</td><td class="p-2">VNPT AI Hackathon 2026</td><td class="p-2 text-slate-600 font-semibold">closed</td><td class="p-2 font-mono">23/12/2026</td><td class="p-2">Trường Công nghệ NEU</td><td class="p-2 font-mono">200</td></tr>
+              <tr><td class="p-2 font-mono">08</td><td class="p-2">DS2S Hackathon 2026</td><td class="p-2 text-emerald-700 font-semibold">open</td><td class="p-2 font-mono">—</td><td class="p-2">Cổng đào tạo USSH (ĐHQGHN)</td><td class="p-2 font-mono">200</td></tr>
+              <tr><td class="p-2 font-mono">09</td><td class="p-2">MLAI Hackathon 2026</td><td class="p-2 text-slate-600 font-semibold">closed</td><td class="p-2 font-mono">15/09/2026</td><td class="p-2">Web app sự kiện Vercel</td><td class="p-2 font-mono">200</td></tr>
+              <tr><td class="p-2 font-mono">10</td><td class="p-2">Cuộc thi Trí tuệ nhân tạo – Khoa CNTT (NTTU) 2026</td><td class="p-2 text-slate-600 font-semibold">closed</td><td class="p-2 font-mono">01/02/2026</td><td class="p-2">Thông báo Khoa CNTT NTTU</td><td class="p-2 font-mono">200</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="border border-slate-200 rounded-xl p-4">
+        <summary class="font-semibold cursor-pointer text-slate-900">Tổng hợp 7 Bản vá Kỹ thuật (Source 1/2 + Pagination + litellm + ER + display_url)</summary>
+        <div class="mt-3 overflow-x-auto">
+          <table class="min-w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="border-b bg-slate-100">
+                <th class="p-2">Hạng mục</th><th class="p-2">Tệp chính</th><th class="p-2">Kết quả</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y">
+              <tr><td class="p-2"><code>C02_SQL</code> parity với Python <code>C02</code></td><td class="p-2 font-mono">data_contracts.py</td><td class="p-2 text-emerald-700 font-semibold">PASS</td></tr>
+              <tr><td class="p-2">Facebook post cụ thể làm Source 1</td><td class="p-2 font-mono">silver_transform.py, data_contracts.py</td><td class="p-2 text-emerald-700 font-semibold">PASS</td></tr>
+              <tr><td class="p-2">Ràng buộc Source 2 nằm trong Source 1</td><td class="p-2 font-mono">silver_transform.py</td><td class="p-2 text-emerald-700 font-semibold">PASS</td></tr>
+              <tr><td class="p-2">Crawl 2-hop (<code>--follow-source2</code>) &amp; Query 2027</td><td class="p-2 font-mono">bronze_crawl.py, discovery_sources.py</td><td class="p-2 text-emerald-700 font-semibold">PASS</td></tr>
+              <tr><td class="p-2">Phân trang <code>/competitions</code> (<code>PAGE_SIZE=24</code>)</td><td class="p-2 font-mono">apps/web/app/competitions/page.tsx</td><td class="p-2 text-emerald-700 font-semibold">PASS</td></tr>
+              <tr><td class="p-2"><code>litellm 1.116.0</code> khôi phục <code>AdaptiveCrawler</code></td><td class="p-2 font-mono">pyproject.toml, uv.lock</td><td class="p-2 text-emerald-700 font-semibold">PASS</td></tr>
+              <tr><td class="p-2"><code>R2B_RULES_URL_CROSS_MATCH</code> &amp; <code>display_url</code></td><td class="p-2 font-mono">entity_resolution.py, gold_queries.py</td><td class="p-2 text-emerald-700 font-semibold">PASS</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="border border-slate-200 rounded-xl p-4">
+        <summary class="font-semibold cursor-pointer text-slate-900">Log Kiểm chứng Thực tế (Verbatim)</summary>
+        <pre class="mt-3 p-3 bg-slate-900 text-emerald-300 text-xs rounded-lg overflow-x-auto">BRONZE: v2_html=52 across 42 domains (21.820 MB) | Silver 55/55 -&gt; Bronze | Status: PASS
+DELTA DIFF v2-&gt;v3: added_keys=10, removed_keys=0, changed=0, unchanged_count=45 (559 ms)
+GOLD DQ-05: passed=True | Core 50/50 | BQ 19/19 | Legacy Views 4 | Elapsed: 807.23 ms
+QDRANT PARITY: total_points=616 | unique_keys=55 | gold_keys=55 | missing=0 | orphans=0 | bad_url=0
+ADAPTIVE CRAWLER: Total URLs=1 (OK=1 | Adaptive=1 | Fallback=0) | Pages=3 | Score=50.02%
+LIVE DISPLAY_URL: Olympic Tin hoc -&gt; canon=https://olp.vn | display=https://www.olp.vn/
+PYTEST &amp; RUFF: 60 passed, 15 warnings in 28.31s | All checks passed!
+NEXT.JS BUILD: Next.js 16.4.6 (Turbopack) | Compiled successfully in 5.7s | 12 routes
+RTM / CI / OWASP: 293/293 cols (0 orphan) | CI 4/4 (5052.11 ms) | OWASP 8/8</pre>
+      </details>
+    </section>
+  </div>
+
+  <script>
+    new Chart(document.getElementById('scaleChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Bronze HTML', 'Competitions', 'Prize Tiers', 'Timeline Stages', 'Qdrant (pts / 10)'],
+        datasets: [
+          { label: 'Trước TASK-FIN-07', data: [38, 45, 146, 129, 48.8], backgroundColor: '#94a3b8' },
+          { label: 'Sau TASK-FIN-07', data: [52, 55, 156, 151, 61.6], backgroundColor: '#10b981' }
+        ]
+      },
+      options: { responsive: true, scales: { y: { beginAtZero: true } } }
+    });
+
+    new Chart(document.getElementById('httpChart'), {
+      type: 'doughnut',
+      data: {
+        labels: [
+          'HTTP 200 OK (31)',
+          'Apex Timeout → Fixed www. (1)',
+          'HTTP 404 HaUI #68261 (1)',
+          'Timeout HCMC AI (1)',
+          'Source 2 502 / Source 1 200 (1)'
+        ],
+        datasets: [{
+          data: [31, 1, 1, 1, 1],
+          backgroundColor: ['#10b981', '#0284c7', '#ef4444', '#f97316', '#eab308']
+        }]
+      },
+      options: { responsive: true }
+    });
+  </script>
+</body>
+</html>

@@ -267,3 +267,189 @@ def test_admin_refresh_invalidates_gold_catalog_cache() -> None:
     fake_admin = SimpleNamespace(email="admin@acdp.vn")
     asyncio.run(admin_router.refresh_admin_caches(AdminCacheRefreshRequest(target="rag"), current_admin=fake_admin))
     assert rag_service._gold_catalog_cache is None
+
+
+def test_source1_source2_sql_parity_and_facebook_post_contract(tmp_path: Path) -> None:
+    """Verify deep aggregator & specific Facebook post URLs pass C02/C02_SQL while root FB & forms fail."""
+    ybox_url = "https://ybox.vn/cuoc-thi/ai-challenge-sinh-vien-2027"
+    fb_post_url = "https://www.facebook.com/fit.hcmute/posts/pfbid02xyz12345"
+
+    assert dc._check_official_url_c02(ybox_url) is None
+    assert dc._check_official_url_c02(fb_post_url) is None
+    assert dc._check_official_url_c02("https://www.facebook.com/") is not None
+    assert dc._check_official_url_c02("https://forms.gle/abc123") is not None
+    assert dc._check_official_url_c02("https://ybox.vn/") is not None
+
+    valid_comps = [
+        Competition(
+            name="AI Challenge YBox Source 1 2027",
+            url=ybox_url,
+            summary="Cuộc thi trí tuệ nhân tạo cho sinh viên đại học năm 2027 (nguồn bài viết ybox).",
+            category=["Artificial Intelligence"],
+            target_audience="Sinh viên đại học",
+            source_url=ybox_url,
+        ),
+        Competition(
+            name="FIT Hackathon Facebook Source 1 2027",
+            url=fb_post_url,
+            summary="Cuộc thi lập trình AI cho sinh viên đại học năm 2027 (nguồn bài truyền thông Facebook).",
+            category=["Artificial Intelligence"],
+            target_audience="Sinh viên đại học",
+            source_url=fb_post_url,
+        ),
+    ]
+    ok_dir = tmp_path / "source1_ok"
+    gold.export_silver_parquet(valid_comps, output_dir=ok_dir, enforce_contract=True)
+    ok_report = dc.audit_local_source(ok_dir, fail_fast=True)
+    assert ok_report.critical_failed == 0
+
+    bad_dir = tmp_path / "source1_bad"
+    bad_comps = [
+        Competition(
+            name="Root Facebook Invalid 2027",
+            url="https://www.facebook.com/",
+            summary="Cuộc thi AI sinh viên trỏ sai về trang chủ Facebook.",
+            category=["Artificial Intelligence"],
+            target_audience="Sinh viên đại học",
+        ),
+        Competition(
+            name="Google Form Invalid 2027",
+            url="https://forms.gle/xyz999",
+            summary="Cuộc thi AI sinh viên chỉ có biểu mẫu Google Form.",
+            category=["Artificial Intelligence"],
+            target_audience="Sinh viên đại học",
+        ),
+    ]
+    gold.export_silver_parquet(bad_comps, output_dir=bad_dir, enforce_contract=False)
+    bad_report = dc.audit_local_source(bad_dir, fail_fast=False)
+    assert bad_report.circuit_breaker_tripped is True
+    c02_rule = next(r for r in bad_report.rules if r.rule_id in {"C02", "C02_SQL"})
+    assert c02_rule.status == "FAIL"
+    assert c02_rule.failed_count == 2
+
+
+@pytest.mark.heavy_extras
+def test_source2_must_be_grounded_inside_source1_and_extractable() -> None:
+    """Verify Source 2 URL extraction, Facebook Source 1 preservation, and rejection of ungrounded LLM URLs."""
+    pytest.importorskip("bs4")
+    source1_url = "https://www.facebook.com/fit.hcmute/posts/pfbid02hackathon2027"
+    source2_url = "https://ai-hack-2027.example.edu.vn/"
+    html_with_s2 = (
+        f'<!-- ACDP_PAGE_BOUNDARY url="{source1_url}" -->\n'
+        "<html><body><h1>AI Hackathon 2027</h1>"
+        "<p>Cuộc thi trí tuệ nhân tạo cho sinh viên đại học năm 2027.</p>"
+        f'<a href="{source2_url}">Website chính thức cuộc thi</a>'
+        '<a href="https://forms.gle/signup">Đăng ký</a>'
+        "</body></html>"
+    )
+    assert silver_transform.extract_verified_source2_url(html_with_s2, source1_url) == source2_url
+
+    pages = [(source1_url, html_with_s2)]
+    sig_with_s2 = silver_transform.extract_deterministic_signals(
+        pages, "Cuộc thi trí tuệ nhân tạo cho sinh viên đại học năm 2027.", "www.facebook.com", is_html=True
+    )
+    assert sig_with_s2.canonical_official_url == source2_url
+
+    # Ungrounded hallucinated URL must be rejected and replaced with verified Source 2
+    hallucinated = CompetitionExtractionResult(
+        is_competition=True,
+        competitions=[
+            Competition(
+                name="AI Hackathon 2027",
+                url="https://totally-hallucinated-site.example.com/",
+                summary="Cuộc thi trí tuệ nhân tạo cho sinh viên đại học năm 2027.",
+                category=["Artificial Intelligence"],
+                target_audience="Sinh viên đại học",
+            )
+        ],
+    )
+    guarded = silver_transform.apply_post_llm_guards(hallucinated, sig_with_s2, reference_year=2026)
+    assert guarded.is_competition is True
+    assert guarded.competitions[0].url == source2_url
+
+    # Facebook post without Source 2 preserves the specific Facebook post as Source 1
+    html_fb_only = (
+        f'<!-- ACDP_PAGE_BOUNDARY url="{source1_url}" -->\n'
+        "<html><head>"
+        '<meta property="og:url" content="https://www.facebook.com/">'
+        "</head><body><h1>AI Hackathon 2027</h1>"
+        "<p>Cuộc thi trí tuệ nhân tạo cho sinh viên đại học năm 2027.</p>"
+        '<a href="https://forms.gle/signup">Đăng ký</a>'
+        "</body></html>"
+    )
+    assert silver_transform.extract_verified_source2_url(html_fb_only, source1_url) is None
+    sig_fb_only = silver_transform.extract_deterministic_signals(
+        [(source1_url, html_fb_only)],
+        "Cuộc thi trí tuệ nhân tạo cho sinh viên đại học năm 2027.",
+        "www.facebook.com",
+        is_html=True,
+    )
+    assert sig_fb_only.canonical_official_url == source1_url
+    fb_res = CompetitionExtractionResult(
+        is_competition=True,
+        competitions=[
+            Competition(
+                name="AI Hackathon 2027",
+                url=source1_url,
+                summary="Cuộc thi trí tuệ nhân tạo cho sinh viên đại học năm 2027.",
+                category=["Artificial Intelligence"],
+                target_audience="Sinh viên đại học",
+            )
+        ],
+    )
+    guarded_fb = silver_transform.apply_post_llm_guards(fb_res, sig_fb_only, reference_year=2026)
+    assert guarded_fb.is_competition is True
+    assert guarded_fb.competitions[0].url == source1_url
+
+
+def test_display_url_preserves_www_without_overwriting_source2(tmp_path: Path) -> None:
+    """Verify display_url preserves www. for apex-dead domains like olp.vn while never overwriting Source 2."""
+    assert gold_queries.resolve_display_url("https://olp.vn", "https://www.olp.vn/") == "https://www.olp.vn/"
+    assert (
+        gold_queries.resolve_display_url(
+            "https://humanlog.innoex.vn/vi",
+            "https://ybox.vn/cuoc-thi/gefe-humanlog-hackathon-2027",
+        )
+        == "https://humanlog.innoex.vn/vi"
+    )
+    assert gold_queries.resolve_display_url("https://codetour.org", None) == "https://codetour.org"
+
+    olp = Competition(
+        name="Olympic Tin học Sinh viên Việt Nam 2026",
+        url="https://www.olp.vn/",
+        source_url="https://www.olp.vn/",
+        summary="Kỳ thi Olympic Tin học Sinh viên Việt Nam & ICPC 2026.",
+        category=["Competitive Programming"],
+        target_audience="Sinh viên đại học",
+    )
+    gold_dir = tmp_path / "gold_disp"
+    silver_dir = tmp_path / "silver_disp"
+    gold.export_silver_parquet([olp], output_dir=silver_dir, enforce_contract=True)
+    gold.build_gold_star_schema(db_path=None, competitions=[olp], gold_dir=gold_dir, sync_r2=False)
+
+    con = duckdb.connect(":memory:")
+    try:
+        for pq_file in gold_dir.glob("*.parquet"):
+            con.execute(f"CREATE VIEW {pq_file.stem} AS SELECT * FROM read_parquet('{pq_file.as_posix()}')")
+        gold_queries.invalidate_gold_mart_cache()
+
+        # Without silver_competitions_meta -> falls back cleanly to canonical_url
+        items_no_meta, total_no_meta = gold_queries.fetch_competitions(con)
+        assert total_no_meta == 1
+        assert items_no_meta[0].canonical_url == "https://olp.vn"
+        assert items_no_meta[0].display_url == "https://olp.vn"
+
+        # With silver_competitions_meta -> serves https://www.olp.vn/
+        con.execute(
+            f"CREATE VIEW silver_competitions_meta AS SELECT * FROM read_parquet('{(silver_dir / 'competitions.parquet').as_posix()}')"
+        )
+        gold_queries.invalidate_gold_mart_cache()
+        items_with_meta, _ = gold_queries.fetch_competitions(con)
+        assert items_with_meta[0].canonical_url == "https://olp.vn"
+        assert items_with_meta[0].display_url == "https://www.olp.vn/"
+
+        detail = gold_queries.fetch_competition_detail(con, items_with_meta[0].competition_key)
+        assert detail is not None
+        assert detail.display_url == "https://www.olp.vn/"
+    finally:
+        con.close()

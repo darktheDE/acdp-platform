@@ -873,6 +873,8 @@ export interface components {
             tagline?: string | null;
             /** Canonical Url */
             canonical_url: string;
+            /** Display Url */
+            display_url?: string | null;
             /** Mode Canonical */
             mode_canonical: string;
             /** Is Free */
@@ -952,6 +954,8 @@ export interface components {
             tagline?: string | null;
             /** Canonical Url */
             canonical_url: string;
+            /** Display Url */
+            display_url?: string | null;
             /** Mode Canonical */
             mode_canonical: string;
             /** Is Free */

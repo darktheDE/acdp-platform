@@ -117,7 +117,7 @@ export default async function CompetitionDetailPage({
 
         <div className="mt-5 flex flex-wrap gap-3">
           <a
-            href={comp.canonical_url}
+            href={comp.display_url || comp.canonical_url}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--color-brand-primary)] px-4 py-2 text-sm font-semibold text-white dark:text-slate-950"

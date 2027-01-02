@@ -77,6 +77,25 @@ AGGREGATOR_HOSTS = frozenset(
         "svvn.tienphong.vn",
     }
 )
+FACEBOOK_POST_HOSTS = frozenset(
+    {
+        "facebook.com",
+        "www.facebook.com",
+        "fb.com",
+        "m.facebook.com",
+    }
+)
+FACEBOOK_SPECIFIC_PATH_MARKERS = (
+    "/posts/",
+    "/events/",
+    "/share/",
+    "/permalink.php",
+    "/story.php",
+    "/groups/",
+    "/photos/",
+    "/videos/",
+    "/pfbid",
+)
 SOCIAL_OR_FORM_HOSTS = frozenset(
     {
         "facebook.com",
@@ -372,6 +391,26 @@ def validate_odcs_contract_sync(path: Path = DEFAULT_CONTRACT_PATH) -> dict[str,
     }
 
 
+def _is_specific_facebook_post_url(url: str | None) -> bool:
+    """Return True when URL points to a specific Facebook post/event/share rather than root/profile."""
+    if not url or not isinstance(url, str):
+        return False
+    parsed = urlparse(url.strip())
+    host = parsed.netloc.lower().split(":")[0]
+    if host not in FACEBOOK_POST_HOSTS:
+        return False
+    path_lower = (parsed.path or "").lower().rstrip("/")
+    query_lower = (parsed.query or "").lower()
+    if not path_lower or path_lower == "/":
+        return False
+    if any(marker in path_lower for marker in FACEBOOK_SPECIFIC_PATH_MARKERS):
+        return True
+    if any(tok in query_lower for tok in ("story_fbid=", "fbid=", "set=", "multi_permalinks=")):
+        return True
+    segments = [seg for seg in path_lower.split("/") if seg]
+    return len(segments) >= 2
+
+
 def _check_official_url_c02(url: str | None) -> str | None:
     """Return error reason if URL fails reference-source validity requirements (C02, DIR-027)."""
     if not url or not isinstance(url, str) or not url.strip():
@@ -387,6 +426,10 @@ def _check_official_url_c02(url: str | None) -> str | None:
     bare = host[4:] if host.startswith("www.") else host
     if (host in AGGREGATOR_HOSTS or bare in AGGREGATOR_HOSTS) and (parsed.path or "").strip("/") == "":
         return f"Root-only aggregator URL is not a specific competition source: {host}"
+    if host in FACEBOOK_POST_HOSTS or bare in FACEBOOK_POST_HOSTS:
+        if _is_specific_facebook_post_url(raw):
+            return None
+        return f"Root-only or profile Facebook link is not a specific competition post URL: {host}"
     if host in SOCIAL_OR_FORM_HOSTS or bare in SOCIAL_OR_FORM_HOSTS:
         return f"Social/form link is not a valid competition reference URL: {host}"
     return None
@@ -1112,7 +1155,28 @@ def validate_silver_tables_duckdb(
             )
         )
 
-        agg_sql_list = ", ".join(f"'{h}'" for h in sorted(AGGREGATOR_HOSTS | SOCIAL_OR_FORM_HOSTS))
+        non_fb_social_sql_list = ", ".join(
+            f"'{h}'" for h in sorted(SOCIAL_OR_FORM_HOSTS - FACEBOOK_POST_HOSTS)
+        )
+        agg_sql_list = ", ".join(f"'{h}'" for h in sorted(AGGREGATOR_HOSTS))
+        fb_sql_list = ", ".join(f"'{h}'" for h in sorted(FACEBOOK_POST_HOSTS))
+        fb_marker_regex = "(/posts/|/events/|/share/|/permalink\\.php|/story\\.php|/groups/|/photos/|/videos/|/pfbid|story_fbid=|fbid=|multi_permalinks=)"
+        c02_sql_predicate = f"""
+                NOT regexp_matches(LOWER(COALESCE(url, '')), '^https?://[^/]+\\.[^/]+')
+                   OR LOWER(COALESCE(url, '')) LIKE 'urn:%'
+                   OR regexp_extract(LOWER(COALESCE(url, '')), '^https?://([^/:?#]+)', 1) IN ({non_fb_social_sql_list})
+                   OR (
+                        regexp_extract(LOWER(COALESCE(url, '')), '^https?://([^/:?#]+)', 1) IN ({agg_sql_list})
+                        AND regexp_matches(LOWER(COALESCE(url, '')), '^https?://[^/?#]+/?(?:[?#].*)?$')
+                   )
+                   OR (
+                        regexp_extract(LOWER(COALESCE(url, '')), '^https?://([^/:?#]+)', 1) IN ({fb_sql_list})
+                        AND NOT (
+                            regexp_matches(LOWER(COALESCE(url, '')), '{fb_marker_regex}')
+                            OR regexp_matches(LOWER(COALESCE(url, '')), '^https?://[^/?#]+/[^/?#]+/[^/?#]+')
+                        )
+                   )
+        """
         results.append(
             _run_sql_rule(
                 con,
@@ -1123,17 +1187,13 @@ def validate_silver_tables_duckdb(
                 n_comp,
                 f"""
                 SELECT COUNT(*) FROM competitions
-                WHERE NOT regexp_matches(LOWER(COALESCE(url, '')), '^https?://[^/]+\\.[^/]+')
-                   OR LOWER(COALESCE(url, '')) LIKE 'urn:%'
-                   OR regexp_extract(LOWER(COALESCE(url, '')), '^https?://([^/:?#]+)', 1) IN ({agg_sql_list})
+                WHERE {c02_sql_predicate}
                 """,
                 f"""
                 SELECT competition_key, name, 'url', url,
-                       'Non-official, URN, aggregator, or social URL in Parquet'
+                       'Invalid reference URL (URN, form/social, root-only aggregator, or non-specific Facebook URL) in Parquet'
                 FROM competitions
-                WHERE NOT regexp_matches(LOWER(COALESCE(url, '')), '^https?://[^/]+\\.[^/]+')
-                   OR LOWER(COALESCE(url, '')) LIKE 'urn:%'
-                   OR regexp_extract(LOWER(COALESCE(url, '')), '^https?://([^/:?#]+)', 1) IN ({agg_sql_list})
+                WHERE {c02_sql_predicate}
                 """,
             )
         )
