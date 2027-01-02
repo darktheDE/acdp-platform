@@ -15,6 +15,7 @@ import {
 import { CompetitionCard } from "@/components/competitions/CompetitionCard";
 import { FeaturedTabs } from "@/components/home/FeaturedTabs";
 import { HomeBentoGrid } from "@/components/home/HomeBentoGrid";
+import { HomeTutorial } from "@/components/home/HomeTutorial";
 import {
   apiFetch,
   type AnalyticsDashboardDTO,
@@ -208,6 +209,8 @@ export default async function HomePage() {
                 </Link>
               ))}
             </div>
+
+            <HomeTutorial />
 
             {overview && (
               <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-[var(--color-border)] pt-6 sm:grid-cols-4">

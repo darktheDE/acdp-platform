@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ShieldCheck } from "lucide-react";
+import { ShieldAlert, ShieldCheck } from "lucide-react";
 import { LogoFull } from "@/components/brand/AcdpLogo";
+import { CONTACT_EMAIL, LEGAL_LINKS, TEAM_MEMBERS } from "@/components/legal/LegalPage";
 import { TopNav } from "@/components/layout/TopNav";
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -124,7 +125,62 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-[var(--color-border)] pt-5 text-xs text-[var(--color-text-muted)] sm:flex-row sm:items-center">
+          <div
+            role="note"
+            className="mt-8 flex items-start gap-3 rounded-lg border border-[var(--color-status-warning)] bg-[var(--color-canvas)] p-4 text-xs leading-relaxed text-[var(--color-text-primary)]"
+          >
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-status-warning)]" aria-hidden="true" />
+            <div className="space-y-1.5">
+              <p>
+                <strong>Lưu ý quan trọng:</strong> ACDP chỉ là trang tổng hợp, không phải Ban tổ chức. Thông tin có thể sai hoặc đã thay đổi, và trang bên
+                thứ ba có thể bị chuyển hướng sai hoặc bị chèn nội dung độc hại. Hãy tự kiểm tra kỹ nguồn chính thức trước khi đăng ký hoặc thanh toán.
+              </p>
+              <p>
+                <strong>Cảnh báo:</strong> Không bao giờ chạy lệnh, mở Win+R/PowerShell hoặc dán mã theo yêu cầu của bất kỳ trang &quot;xác minh Cloudflare/CAPTCHA&quot;
+                nào. Đó là chiêu lừa đảo. Đóng tab ngay.
+              </p>
+            </div>
+          </div>
+
+          <nav aria-label="Chính sách và pháp lý" className="mt-4">
+            <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--color-text-muted)]">
+              {LEGAL_LINKS.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className="inline-flex py-1 underline transition-colors hover:text-[var(--color-brand-primary)]">
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="mt-4 flex flex-col gap-2 text-xs text-[var(--color-text-muted)] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
+            <p>
+              Liên hệ:{" "}
+              <a className="font-medium underline hover:text-[var(--color-brand-primary)]" href={`mailto:${CONTACT_EMAIL}`}>
+                {CONTACT_EMAIL}
+              </a>
+            </p>
+            <p className="flex flex-wrap items-center gap-x-2">
+              <span>Thực hiện bởi</span>
+              {TEAM_MEMBERS.map((m, i) => (
+                <span key={m.github}>
+                  {m.name} (
+                  <a
+                    className="underline hover:text-[var(--color-brand-primary)]"
+                    href={`https://github.com/${m.github}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    @{m.github}
+                  </a>
+                  ){i < TEAM_MEMBERS.length - 1 ? "," : ""}
+                </span>
+              ))}
+            </p>
+          </div>
+
+          <div className="mt-4 flex flex-col items-start justify-between gap-2 border-t border-[var(--color-border)] pt-5 text-xs text-[var(--color-text-muted)] sm:flex-row sm:items-center">
             <p>&copy; 2026–2027 ACDP — Nền tảng Khám phá Cuộc thi Học thuật &amp; Công nghệ.</p>
             <p>Dữ liệu tham khảo tổng hợp từ các cổng thông tin chính thức của BTC.</p>
           </div>

@@ -28,6 +28,7 @@ function LoginFormContent() {
   const [password, setPassword] = useState("");
   const [showPwd, setShowPwd] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -76,6 +77,7 @@ function LoginFormContent() {
           aria-selected={mode === "login"}
           onClick={() => {
             setMode("login");
+            setAcceptedLegal(false);
             setErrorMsg(null);
           }}
           className={`min-h-10 flex-1 cursor-pointer rounded-lg text-sm font-semibold transition-colors ${
@@ -196,6 +198,31 @@ function LoginFormContent() {
             </button>
           </div>
         </div>
+
+        {mode === "register" && (
+          <div className="flex items-start gap-2">
+            <input
+              id="auth-legal"
+              name="accept_legal"
+              type="checkbox"
+              required
+              checked={acceptedLegal}
+              onChange={(e) => setAcceptedLegal(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer"
+            />
+            <label htmlFor="auth-legal" className="text-xs leading-relaxed text-[var(--color-text-muted)]">
+              Tôi đã đọc và đồng ý với{" "}
+              <a href="/legal/terms" target="_blank" rel="noopener noreferrer" className="underline">
+                Điều khoản sử dụng
+              </a>{" "}
+              và{" "}
+              <a href="/legal/privacy" target="_blank" rel="noopener noreferrer" className="underline">
+                Chính sách quyền riêng tư
+              </a>
+              , đồng thời hiểu ACDP chỉ là trang tổng hợp và cần tự kiểm tra nguồn.
+            </label>
+          </div>
+        )}
 
         {errorMsg && (
           <div

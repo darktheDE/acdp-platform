@@ -190,7 +190,13 @@ def test_odcs_fail_fast_blocks_gold_and_qdrant(tmp_path: Path, monkeypatch: pyte
 def test_live_r2_mode_orchestrates_v2_modules_and_uploads_manifest(monkeypatch: pytest.MonkeyPatch) -> None:
     """Verify live R2 path wires all v2 modules and persists Run Manifest to R2 manifests/."""
     sample_comps, _ = run_manifest.load_raw_fixture_competitions(DEFAULT_DQ04_FIXTURE)
-    subset_comps = sample_comps[:3]
+    from acdp.v2 import delta_storage
+
+    subset_comps = list({c.competition_key: c for c in sample_comps}.values())[:3]
+    monkeypatch.setattr(
+        delta_storage, "write_or_merge_competitions",
+        lambda uri, comps: {"version": 0, "inserted": len(comps), "updated": 0, "unchanged": 0},
+    )
     put_calls: list[dict[str, Any]] = []
 
     class _FakeS3Client:
@@ -297,7 +303,7 @@ def test_live_r2_mode_orchestrates_v2_modules_and_uploads_manifest(monkeypatch: 
     monkeypatch.setattr(
         rag_ingest,
         "ingest",
-        lambda target_date=None, dry_run=False, max_docs=0: {
+        lambda target_date=None, dry_run=False, max_docs=0, prune_orphans=True: {
             "chosen_date": target_date or "2026-12-06",
             "docs_loaded": 3,
             "completed_domains": ["codetour.org"],
@@ -682,6 +688,27 @@ def test_append_new_flow_discovers_merges_delta_rebuilds_full_gold_and_appends_q
     assert captured["gold_input_count"] == 3
     assert captured["qdrant_prune_orphans"] is False
     assert captured["qdrant_only_keys"] == {new_comp.competition_key}
+
+    # Recover the same commit after a failed Silver export.
+    captured.clear()
+    monkeypatch.setattr(delta_storage, "get_delta_history", lambda uri, limit: [{"version": 3}])
+    monkeypatch.setattr(delta_storage, "compare_delta_versions", lambda uri, a, b: {
+        "added_keys": [new_comp.competition_key], "changed": [], "removed_keys": [],
+    })
+    args = flow_mod._parse_args(["--resume-delta", "3", "--ingest-qdrant"])
+    resumed = flow_mod.medallion_lakehouse_flow.fn(
+        resume_delta=args.resume_delta, ingest_qdrant=args.ingest_qdrant, direct=True,
+    )
+    assert resumed["status"] == "COMPLETE"
+    assert resumed["bronze_objects"] == 0
+    assert captured["gold_input_count"] == 3
+    assert captured["qdrant_only_keys"] == {new_comp.competition_key}
+    assert captured["qdrant_prune_orphans"] is False
+    assert not {"merged_keys", "only_bronze_keys", "crawled_urls"} & captured.keys()
+    with pytest.raises(ValueError, match="Refusing stale export"):
+        flow_mod.medallion_lakehouse_flow.fn(resume_delta=2, direct=True)
+    with pytest.raises(ValueError, match="resume-delta"):
+        flow_mod.medallion_lakehouse_flow.fn(resume_delta=3, append_new=True, direct=True)
 
 
 def test_filter_new_discovery_urls_future_first_diversity_and_name_dedup() -> None:

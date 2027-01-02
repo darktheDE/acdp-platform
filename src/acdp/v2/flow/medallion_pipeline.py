@@ -491,6 +491,7 @@ def _filter_new_discovery_urls(
 @task(name="1. Discovery & Bronze", retries=2, retry_delay_seconds=5)
 def task_discovery_and_bronze(
     *,
+    resume_delta: int | None = None,
     run_discovery: bool = False,
     run_crawl: bool = False,
     append_new: bool = False,
@@ -504,6 +505,18 @@ def task_discovery_and_bronze(
     fixture_path: Path | None = None,
 ) -> dict[str, Any]:
     """Task 1: Run 3-tier discovery + raw HTML Bronze crawl/audit (or offline fixture simulation)."""
+    if resume_delta is not None:
+        now = _utc_now_iso()
+        return {
+            "mode": "live_r2", "bronze_count": 0, "resume_delta": resume_delta,
+            **{
+                f"{name}_stage": StageExecutionRecord(
+                    stage_name=name, status="SKIPPED", started_at_utc=now, finished_at_utc=now,
+                    duration_ms=0, metrics={"resume_delta": resume_delta},
+                ).model_dump(mode="json")
+                for name in ("discovery", "bronze")
+            },
+        }
     _ = target_date  # Discovery/Bronze always inspects latest R2 snapshots; target_date filters Silver+
     if dry_run:
         return _build_dry_run_discovery_and_bronze(fixture_path=fixture_path, max_items=max_items)
@@ -870,7 +883,31 @@ def task_silver_hybrid_and_odcs(
     new_competition_keys: list[str] = []
     delta_metrics: dict[str, Any] = {}
 
-    if append_new:
+    version = bronze_payload.get("resume_delta")
+    if version is not None:
+        from acdp.v2 import delta_storage
+
+        delta_uri = delta_storage.default_silver_delta_uri()
+        latest = delta_storage.get_delta_history(delta_uri, limit=1)[0]["version"]
+        if latest != version:
+            raise ValueError(f"Expected Delta v{version}, found v{latest}. Refusing stale export.")
+        competitions = delta_storage.read_competitions_from_delta(delta_uri, version=version)
+        if not competitions:
+            raise ValueError("Cannot resume an empty Delta snapshot")
+        if version == 0:
+            new_competition_keys = [c.competition_key for c in competitions]
+        else:
+            diff = delta_storage.compare_delta_versions(delta_uri, version - 1, version)
+            if diff["removed_keys"]:
+                raise ValueError("Resume supports additive Delta commits only")
+            new_competition_keys = sorted(set(diff["added_keys"]) | {c["competition_key"] for c in diff["changed"]})
+        source_label = f"delta:{delta_uri}@{version}"
+        delta_metrics = {"delta_uri": delta_uri, "delta_version": version, "resumed": True}
+        print(f">> Resuming Delta v{version}: {len(competitions)} rows, {len(new_competition_keys)} changed")
+        silver_uris = gold_star_schema.export_silver_parquet(
+            competitions, output_dir=None, enforce_contract=strict_gate,
+        )
+    elif append_new:
         uploaded_keys = list(bronze_payload.get("uploaded_keys") or [])
         new_comps: list[Competition] = []
         if execute_llm and uploaded_keys:
@@ -1536,6 +1573,7 @@ def task_emit_run_manifest(
 @flow(name="ACDP Medallion Lakehouse Flow v2", log_prints=True)
 def medallion_lakehouse_flow(
     *,
+    resume_delta: int | None = None,
     run_discovery: bool = False,
     run_crawl: bool = False,
     execute_llm: bool = False,
@@ -1560,6 +1598,10 @@ def medallion_lakehouse_flow(
         Evolves the R2-oriented v1 flow contributed by Duy into a five-task
         Prefect 3 DAG with release gates and reproducible dry-run support.
     """
+    if resume_delta is not None:
+        if resume_delta < 0 or any((dry_run, append_new, run_discovery, run_crawl, execute_llm,
+                                    explicit_urls, max_items, fixture_path, not strict_gate)):
+            raise ValueError("--resume-delta requires a nonnegative version and a strict live run without extraction")
     t_flow_start = time.perf_counter()
     started_at_utc = _utc_now_iso()
     active_run_id = run_id or f"acdp-v2-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:8]}"
@@ -1580,6 +1622,7 @@ def medallion_lakehouse_flow(
         bronze_payload = _call_task(
             task_discovery_and_bronze,
             direct,
+            resume_delta=resume_delta,
             run_discovery=run_discovery,
             run_crawl=run_crawl,
             append_new=append_new,
@@ -1624,7 +1667,7 @@ def medallion_lakehouse_flow(
             silver_payload,
             gold_payload,
             ingest_qdrant=ingest_qdrant,
-            append_new=append_new,
+            append_new=append_new or resume_delta is not None,
             target_date=target_date,
             max_items=max_items,
         )
@@ -1674,6 +1717,7 @@ def medallion_lakehouse_flow(
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="ACDP v2 Prefect 3 Medallion Lakehouse Pipeline")
+    parser.add_argument("--resume-delta", type=int, help="Rebuild Silver/Gold from latest Delta version without crawl or LLM. Add --ingest-qdrant for changed keys.")
     parser.add_argument("--dry-run", action="store_true", help="Run full v2 DAG offline on fixture (0 R2/LLM/Qdrant Cloud calls)")
     parser.add_argument("--fixture", type=Path, default=None, help="Optional Silver fixture JSON path for --dry-run")
     parser.add_argument("--run-discovery", action="store_true", help="Execute 3-tier URL discovery in Task 1")
@@ -1727,6 +1771,7 @@ def main(argv: list[str] | None = None) -> int:
     ingest_qdrant = True if append_new else args.ingest_qdrant
     max_items = (args.max_items if args.max_items > 0 else 1) if (append_new and not explicit_urls) else args.max_items
     flow_kwargs = {
+        "resume_delta": args.resume_delta,
         "run_discovery": run_discovery,
         "run_crawl": run_crawl,
         "execute_llm": execute_llm,

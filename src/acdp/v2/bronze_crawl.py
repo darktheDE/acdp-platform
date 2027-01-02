@@ -501,7 +501,7 @@ def _attach_crawler_patches(
         config_with_delay = CrawlerRunConfig(
             delay_before_return_html=5.0,
             page_timeout=35000,
-            wait_until="networkidle",
+            wait_until="domcontentloaded",
             link_preview_config=LinkPreviewConfig(
                 include_internal=True,
                 include_external=False,
@@ -596,7 +596,7 @@ async def _single_page_fallback(crawler: AsyncWebCrawler, url: str) -> tuple[str
     fallback_cfg = CrawlerRunConfig(
         delay_before_return_html=5.0,
         page_timeout=35000,
-        wait_until="networkidle",
+        wait_until="domcontentloaded",
     )
     single_res = await crawler.arun(url=url, config=fallback_cfg)
     if hasattr(single_res, "_results") and single_res._results:

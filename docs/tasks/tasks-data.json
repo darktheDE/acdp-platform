@@ -265,7 +265,10 @@
         "src/acdp/2_instruction.py",
         "src/acdp/4_analytics_gold.py"
       ],
-      "updated_at": "2026-11-08"
+      "updated_at": "2027-01-02",
+      "commits": [
+        "9cce59a70c30600cbcf0a38ae2c80c899bdbfd7f"
+      ]
     },
     {
       "id": "NT-012",
@@ -289,7 +292,11 @@
         "docs/tasks/tlcn-final-closure-plan.md"
       ],
       "notes": "Đầu vào số liệu định lượng cho Bảng 4.9 trong FINAL-REPORT.MD (NT-021), TASK-QA-07 và TASK-ACD-01. Xem lộ trình tổng thể tại docs/tasks/tlcn-final-closure-plan.md.",
-      "updated_at": "2026-12-06"
+      "updated_at": "2027-01-02",
+      "commits": [
+        "eb692be7a1c2d17d8ee452a3b3c015eb864981be",
+        "2b6d2b874cd7b09b4d5dacb56a1610c9e8451842"
+      ]
     },
     {
       "id": "NT-013",
@@ -414,7 +421,14 @@
         "docs/tasks/tlcn-final-closure-plan.md"
       ],
       "notes": "Phụ thuộc TASK-FIN-05, TASK-DOC-04, TASK-DOC-05 theo DIR-027.",
-      "updated_at": "2026-12-19"
+      "updated_at": "2027-01-02",
+      "commits": [
+        "33ce140f3d3db0857fbe5fe127814e8272b6b239",
+        "49263fe191247f89485bfc65a9409f19f9773075",
+        "1447a47777fa7ec662d6d0af4f8d887671b7775e",
+        "254ce7e899a63ac241bb6a756e4db2926db6204c",
+        "8795933171f852854014709b7e422aecdc0bff2f"
+      ]
     },
     {
       "id": "NT-022",
@@ -1242,7 +1256,10 @@
         "docs/deliverables/TASK-ING-03-three-tier-discovery-implementation-visual-dossier.html"
       ],
       "notes": "Phụ thuộc TASK-ING-01; làm tiền đề cho TASK-ING-02 ở KLTN. Triển khai tại src/acdp/v2/ để giữ nguyên pipeline v1; đã kiểm chứng 13/13 pytest + ruff + upload manifest lên R2 (tavily 2.0%/mo, exa 0.8%/mo).",
-      "updated_at": "2026-11-23"
+      "updated_at": "2027-01-02",
+      "commits": [
+        "ebb7da91f27af8b873068af3e7fdb7d40fb8689b"
+      ]
     },
     {
       "id": "TASK-TST-01",
@@ -1287,10 +1304,15 @@
       "deliverables": [
         "docs/academic/Slide_BaoVe_TLCN.pptx",
         "docs/academic/Slide_BaoVe_TLCN.html",
-        "docs/academic/KichBan_Va_QA_BaoVe_TLCN.md"
+        "docs/academic/KichBan_Va_QA_BaoVe_TLCN.md",
+        "scripts/build_tlcn_slides.py",
+        "scripts/export_slides_to_pptx.py"
       ],
       "notes": "Hoàn tất 16 slide trên nền gốc RTIC - HCMUTE.png. Tệp nộp chính thức là Slide_BaoVe_TLCN.pptx (100% text, bảng và hình ảnh native sửa/chọn được trong PowerPoint kèm Speaker Notes); Slide_BaoVe_TLCN.html là bản nguồn dựng, không nộp.",
-      "updated_at": "2026-12-30"
+      "updated_at": "2027-01-02",
+      "commits": [
+        "4c0a9be771cab245adbc8867aed389513ba5dc34"
+      ]
     },
     {
       "id": "TASK-EVL-01",
@@ -1388,7 +1410,10 @@
         "docs/deliverables/TASK-SEC-00-pre-deployment-security-and-owasp-report-visual-dossier.html"
       ],
       "notes": "Hoàn tất OWASP Top 10 (2025/2026) & LLM10:2025 Hardening (Gates G2, G3, G4, G5, G7): Auth-Only /rag/chat & /query (401), MultiTierRateLimiter (AI 5/min + 30/day/user + 10 RPM global; Auth 10/min/IP; Public 60/min/IP), max_output_tokens=600 (Gemini/Groq/OpenRouter/LiteLLM), ẩn /docs /redoc /openapi.json khi ENVIRONMENT=production, Fail-Fast JWT Secret Check, OWASP Security Headers & Global Exception Masking (500). Kiểm chứng 18/18 pytest API PASSED và 0 lỗi ruff.",
-      "updated_at": "2026-11-24"
+      "updated_at": "2027-01-02",
+      "commits": [
+        "368bb5638f40f3313465a4974ab18cb058b7c6c1"
+      ]
     },
     {
       "id": "TASK-SEC-02",
@@ -1413,10 +1438,15 @@
         "apps/web/app/admin/page.tsx",
         "apps/web/app/copilot/page.tsx",
         "docs/deliverables/TASK-SEC-02-rbac-admin-api-and-portal-implementation.md",
-        "docs/deliverables/TASK-SEC-02-rbac-admin-api-and-portal-implementation-visual-dossier.html"
+        "docs/deliverables/TASK-SEC-02-rbac-admin-api-and-portal-implementation-visual-dossier.html",
+        "docs/deliverables/LOCAL-DEV-AND-ADMIN-DOCS-SETUP.md",
+        "scripts/seed_local_users.py"
       ],
       "notes": "Phụ thuộc TASK-SEC-01. Đã hoàn tất: tắt hoàn toàn /docs /redoc /openapi.json công khai (404), đồng bộ ADMIN_EMAILS -> admin, thêm require_admin/require_lecturer_or_admin, router /api/v1/admin/* (users, telemetry, cache/refresh, /api/v1/admin/docs), khóa UI /copilot và triển khai trang /admin.",
-      "updated_at": "2026-11-24"
+      "updated_at": "2027-01-02",
+      "commits": [
+        "368bb5638f40f3313465a4974ab18cb058b7c6c1"
+      ]
     },
     {
       "id": "TASK-SEC-03",
@@ -1443,6 +1473,30 @@
       ],
       "notes": "Hoàn tất CLI kiểm toán tự động 8 chốt G1–G8 (preflight 8/8 PASS trong 1309.86 ms trên 105 files; hỗ trợ --strict-prod, --env-file, --base-url, --probe-rate-limit, --out). Kiểm chứng 10/10 pytest PASSED (tests/test_security_audit_sec03.py), 0 lỗi ruff, mở đường cho TASK-QA-08 và TASK-TST-01.",
       "updated_at": "2026-11-29"
+    },
+    {
+      "id": "TASK-QA-00",
+      "title": "Rà soát khoảng trống và lập kế hoạch kiểm chứng các tác vụ TLCN và KLTN",
+      "cycle": "Cycle 07",
+      "scope": "TLCN -> KLTN",
+      "layer": "Academic & Ops",
+      "task_type": "Research & Theory",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "done",
+      "priority": "high",
+      "problem_statement": "Đối chiếu công việc đã lên kế hoạch với những bước kiểm chứng còn thiếu trong các chu kỳ 07–10.",
+      "acceptance_criteria": [
+        "Ghi nhận các khoảng trống và đề xuất đầu việc kiểm chứng trong báo cáo gốc."
+      ],
+      "deliverables": [
+        "docs/deliverables/TASK-QA-00-task-gap-audit.md"
+      ],
+      "notes": "Khôi phục theo trạng thái Complete của báo cáo ngày 25/11/2026. Trạng thái này chỉ áp dụng cho việc rà soát.",
+      "updated_at": "2027-01-02",
+      "commits": [
+        "58884841e41cb05aab6b7b463fdb6c6d7613a594"
+      ]
     },
     {
       "id": "TASK-QA-01",
@@ -1760,7 +1814,10 @@
         "docs/experiments/data/qa07-system-c-scorecard.json"
       ],
       "notes": "Hoàn tất bộ Golden QA v1 gồm 36 câu (30 positive + 6 negative/privacy, SHA-256 8de8b0b5...) bám sát Persona P1–P3, RTM (US-01..US-27) và góp ý GVHD (ADV-01..ADV-04). Đồng bộ payload Gold lên Qdrant Cloud (--sync-gold-payloads, 0 token embedding: 778 -> 581 points sạch, 24 cuộc thi) và nâng cấp Dual-Layer RAG v2 + Guardrail #4 Citation Enforcer. Kết quả Release Gate PASS 8/8: Faithfulness 0.9759 (>=0.90), Context Precision 1.0000 (>=0.85), Answer Relevance 0.9027 (>=0.85), Context Recall 0.9667 (>=0.80), Citation Presence 1.0000 (30/30), Citation Grounding 1.0000 (0 hallucinated URL), Negative Abstention 1.0000 (6/6), Latency P95 2360.2 ms (<=2500 ms). Tập dữ liệu thật từ CLB sẽ mở rộng ở KLTN (TASK-USR-01).",
-      "updated_at": "2026-12-06"
+      "updated_at": "2027-01-02",
+      "commits": [
+        "eb692be7a1c2d17d8ee452a3b3c015eb864981be"
+      ]
     },
     {
       "id": "TASK-QA-08",
@@ -1789,10 +1846,16 @@
         "docs/experiments/data/qa08-ci-data-gate-report.json",
         "docs/experiments/data/qa08-benchmark-results.json",
         "docs/deliverables/TASK-QA-08-ci-pipeline-and-dq-tests.md",
-        "docs/deliverables/TASK-QA-08-ci-pipeline-and-dq-tests-visual-dossier.html"
+        "docs/deliverables/TASK-QA-08-ci-pipeline-and-dq-tests-visual-dossier.html",
+        "tests/test_ci_gitignore_safety.py"
       ],
       "notes": "Hoàn tất CI/CD 3 job song song zero-secret (.github/workflows/ci-validation.yml) tách biệt khỏi keep-alive.yml: (1) Ruff 0 lỗi + Security G1-G8 (8/8 PASS, 1046.76 ms) + seed 20 cuộc thi qua ACDP_GOLD_LOCAL_DIR cho Pytest trên postgres:18.7-alpine3.23; (2) Offline Medallion Data Gate 4/4 PASS (Bronze DQ-01 + 412 + TamperTrap, Silver ODCS 19 rules DIR-022, Gold 50/50 + 19/19 BQ + 0.0 VND drift, 2-Pass Gold SHA-256 15/15 khớp 04e287aa...) với mean 2714.44 ms qua 3 lượt; (3) Next.js 16.4.6 tsc + build (12 routes). Kiểm chứng 5/5 pytest QA-08, 149/149 non-API pytest, và 6/6 offline API unit tests PASSED.",
-      "updated_at": "2026-12-06"
+      "updated_at": "2027-01-02",
+      "commits": [
+        "61b550bb10af300157e8b08b1bfa40e4a8b370e1",
+        "93f9d10e0a5f49920b3918dbf485a7aaadf0b82e",
+        "ebb7da91f27af8b873068af3e7fdb7d40fb8689b"
+      ]
     },
     {
       "id": "TASK-QA-09",
@@ -2023,7 +2086,12 @@
         "docs/deliverables/TASK-DOC-01-tlcn-complete-diagrams-and-report-polish.md"
       ],
       "notes": "Chuyển mở rộng sơ đồ BA/Sequence/FE mới sang KLTN theo DIR-027; TLCN cập nhật bộ sơ đồ cốt lõi trong report-diagrams/v2/ tại TASK-FIN-05.",
-      "updated_at": "2026-12-19"
+      "updated_at": "2027-01-02",
+      "commits": [
+        "a11db9d3a1d31b1d20834800b14d56e1bee60764",
+        "49263fe191247f89485bfc65a9409f19f9773075",
+        "1447a47777fa7ec662d6d0af4f8d887671b7775e"
+      ]
     },
     {
       "id": "TASK-AI-01",
@@ -2184,10 +2252,15 @@
         "Đánh giá và cấu hình thêm các MCP hữu ích cho stack ACDP (Playwright MCP cho E2E UI, DuckDB/PostgreSQL MCP, GitHub MCP)."
       ],
       "deliverables": [
-        "docs/tasks/task-registry.md"
+        "docs/tasks/task-registry.md",
+        ".agents/workflows/graphify.md",
+        "graphify-out/GRAPH_REPORT.md"
       ],
       "notes": "Deferred from TLCN to KLTN (Phase 2 / Cycle 09) per user decision (2026-11-30); personal productivity tooling.",
-      "updated_at": "2026-11-30"
+      "updated_at": "2027-01-02",
+      "commits": [
+        "8d12f492d4be7ce545a28da3e1e5867d06bace2e"
+      ]
     },
     {
       "id": "TASK-OPS-05",
@@ -2252,7 +2325,11 @@
         "docs/tasks/tlcn-final-closure-plan.md"
       ],
       "notes": "Đã nghiệm thu trên https://acdp-platform.vercel.app và https://acdp-api.onrender.com (8/8 Gates PASS). Mở khóa TASK-DOC-05 (chụp ảnh Web Production) và TASK-TST-01 (E2E Demo Day).",
-      "updated_at": "2026-12-06"
+      "updated_at": "2027-01-02",
+      "commits": [
+        "24f326ec353642bd4e167b269e8fbb4df74f9605",
+        "ebb7da91f27af8b873068af3e7fdb7d40fb8689b"
+      ]
     },
     {
       "id": "TASK-DOC-03",
@@ -2704,7 +2781,13 @@
         "tests/test_silver_delta_and_quality.py"
       ],
       "notes": "Task lõi Kỹ thuật Dữ liệu Cycle 12 theo DIR-027; mở khóa TASK-FIN-04.",
-      "updated_at": "2026-12-19"
+      "updated_at": "2027-01-02",
+      "commits": [
+        "7c46242d0c3c37ad719b109d4ba8bd304764790e",
+        "3881a24aadd020375f2c0379fb942eb243075591",
+        "61b550bb10af300157e8b08b1bfa40e4a8b370e1",
+        "35c26595391e6b948bf91f7e42a07fd18bb2b1f4"
+      ]
     },
     {
       "id": "TASK-FIN-02",
@@ -2732,7 +2815,10 @@
         "apps/web/app/competitions/[key]/page.tsx"
       ],
       "notes": "Thực hiện theo DIR-027; giữ nguyên toàn bộ chức năng Profile, Teams, Summary Sheet, Copilot, Admin.",
-      "updated_at": "2026-12-19"
+      "updated_at": "2027-01-02",
+      "commits": [
+        "7c46242d0c3c37ad719b109d4ba8bd304764790e"
+      ]
     },
     {
       "id": "TASK-FIN-03",
@@ -2759,7 +2845,11 @@
         "tests/api/test_rag_citations_and_scope.py"
       ],
       "notes": "Thực hiện theo DIR-027; mở khóa TASK-FIN-04.",
-      "updated_at": "2026-12-19"
+      "updated_at": "2027-01-02",
+      "commits": [
+        "7c46242d0c3c37ad719b109d4ba8bd304764790e",
+        "3881a24aadd020375f2c0379fb942eb243075591"
+      ]
     },
     {
       "id": "TASK-FIN-04",
@@ -2786,7 +2876,12 @@
         "docs/deliverables/TASK-FIN-04-pipeline-rerun-and-mock-dataset-visual-dossier.html"
       ],
       "notes": "Đã hoàn tất 2026-12-25: sửa 12 lỗi nghiệp vụ theo từng layer, cào bổ sung 4 nguồn mới (38/38 Bronze PASS), commit Silver Delta v0 (25 thật) -> v1 (+20 mock 2027 = 45) -> v2 (+14d Time Travel), Gold DQ-05 50/50 & 19/19 BQ PASS (0 URL lỗi), Qdrant dọn 174 orphan còn 488 vector (45/45 parity), Render/Vercel 8/8 OWASP gates PASS.",
-      "updated_at": "2026-12-25"
+      "updated_at": "2027-01-02",
+      "commits": [
+        "3881a24aadd020375f2c0379fb942eb243075591",
+        "61b550bb10af300157e8b08b1bfa40e4a8b370e1",
+        "93f9d10e0a5f49920b3918dbf485a7aaadf0b82e"
+      ]
     },
     {
       "id": "TASK-FIN-05",
@@ -2839,10 +2934,17 @@
         "apps/web/components/charts/SeasonalityChart.tsx",
         ".github/workflows/pipeline-discovery-refresh.yml",
         "docs/deliverables/TASK-FIN-06-thesis-code-alignment.md",
-        "docs/deliverables/TASK-FIN-06-thesis-code-alignment-visual-dossier.html"
+        "docs/deliverables/TASK-FIN-06-thesis-code-alignment-visual-dossier.html",
+        "tests/api/test_team_matching_unit.py",
+        "tests/api/test_rag_hybrid_rerank.py",
+        "tests/test_discovery_v2.py"
       ],
       "notes": "Hoàn tất 2027-01-01 theo yêu cầu đồng bộ mã nguồn với bản nộp THESIS-SUBMITTED-VER.md; giữ nguyên các ngoại lệ hạ tầng/phạm vi KLTN (Render Free, Groq qwen/qwen3.8-27b, ngân hàng đề thi, email nhắc hạn, fastembed optional, DIR-027 trung lập) kèm bảng ghi chú bảo vệ.",
-      "updated_at": "2027-01-01"
+      "updated_at": "2027-01-02",
+      "commits": [
+        "10f9df9750673b09dba3480efa2caa4cfc903ad1",
+        "ebb7da91f27af8b873068af3e7fdb7d40fb8689b"
+      ]
     },
     {
       "id": "TASK-FIN-07",
@@ -2880,7 +2982,10 @@
         "docs/deliverables/TASK-FIN-07-supplemental-pipeline-audit-and-fixes-visual-dossier.html"
       ],
       "notes": "Hoàn tất 2027-01-02 (Run ID: acdp-v2-supp-20270102T062754Z). Đã audit trực tiếp 35 nguồn thật (31 HTTP 200 OK, HaUI #68261 404, HCMC AI Challenge timeout, apex olp.vn timeout khắc phục bằng display_url https://www.olp.vn/, SETA Source 2 502 nhưng Source 1 YBox 200 OK).",
-      "updated_at": "2027-01-02"
+      "updated_at": "2027-01-02",
+      "commits": [
+        "3583b96e15fb4d8d6b6247dea0ac1ea7ade5ba84"
+      ]
     },
     {
       "id": "TASK-FIN-08",
@@ -2928,7 +3033,75 @@
         "docs/deliverables/TASK-FIN-08-portal-audit-redesign-and-r2-remediation-visual-dossier.html"
       ],
       "notes": "Hoàn tất 2027-01-02: Silver Delta R2 v4 (35 thực tế + 20 mô phỏng sạch; 22 bản ghi hết hạn đã về closed; SETA thay URL 502 bằng bài ybox.vn 200 OK), 15 Gold Parquets Bridge Diff 0.00 VND, Qdrant Cloud 55/55 (480 pts, Missing=0, Orphans=0), 36/36 pytest, 4/4 câu hỏi mẫu grounded=True (Gemini & Groq qwen/qwen3.8-27b), Next.js 16.4.6 build sạch (14 routes), Playwright 390/1440 Light/Dark 0 lỗi console 401/CSP, /robots.txt & /sitemap.xml HTTP 200.",
-      "updated_at": "2027-01-02"
+      "updated_at": "2027-01-02",
+      "commits": [
+        "9b9a25b9266d216ab12564a8ab2ad8f155316db9",
+        "b7178282a11c94727c896c6a5f2514e52db29ec2"
+      ]
+    },
+    {
+      "id": "TASK-FIN-09",
+      "title": "Chuyển dự phòng LLM giữa Gemini, Groq và OpenRouter cho Bronze, Silver và RAG",
+      "cycle": "Cycle 12",
+      "scope": "TLCN (Phase 1)",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung",
+      "status": "review",
+      "priority": "high",
+      "updated_at": "2027-01-02",
+      "layer": "Serving & Web",
+      "problem_statement": "Xử lý lỗi tạm thời khi gọi LLM, loại khóa Gemini trùng và chuyển sang nhà cung cấp kế tiếp. Kiểm tra riêng khả năng nhận diện lỗi 503 trong RAG và tách kiểm thử Bronze cần thư viện bổ sung.",
+      "acceptance_criteria": [
+        "Kiểm tra thứ tự dự phòng và xử lý lỗi 429, 503 bằng các kiểm thử độc lập với dịch vụ thật.",
+        "Xác minh kiểm thử mở rộng truy vấn Bronze thuộc nhóm heavy_extras và chạy riêng nhóm này."
+      ],
+      "deliverables": [
+        "src/acdp/config.py",
+        "src/acdp/v2/bronze_crawl.py",
+        "src/acdp/v2/silver_transform.py",
+        "src/acdp/api/services/rag_service.py",
+        "tests/test_llm_fallback_all_layers.py"
+      ],
+      "notes": "3090cbb bổ sung xử lý và kiểm thử. 76cf4dd chỉ thêm dấu heavy_extras cho một ca Bronze. Chưa nghiệm thu các yêu cầu điều phối theo hạn mức và bộ nhớ đệm của TASK-AI-01.",
+      "commits": [
+        "3090cbb161e7d4abac74ca266ce4971c0c4958ca",
+        "76cf4dd5ecb4b33678e268705e4afe92a4393a92"
+      ]
+    },
+    {
+      "id": "TASK-FIN-10",
+      "title": "Mở rộng Discovery, ưu tiên cuộc thi sắp diễn ra và loại trùng trước khi nạp dữ liệu",
+      "cycle": "Cycle 12",
+      "scope": "TLCN (Phase 1)",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung",
+      "status": "review",
+      "priority": "high",
+      "updated_at": "2027-01-02",
+      "layer": "Discovery",
+      "problem_statement": "Đọc nguồn JSON từ Devpost, CTFtime và Unstop, xếp hạng theo thời gian và giới hạn mức tập trung theo tên miền. Đối chiếu URL, tên và miền với Bronze và Silver, phân biệt bài phát động với bài tổng kết và giới hạn phạm vi nạp RAG theo khóa cuộc thi.",
+      "acceptance_criteria": [
+        "Kiểm tra bộ phân tích ba nguồn, truy vấn theo năm, lọc nhiễu và giới hạn theo miền gốc.",
+        "Kiểm tra chọn bản ghi khi trùng tên, lọc ứng viên đã có và nạp RAG theo danh sách khóa chỉ định."
+      ],
+      "deliverables": [
+        "src/acdp/v2/discovery.py",
+        "src/acdp/v2/discovery_sources.py",
+        "src/acdp/v2/entity_resolution.py",
+        "src/acdp/v2/flow/medallion_pipeline.py",
+        "src/acdp/v2/rag_ingest.py",
+        "src/acdp/v2/schemas.py",
+        "tests/test_discovery_v2.py",
+        "tests/test_entity_resolution_dq04.py",
+        "tests/test_medallion_pipeline_v2.py"
+      ],
+      "notes": "3090cbb bổ sung lọc trước khi thu thập và nạp theo khóa. c77f3ed mở rộng nguồn, xếp hạng và khử trùng. Chưa xác nhận lịch chạy trên cloud của TASK-ING-02.",
+      "commits": [
+        "3090cbb161e7d4abac74ca266ce4971c0c4958ca",
+        "c77f3ed0cf482ce6a6311a82059a1dd09121edca"
+      ]
     },
     {
       "id": "TASK-ING-04",
@@ -3055,6 +3228,121 @@
       ],
       "notes": "Bổ sung lấp khoảng trống phạm vi KLTN từ DangKy_DeTai_TLCN.md.",
       "updated_at": "2026-12-30"
+    },
+    {
+      "id": "TASK-SEC-04",
+      "title": "Phân quyền xem và tải CV theo chủ sở hữu và quan hệ đội thi",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "API tải CV hiện yêu cầu đăng nhập nhưng chưa kiểm tra quyền của người xem đối với từng hồ sơ. Cần áp dụng cùng một chính sách cho trang hồ sơ, yêu cầu gia nhập và danh sách thành viên.",
+      "research_questions": [],
+      "acceptance_criteria": [
+        "Chủ hồ sơ được đọc, thay và xóa CV của mình. Trưởng đội chỉ được xem CV của người đang ứng tuyển vào đúng đội mình quản lý. Thành viên cùng đội chỉ được xem khi chủ hồ sơ đồng ý. Từ chối khách và người dùng không liên quan.",
+        "FastAPI kiểm tra quyền trước khi đọc R2 hoặc cấp URL ký cho một tệp, thời hạn đề xuất 60–300 giây. Không công khai object, không cache chung nội dung riêng tư, không ghi URL ký vào log.",
+        "Kiểm tra cả liên kết CV, tên tệp và đường dẫn tải trong phản hồi hồ sơ và đội. Khi rút đơn, từ chối, rời đội hoặc thu hồi đồng ý, không cấp quyền mới theo quan hệ đã mất. Nếu cần thu hồi tức thì, truyền PDF qua API.",
+        "Bổ sung kiểm thử cho chủ sở hữu, khách, tài khoản khác, trưởng đội đúng và sai đội, đồng đội có và không có đồng ý. Xác nhận yêu cầu bị từ chối không đọc tệp từ R2."
+      ],
+      "deliverables": [
+        "src/acdp/api/routers/profile.py",
+        "src/acdp/api/routers/teams.py",
+        "tests/api/test_profile.py",
+        "tests/api/test_teams.py"
+      ],
+      "notes": "Ưu tiên trước khi nhận CV thật. Có thể triển khai độc lập với việc tách bucket. Đối chiếu TASK-SRV-01 và TASK-SEC-02.",
+      "updated_at": "2027-01-02"
+    },
+    {
+      "id": "TASK-CLD-11",
+      "title": "Tách CV và hồ sơ cá nhân sang bucket R2 riêng tư acdp-user-storage",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Cloud & Infra",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Dịch vụ CV đang dùng chung BUCKET_NAME với Lakehouse và lưu theo profiles/cv/{user_id}.pdf. Tách dữ liệu người dùng để giới hạn quyền truy cập và bảo toàn các CV đã tải lên.",
+      "research_questions": [],
+      "acceptance_criteria": [
+        "Cấu hình bucket riêng tư acdp-user-storage và thông tin xác thực giới hạn cho backend. Giữ acdp-lakehouse riêng tư cho Bronze, Silver và Gold. Chặn truy cập công khai và kiểm tra quyền giữa các bucket.",
+        "Lưu PDF theo users/{user_id}/cv.pdf hoặc khóa có phiên bản. PostgreSQL giữ chủ sở hữu, khóa object, tên gốc, dung lượng và ngày tải. Không lưu URL ký dài hạn.",
+        "Kiểm kê, sao chép, đối chiếu số tệp và checksum trước khi đổi tham chiếu. Hỗ trợ chạy lại và quay lui. Chỉ dọn bản cũ sau đối soát và phê duyệt.",
+        "Kiểm thử tải lên, xem, thay thế và xóa CV, kể cả lỗi giữa R2 và PostgreSQL. Xác minh CV cũ vẫn đọc được sau chuyển đổi và chính sách TASK-SEC-04 vẫn có hiệu lực."
+      ],
+      "deliverables": [
+        "src/acdp/api/services/cv_storage.py",
+        "src/acdp/api/db/models.py",
+        "src/acdp/config.py",
+        ".env.example",
+        "tests/api/test_profile.py"
+      ],
+      "notes": "Tên bucket là đề xuất. Nghiệm thu quyền theo TASK-SEC-04 trước khi mở cho người dùng thật.",
+      "updated_at": "2027-01-02"
+    },
+    {
+      "id": "TASK-CLD-12",
+      "title": "Tách bản sao lưu PostgreSQL sang bucket R2 riêng tư acdp-backups",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Cloud & Infra",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "high",
+      "problem_statement": "Luồng pg_dump của TASK-CLD-06 hiện sử dụng tiền tố backups/oltp trong bucket chung. Cần cô lập bản sao lưu khỏi dữ liệu phân tích, CV và nội dung công khai.",
+      "research_questions": [],
+      "acceptance_criteria": [
+        "Tách cấu hình và quyền cho acdp-backups, chỉ cho phép công việc sao lưu và phục hồi đã được cấp quyền. Không dùng quyền ghi media hay CV cho bản sao lưu.",
+        "Chuyển bản sao còn hạn sang postgresql/ theo quy trình có kiểm kê, xác minh checksum và phương án quay lui. Giữ lịch hiện có và chính sách lưu 30 ngày. Không xóa bản gốc trong lúc sao chép.",
+        "Thử khôi phục trên cơ sở dữ liệu cô lập, đối chiếu dữ liệu, kiểm tra dọn bản hết hạn chỉ trong phạm vi backup và xác nhận lỗi sao lưu được báo cáo."
+      ],
+      "deliverables": [
+        "src/acdp/v2/cloud_ops.py",
+        "src/acdp/config.py",
+        ".github/workflows/keep-alive.yml",
+        ".env.example"
+      ],
+      "notes": "Mở rộng TASK-CLD-06. Không thay đổi lịch CI/CD hoặc quyền truy cập của hệ thống đang chạy trong bước lập kế hoạch.",
+      "updated_at": "2027-01-02"
+    },
+    {
+      "id": "TASK-CLD-13",
+      "title": "Chuyển video hướng dẫn, poster và phụ đề từ Git sang Cloudflare R2 và CDN",
+      "cycle": "Cycle 09",
+      "scope": "KLTN (Phase 2)",
+      "layer": "Serving & Web",
+      "task_type": "Engineering",
+      "is_no_code": false,
+      "owner": "Hung & Duy",
+      "status": "todo",
+      "priority": "medium",
+      "problem_statement": "Tạm phục vụ bộ video V2 từ apps/web/public/tutorial/ đã có trong commit 4b1dfb2. Khi triển khai KLTN, tách các tệp media công khai khỏi gói web và các bucket riêng tư.",
+      "research_questions": [],
+      "acceptance_criteria": [
+        "Tạo acdp-media dành riêng cho nội dung công khai. Cấu hình tên miền CDN, CORS cho origin của web, kiểu nội dung MP4, WebP, WebVTT và cache theo phiên bản. Không bật public cho Lakehouse, CV hoặc bản sao lưu.",
+        "Tải cả ba tệp V2 lên tutorials/v2/, đối chiếu checksum. Dùng NEXT_PUBLIC_MEDIA_BASE_URL cho trình phát và liên kết tải, hỗ trợ đường dẫn local khi chưa cấu hình trong giai đoạn chuyển tiếp. Cập nhật CSP và crossorigin để phụ đề khác nguồn hoạt động.",
+        "Kiểm tra HTTP Range 206, tua, 8 chương, 32 đoạn phụ đề, tiếng, poster, tải xuống và Esc trên máy tính và điện thoại. Không yêu cầu MP4 trước khi mở trình phát.",
+        "Chỉ bỏ tệp lớn khỏi bản build và ngừng theo dõi trong Git sau khi xác minh CDN, có phương án quay lại phiên bản cũ và được duyệt. Không viết lại lịch sử Git."
+      ],
+      "deliverables": [
+        "apps/web/components/home/HomeTutorial.tsx",
+        "apps/web/app/page.tsx",
+        "apps/web/next.config.ts",
+        "docs/deliverables/acdp-home-video-v2.md"
+      ],
+      "notes": "Commit 4b1dfb2 là mốc bản tạm trong repo. Phần chuyển sang R2 vẫn chưa thực hiện. Không phụ thuộc việc di chuyển CV và bản sao lưu.",
+      "updated_at": "2027-01-02",
+      "commits": [
+        "4b1dfb2e30822109559aa7807728d92f4b386bcd"
+      ]
     }
   ]
 }
