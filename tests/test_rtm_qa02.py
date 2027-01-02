@@ -12,7 +12,7 @@ from acdp.v2 import rtm_audit as ra
 
 
 def test_rtm_audit_passes_100_pct_forward_and_zero_orphans() -> None:
-    """Verify 100% QA-03 BQ traceability, 40/40 API, 11/11 UI, and 0 unexplained orphan fields across 293 cols."""
+    """Verify 100% QA-03 BQ traceability, 40/40 API, 16/16 UI, and 0 unexplained orphan fields across 293 cols."""
     report = ra.run_rtm_audit()
     assert report.passed is True, f"Unexpected RTM audit errors: {report.errors}"
     assert report.total_user_stories == 27
@@ -35,7 +35,7 @@ def test_rtm_audit_passes_100_pct_forward_and_zero_orphans() -> None:
     assert m["oltp_columns"] == 82
     assert m["total_columns_audited"] == 293
     assert m["api_endpoints_traced"] == m["api_endpoints_total"] == 40
-    assert m["ui_routes_traced"] == m["ui_routes_total"] == 11
+    assert m["ui_routes_traced"] == m["ui_routes_total"] == 16
 
 
 def test_kimball_bus_matrix_completeness() -> None:
