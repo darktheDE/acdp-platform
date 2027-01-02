@@ -36,7 +36,9 @@ export default async function CopilotPage({
 
   let scopes: CompetitionScopeOption[] = [];
   try {
-    const res = await apiFetch<PaginatedCompetitionsDTO>("/api/v1/competitions?page_size=100");
+    const res = await apiFetch<PaginatedCompetitionsDTO>("/api/v1/competitions?page_size=100", {
+      next: { revalidate: 120 },
+    });
     scopes = buildCompetitionScopes(res.items);
   } catch {
     scopes = [];

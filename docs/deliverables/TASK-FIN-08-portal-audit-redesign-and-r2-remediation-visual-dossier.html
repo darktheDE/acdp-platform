@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TASK-FIN-08 | Visual Dossier — Audit, Redesign UI/UX &amp; R2 Remediation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            navy: '#1E3A8A',
+            coral: '#C2410C',
+            olive: '#15803D',
+            amber: '#B45309',
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased">
+  <header class="sticky top-0 z-20 border-b border-slate-800 bg-slate-950/90 backdrop-blur">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5">
+      <div class="flex items-center gap-3">
+        <span class="rounded-lg bg-blue-600/20 px-2.5 py-1 font-mono text-xs font-semibold text-blue-300 border border-blue-500/30">
+          Task ID: TASK-FIN-08
+        </span>
+        <span class="text-sm font-semibold text-slate-200 hidden sm:inline">
+          Cycle 12 · Audit, Redesign UI/UX &amp; Cloudflare R2 Remediation
+        </span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-300 border border-emerald-500/30">
+          DONE · 2027-01-02
+        </span>
+        <button
+          id="themeToggle"
+          type="button"
+          class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-medium text-slate-200 hover:bg-slate-800"
+        >
+          Light / Dark
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl space-y-8 px-5 py-8">
+    <!-- TIER 1: EXECUTIVE SUMMARY -->
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8">
+      <p class="font-mono text-xs uppercase tracking-wider text-orange-400">
+        Tier 1 · Executive Summary (1-Minute Scan)
+      </p>
+      <h1 class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+        ACDP Web Portal Audit, UI/UX Redesign &amp; R2 Data Lakehouse Remediation
+      </h1>
+      <p class="mt-2 max-w-3xl text-sm leading-relaxed text-slate-300">
+        Khắc phục trọn vẹn 24 hạng mục kiểm toán từ live site (UI/UX mobile &amp; dark mode, lỗi console 401, bookmark sync, SEO/CSP), nâng cấp giao diện theo chuẩn Luma / Linear / Vercel / Unstop và làm sạch dữ liệu trực tiếp trên Cloudflare R2 Silver Delta v4 cùng 15 Gold Parquets.
+      </p>
+
+      <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+          <p class="text-xs text-slate-400">Pytest &amp; Next.js Build</p>
+          <p class="mt-1 font-mono text-2xl font-bold text-emerald-400">34 / 34 PASS</p>
+          <p class="mt-1 text-xs text-slate-400">tsc 0 lỗi · build 2.5s · 14 routes</p>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+          <p class="text-xs text-slate-400">Console, CSP &amp; Mobile</p>
+          <p class="mt-1 font-mono text-2xl font-bold text-blue-400">0 Errors</p>
+          <p class="mt-1 text-xs text-slate-400">390/390 no overflow · Ctrl+K OK</p>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+          <p class="text-xs text-slate-400">R2 Silver Delta &amp; Gold</p>
+          <p class="mt-1 font-mono text-2xl font-bold text-orange-400">v4 · 0.00 VND</p>
+          <p class="mt-1 text-xs text-slate-400">35 thật + 20 mock · 15 Gold Parquet</p>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+          <p class="text-xs text-slate-400">SEO Endpoints &amp; Cache</p>
+          <p class="mt-1 font-mono text-2xl font-bold text-amber-400">HTTP 200</p>
+          <p class="mt-1 text-xs text-slate-400">robots.txt + sitemap 14 KB · ISR 120s</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TIER 2: INTERACTIVE ARCHITECTURE & CHARTS -->
+    <section class="space-y-6">
+      <div>
+        <p class="font-mono text-xs uppercase tracking-wider text-blue-400">
+          Tier 2 · Interactive Architecture &amp; Benchmark Charts
+        </p>
+        <h2 class="mt-1 text-xl font-bold">Kiến trúc End-to-End sau nâng cấp &amp; So sánh Trước / Sau</h2>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+        <h3 class="mb-4 text-sm font-semibold text-slate-200">Luồng dữ liệu &amp; giao diện sau TASK-FIN-08</h3>
+        <div class="mermaid">
+flowchart LR
+  D["R2 Silver Delta v4\n(35 thật + 20 mock sạch)"] --> SP["3 Silver Parquets\n(ZSTD + ODCS PASS)"]
+  SP --> GP["15 Gold Parquets\n(Bridge Diff = 0.00 VND)"]
+  GP --> API["FastAPI Gateway\ninclude_simulated param"]
+  API --> FE["Next.js 16 Portal\nSplit Hero · Bento · Ctrl+K"]
+  FE --> SEO["SEO + CSP + ISR\nrobots.txt · sitemap.xml · OG"]
+        </div>
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-2">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+          <h3 class="mb-3 text-sm font-semibold text-slate-200">Phân bố trạng thái dữ liệu R2 (Silver Delta v4)</h3>
+          <div class="h-64">
+            <canvas id="datasetChart"></canvas>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+          <h3 class="mb-3 text-sm font-semibold text-slate-200">Chỉ số lỗi &amp; kỹ thuật (Trước vs Sau)</h3>
+          <div class="h-64">
+            <canvas id="auditChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TIER 3: DEEP TECHNICAL SPECS & RUNBOOK -->
+    <section class="space-y-4">
+      <div>
+        <p class="font-mono text-xs uppercase tracking-wider text-emerald-400">
+          Tier 3 · Deep Technical Specifications &amp; Audit Logs
+        </p>
+        <h2 class="mt-1 text-xl font-bold">Chi tiết kỹ thuật theo từng phân hệ</h2>
+      </div>
+
+      <details open class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+        <summary class="cursor-pointer text-sm font-semibold text-slate-100">
+          1. Frontend Audit Fixes, Redesign Shell &amp; Homepage
+        </summary>
+        <div class="mt-3 space-y-2 text-xs leading-relaxed text-slate-300">
+          <p><strong>Chart &amp; Responsive:</strong> Mở khóa chiều cao mobile tại <code>ChartCard.tsx</code>, sửa tràn ngang <code>580/390 → 390/390</code> bằng <code>min-w-0</code>, gộp tháng giao kỳ <code>07/26</code> &amp; <code>08/26</code> ở <code>SeasonalityChart.tsx</code>, chống gãy dòng badge tại <code>OrganizerRanking.tsx</code>.</p>
+          <p><strong>Shell &amp; Discovery:</strong> <code>TopNav.tsx</code> kính mờ <code>h-16</code> kèm <code>CommandSearch.tsx</code> (<code>Ctrl+K</code>) và User Dropdown; Footer 4 cột tại <code>AppShell.tsx</code>; Split Hero 60/40 + Live Spotlight + <code>FeaturedTabs.tsx</code> + 5 Domain Cards + <code>HomeBentoGrid.tsx</code>.</p>
+          <p><strong>Logic &amp; SEO:</strong> Cờ phiên <code>localStorage</code> dứt điểm lỗi <code>401 /auth/refresh</code>; đồng bộ <code>bookmarkedKeys</code> qua <code>AuthProvider</code>; giữ <code>?next=</code> tại <code>/login</code>; thêm <code>not-found.tsx</code>, <code>robots.ts</code>, <code>sitemap.ts</code>, <code>generateMetadata</code> và header CSP.</p>
+        </div>
+      </details>
+
+      <details class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+        <summary class="cursor-pointer text-sm font-semibold text-slate-100">
+          2. Backend API, Mock Seed Consistency &amp; Cloudflare R2 Rebuild
+        </summary>
+        <div class="mt-3 space-y-2 text-xs leading-relaxed text-slate-300">
+          <p><strong>Dynamic Status:</strong> <code>_parse_expiry_date</code> hỗ trợ tháng+năm tiếng Anh/Việt (<code>December 2026</code>, <code>tháng 12 năm 2026</code>) và tự đóng cuộc thi năm cũ không có hạn chót; cập nhật 22 bản ghi hết hạn về <code>closed</code>.</p>
+          <p><strong>Mock Seed v2:</strong> Tách mốc hạn <code>open</code> Q1 2027 (<code>2027-01-20..2027-03-27</code>) &lt; <code>upcoming</code> Q2–Q3 2027 (<code>2027-05-05..2027-08-25</code>), tăng số mùa (<code>mùa 4 → 5</code>, <code>lần thứ 35 → 36</code>), đồng bộ tháng đầu tên (<code>August 2027 DataDNA</code>).</p>
+          <p><strong>API &amp; R2 Sync:</strong> Bổ sung query param <code>include_simulated</code> trên <code>/api/v1/analytics/overview</code> và <code>/api/v1/competitions</code>; thay URL chết 502 của SETA bằng bài <code>ybox.vn</code> HTTP 200; commit Silver Delta <code>v4</code>, 3 Silver Parquets và 15 Gold Parquets với <code>Bridge Diff = 0.00 VND</code>.</p>
+        </div>
+      </details>
+
+      <details class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+        <summary class="cursor-pointer text-sm font-semibold text-slate-100">
+          3. Verbatim Verification Logs
+        </summary>
+        <pre class="mt-3 overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-4 font-mono text-[11px] leading-relaxed text-emerald-300">DELTA COMMITTED: version=4, total_rows=55 (35 real + 20 clean mock)
+R2 VERIFY: total_competitions=55, open_competitions=13, total_prize_pool_vnd=8615091840, bridge_diff_vnd=0.0
+PYTEST: 34 passed, 7 warnings in 18.22s
+NEXT BUILD: Next.js 16.4.6 (Turbopack) | Compiled successfully in 2.5s | 14 routes
+PLAYWRIGHT: DASHBOARD_390 overflowX=False consoleErrs=0 | DETAIL_1440 cspErrs=[] | CTRL+K_MODAL_OPEN=True
+SEO: /robots.txt HTTP 200 (111 B) | /sitemap.xml HTTP 200 (13968 B)</pre>
+      </details>
+    </section>
+  </main>
+
+  <script>
+    mermaid.initialize({ startOnLoad: true, theme: 'dark' });
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      const isDark = document.documentElement.classList.contains('dark');
+      document.body.className = isDark
+        ? 'bg-slate-950 text-slate-100 antialiased'
+        : 'bg-stone-50 text-slate-900 antialiased';
+    });
+
+    new Chart(document.getElementById('datasetChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Đang mở (open)', 'Sắp mở (upcoming)', 'Đã đóng (closed)'],
+        datasets: [
+          { label: 'Dữ liệu thực tế (35)', data: [1, 1, 33], backgroundColor: '#3B82F6' },
+          { label: 'Mô phỏng 2027 (20)', data: [12, 8, 0], backgroundColor: '#F97316' }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#CBD5E1' } } },
+        scales: {
+          x: { stacked: true, ticks: { color: '#94A3B8' }, grid: { color: '#1E293B' } },
+          y: { stacked: true, ticks: { color: '#94A3B8' }, grid: { color: '#1E293B' } }
+        }
+      }
+    });
+
+    new Chart(document.getElementById('auditChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Console 401/route', 'Mobile overflow px', 'SEO 404 endpoints', 'Dead expired open/up'],
+        datasets: [
+          { label: 'Trước TASK-FIN-08', data: [1, 190, 2, 22], backgroundColor: '#EF4444' },
+          { label: 'Sau TASK-FIN-08', data: [0, 0, 0, 0], backgroundColor: '#22C55E' }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#CBD5E1' } } },
+        scales: {
+          x: { ticks: { color: '#94A3B8', font: { size: 10 } }, grid: { color: '#1E293B' } },
+          y: { ticks: { color: '#94A3B8' }, grid: { color: '#1E293B' } }
+        }
+      }
+    });
+  </script>
+</body>
+</html>

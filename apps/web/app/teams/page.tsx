@@ -62,27 +62,64 @@ export default function MyTeamsPage() {
 
   if (!user) {
     return (
-      <div className="mx-auto my-8 max-w-lg rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-center">
-        <Users className="mx-auto h-9 w-9 text-[var(--color-brand-primary)]" aria-hidden="true" />
-        <h1 className="mt-3 text-xl font-bold text-[var(--color-text-primary)]">
-          Quản lý &amp; In Thông tin Đội thi
-        </h1>
-        <p className="mt-2 text-sm text-[var(--color-text-muted)]">
-          Đăng nhập tài khoản để xem các đội bạn đã tạo hoặc tham gia, và xuất bản tóm tắt thông tin đội thi.
-        </p>
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
-          <Link
-            href="/login"
-            className="inline-flex min-h-10 items-center rounded-lg bg-[var(--color-brand-primary)] px-4 py-2 text-sm font-semibold text-white dark:text-slate-950"
-          >
-            Đăng nhập ngay
-          </Link>
-          <Link
-            href="/competitions"
-            className="inline-flex min-h-10 items-center rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface-subtle)]"
-          >
-            Khám phá cuộc thi
-          </Link>
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 lg:col-span-7">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-brand-primary)]/10 px-3 py-1 text-xs font-semibold text-[var(--color-brand-primary)]">
+            <Users className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Quy trình Lập &amp; Quản lý Đội thi</span>
+          </span>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-canvas)] p-4">
+              <p className="font-mono text-xs font-bold text-[var(--color-brand-primary)]">01</p>
+              <p className="mt-1.5 text-sm font-semibold text-[var(--color-text-primary)]">Chọn cuộc thi</p>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--color-text-muted)]">
+                Mở trang chi tiết cuộc thi để xem quy mô đội hợp lệ và các nhóm đang tuyển.
+              </p>
+            </div>
+            <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-canvas)] p-4">
+              <p className="font-mono text-xs font-bold text-[var(--color-brand-accent)]">02</p>
+              <p className="mt-1.5 text-sm font-semibold text-[var(--color-text-primary)]">Ghép kỹ năng</p>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--color-text-muted)]">
+                Xem tỷ lệ phù hợp kỹ năng, gửi đơn kèm Mini-CV và duyệt thành viên nhanh chóng.
+              </p>
+            </div>
+            <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-canvas)] p-4">
+              <p className="font-mono text-xs font-bold text-[var(--color-status-success)]">03</p>
+              <p className="mt-1.5 text-sm font-semibold text-[var(--color-text-primary)]">Xuất PDF đội</p>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--color-text-muted)]">
+                In hoặc lưu PDF chuẩn A4 gồm thông tin cuộc thi, thành viên và đường dẫn nguồn.
+              </p>
+            </div>
+          </div>
+          <p className="text-xs text-[var(--color-text-muted)]">
+            Gợi ý: Bạn vẫn có thể xem danh sách các đội đang tuyển công khai trực tiếp tại mục &ldquo;Tìm &amp; Lập đội thi&rdquo; trong từng trang chi tiết cuộc thi mà không cần đăng nhập.
+          </p>
+        </div>
+
+        <div className="flex flex-col justify-center rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-center lg:col-span-5">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-surface-subtle)] text-[var(--color-brand-primary)]">
+            <Users className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <h1 className="mt-4 text-xl font-bold text-[var(--color-text-primary)]">
+            Quản lý &amp; In Thông tin Đội thi
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-muted)]">
+            Đăng nhập tài khoản để xem các đội bạn đã tạo hoặc tham gia, và xuất bản tóm tắt thông tin đội thi.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+            <Link
+              href="/login?next=%2Fteams"
+              className="inline-flex min-h-11 items-center rounded-lg bg-[var(--color-brand-primary)] px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 dark:text-slate-950"
+            >
+              Đăng nhập ngay
+            </Link>
+            <Link
+              href="/competitions"
+              className="inline-flex min-h-11 items-center rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface-subtle)]"
+            >
+              Khám phá cuộc thi
+            </Link>
+          </div>
         </div>
       </div>
     );

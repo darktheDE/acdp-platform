@@ -1,11 +1,12 @@
 """Controlled derived mock dataset generator for demoing 2027 seasons & Delta Time Travel (TASK-FIN-04 / DIR-027).
 
-Derives synthetic demo competitions strictly from clean real crawled records (Silver Delta v0):
+Derives synthetic demo competitions strictly from clean real crawled records (Silver Delta v0/latest):
 - Preserves real official/reference HTTP(S) URLs (disambiguated via season_year=2027 or demo query param).
+- Deprioritizes known dead/unreachable URLs so demo records point to live 200 OK references.
 - Labels every synthetic record transparently with `(Mô phỏng 2027)` / `[Dữ liệu mô phỏng Demo 2027]`.
+- Keeps edition/season numbers, leading month names, and summary years consistent with 2027 deadlines.
+- Ensures strict chronology: all `open` deadlines precede all `upcoming` registration starts/deadlines.
 - Inherits `bronze_key` lineage from its real base so Bronze-to-Silver traceability remains 100%.
-- Defaults to 20 derived competitions: 12 `open` (Q1 2027) + 8 `upcoming` (Q2-Q3 2027).
-- Supports Silver Delta Lake versioning: v0 (real) -> v1 (+20 mock) -> v2 (+14d deadline update) -> restore v0.
 """
 
 from __future__ import annotations
@@ -33,6 +34,33 @@ MOCK_TAGLINE_PREFIX = "[Dữ liệu mô phỏng Demo 2027]"
 MOCK_NAME_SUFFIX = "(Mô phỏng 2027)"
 
 _YEAR_IN_NAME_RE = re.compile(r"\b202[456]\b")
+_MUA_RE = re.compile(r"\b(mùa)\s+(\d+)\b", flags=re.IGNORECASE)
+_LAN_THU_RE = re.compile(r"\b(lần\s+thứ)\s+(\d+)\b", flags=re.IGNORECASE)
+
+_ENGLISH_MONTHS = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
+_LEADING_EN_MONTH_RE = re.compile(
+    r"^(January|February|March|April|May|June|July|August|September|October|November|December)\b",
+    flags=re.IGNORECASE,
+)
+
+_DEPRIORITIZED_URL_SUBSTRINGS = (
+    "haui.edu.vn/vn/thong-bao/to-chuc-cuoc-thi-olympic-tin-hoc-sinh-vien-olympic-tri-tue-nhan-tao-sinh-vien-lap-trinh-sinh-vien-quoc-te-icpc-va-sinh-vien-voi-an-toan-thong-tin-cap-dai-hoc-nam-2026/68261",
+    "ai-hackathon.seta-international.com",
+    "aichallenge.hochiminhcity.gov.vn",
+)
 
 
 def is_derived_mock(comp: Competition) -> bool:
@@ -42,6 +70,11 @@ def is_derived_mock(comp: Competition) -> bool:
         or MOCK_NAME_SUFFIX.lower() in comp.name.lower()
         or MOCK_TAGLINE_PREFIX.lower() in (comp.tagline or "").lower()
     )
+
+
+def _is_deprioritized_base_url(comp: Competition) -> bool:
+    combined = f"{comp.url or ''} {comp.source_url or ''}".lower()
+    return any(tok in combined for tok in _DEPRIORITIZED_URL_SUBSTRINGS)
 
 
 def _with_query_param(url: str, key: str, value: str) -> str:
@@ -60,14 +93,31 @@ def _with_query_param(url: str, key: str, value: str) -> str:
     )
 
 
-def _format_mock_name(base_name: str, track_idx: int | None = None) -> str:
+def _increment_edition_numbers(text: str) -> str:
+    text = _MUA_RE.sub(lambda m: f"{m.group(1)} {int(m.group(2)) + 1}", text)
+    text = _LAN_THU_RE.sub(lambda m: f"{m.group(1)} {int(m.group(2)) + 1}", text)
+    return text
+
+
+def _format_mock_name(
+    base_name: str,
+    *,
+    target_month: int | None = None,
+    track_idx: int | None = None,
+) -> str:
     cleaned = re.sub(r"\s*\(Mô phỏng 2027\)\s*$", "", base_name.strip(), flags=re.IGNORECASE)
-    if _YEAR_IN_NAME_RE.search(cleaned):
+    had_older_year = bool(_YEAR_IN_NAME_RE.search(cleaned))
+    if had_older_year:
         updated = _YEAR_IN_NAME_RE.sub("2027", cleaned, count=1)
+        updated = _increment_edition_numbers(updated)
     elif "2027" in cleaned:
         updated = cleaned
     else:
         updated = f"{cleaned} 2027"
+    if target_month is not None and 1 <= target_month <= 12:
+        month_name = _ENGLISH_MONTHS[target_month - 1]
+        if _LEADING_EN_MONTH_RE.match(updated):
+            updated = _LEADING_EN_MONTH_RE.sub(month_name, updated, count=1)
     if track_idx is not None:
         updated = f"{updated} – Mùa mở rộng #{track_idx}"
     return f"{updated} {MOCK_NAME_SUFFIX}"
@@ -85,7 +135,8 @@ def generate_derived_mock_competitions(
     Guarantees:
     - Zero `competition_key` collision with `real_competitions` or within the generated batch.
     - All dates strictly within [2026, 2027] and chronologically ordered (ODCS C05, C06).
-    - Exactly `open_count` records in `open` status and `count - open_count` in `upcoming` status.
+    - Exactly `open_count` records in `open` status (Q1 2027) and `count - open_count` in `upcoming` (May-Sep 2027).
+    - Strict separation: `max(open deadlines) < min(upcoming deadlines)`.
     """
     pure_real = [c for c in real_competitions if not is_derived_mock(c)]
     if not pure_real:
@@ -95,7 +146,6 @@ def generate_derived_mock_competitions(
     open_target = max(0, min(open_count, count))
 
     ref = reference_date or date.today()
-    # Keep all dates strictly inside [2026, 2027] regardless of run date in late 2026 / early 2027.
     anchor_open_start = max(date(2026, 12, 1), min(ref - timedelta(days=7), date(2027, 1, 15)))
     existing_keys = {
         c.competition_key or compute_competition_key(normalize_canonical_url(c.url, c.name), season_year=c.season_year)
@@ -104,7 +154,11 @@ def generate_derived_mock_competitions(
     used_keys = set(existing_keys)
     ordered_bases = sorted(
         pure_real,
-        key=lambda c: (1 if c.season_year == 2027 else 0, c.name.lower()),
+        key=lambda c: (
+            1 if _is_deprioritized_base_url(c) else 0,
+            1 if c.season_year == 2027 else 0,
+            c.name.lower(),
+        ),
     )
 
     derived: list[Competition] = []
@@ -128,7 +182,6 @@ def generate_derived_mock_competitions(
             cand_key = compute_competition_key(candidate_url, season_year=season_year)
             track_idx = idx + 1 if round_num > 0 else None
 
-        # Safety loop in case of any unusual collision
         salt = 1
         while cand_key in used_keys:
             candidate_url = normalize_canonical_url(
@@ -141,26 +194,28 @@ def generate_derived_mock_competitions(
         used_keys.add(cand_key)
 
         if is_open:
-            # 12 open competitions: deadlines spread across Jan–Mar 2027
+            # 12 open competitions: deadlines spread strictly in Q1 2027 (Jan 20 – Mar 28)
             reg_start_dt = anchor_open_start
-            reg_deadline_dt = date(2027, 1, 18) + timedelta(days=idx * 6)
-            if reg_deadline_dt > date(2027, 4, 25):
-                reg_deadline_dt = date(2027, 4, 25)
+            reg_deadline_dt = min(date(2027, 1, 20) + timedelta(days=idx * 6), date(2027, 3, 28))
             event_start_dt = reg_deadline_dt + timedelta(days=7)
             event_end_dt = min(event_start_dt + timedelta(days=21), date(2027, 12, 20))
             status = "open"
         else:
-            # 8 upcoming competitions: registration starts Feb–Jun 2027, deadlines Apr–Sep 2027
+            # 8 upcoming competitions: registration starts Apr–Jul 2027, deadlines May–Sep 2027
             up_idx = idx - open_target
-            reg_start_dt = date(2027, 2, 15) + timedelta(days=up_idx * 18)
-            reg_deadline_dt = reg_start_dt + timedelta(days=35)
+            reg_start_dt = date(2027, 4, 5) + timedelta(days=up_idx * 16)
+            reg_deadline_dt = min(reg_start_dt + timedelta(days=30), date(2027, 11, 15))
             event_start_dt = reg_deadline_dt + timedelta(days=10)
             event_end_dt = min(event_start_dt + timedelta(days=25), date(2027, 12, 28))
             status = "upcoming"
 
         base_tagline = (base.tagline or f"Phái sinh từ {base.name}").strip()
         tagline = f"{MOCK_TAGLINE_PREFIX} {base_tagline}"
-        mock_name = _format_mock_name(base.name, track_idx=track_idx)
+        mock_name = _format_mock_name(
+            base.name,
+            target_month=reg_deadline_dt.month,
+            track_idx=track_idx,
+        )
         stages = [
             TimelineStage(
                 stage_name="Mở đăng ký & Nộp hồ sơ",
@@ -184,9 +239,11 @@ def generate_derived_mock_competitions(
             f" [Bản ghi mô phỏng Demo 2027 phái sinh từ '{base.name}'; "
             "giữ nguyên đường dẫn tham khảo gốc để bảo đảm tính xác thực nguồn.]"
         )
-        summary_text = (base.summary or base.name).strip()
-        if "[Bản ghi mô phỏng Demo 2027" not in summary_text:
-            summary_text = f"{summary_text}{summary_suffix}"
+        raw_summary = (base.summary or base.name).strip()
+        if "[Bản ghi mô phỏng Demo 2027" in raw_summary:
+            raw_summary = raw_summary.split("[Bản ghi mô phỏng Demo 2027", 1)[0].strip()
+        shifted_summary = _YEAR_IN_NAME_RE.sub("2027", raw_summary)
+        summary_text = f"{shifted_summary}{summary_suffix}"
 
         mock_comp = base.model_copy(
             update={

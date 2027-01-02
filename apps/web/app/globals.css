@@ -63,6 +63,48 @@ body {
   font-family: var(--font-sans);
 }
 
+.bg-dot-grid {
+  background-image: radial-gradient(color-mix(in srgb, var(--color-border) 95%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.hero-ambient {
+  background-image:
+    radial-gradient(60% 55% at 15% 15%, color-mix(in srgb, var(--color-brand-primary) 9%, transparent), transparent 70%),
+    radial-gradient(45% 50% at 88% 20%, color-mix(in srgb, var(--color-brand-accent) 8%, transparent), transparent 72%);
+}
+
+.dark .hero-ambient {
+  background-image:
+    radial-gradient(60% 55% at 15% 15%, color-mix(in srgb, var(--color-brand-primary) 14%, transparent), transparent 70%),
+    radial-gradient(45% 50% at 88% 20%, color-mix(in srgb, var(--color-brand-accent) 10%, transparent), transparent 72%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes acdp-fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-fade-up {
+    animation: acdp-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-fade-up-delay-1 {
+    animation: acdp-fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  }
+
+  .animate-fade-up-delay-2 {
+    animation: acdp-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+  }
+}
+
 .visually-hidden:where(:not(:focus-within, :active)) {
   position: absolute !important;
   clip-path: inset(50%) !important;

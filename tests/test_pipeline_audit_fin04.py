@@ -453,3 +453,130 @@ def test_display_url_preserves_www_without_overwriting_source2(tmp_path: Path) -
         assert detail.display_url == "https://www.olp.vn/"
     finally:
         con.close()
+
+
+def test_expiry_date_month_year_and_past_season_auto_close() -> None:
+    """English/Vietnamese month+year deadlines and undated past-year contests auto-close dynamically."""
+    ref = date(2027, 1, 2)
+    assert gold._parse_expiry_date("December 2026") == date(2026, 12, 31)
+    assert gold._parse_expiry_date("tháng 12 năm 2026") == date(2026, 12, 31)
+    assert gold._parse_expiry_date("Nov 2026") == date(2026, 11, 30)
+
+    assert (
+        gold.resolve_effective_registration_status(
+            "upcoming",
+            "December 2026",
+            reference_date=ref,
+            name="Qualcomm Vietnam Innovation Challenge 2027",
+        )
+        == "closed"
+    )
+    assert (
+        gold.resolve_effective_registration_status(
+            "open",
+            None,
+            reference_date=ref,
+            name="DS2S Hackathon 2026",
+        )
+        == "closed"
+    )
+    assert (
+        gold.resolve_effective_registration_status(
+            "open",
+            "25/01/2027",
+            reference_date=ref,
+            name="GEFE 2027 Humanlog Hackathon",
+        )
+        == "open"
+    )
+    assert (
+        gold.resolve_effective_registration_status(
+            "upcoming",
+            None,
+            reference_date=ref,
+            name="Cuộc thi Olympic Trí tuệ nhân tạo Quốc tế (IAIO) 2027",
+        )
+        == "upcoming"
+    )
+
+
+def test_mock_seed_chronology_editions_and_month_alignment() -> None:
+    """Verify mock_seed keeps open deadlines strictly before upcoming, bumps editions, and aligns months."""
+    bases = [
+        Competition(
+            name="Data for Life mùa 4 - 2026",
+            url="https://dataforlife.vn",
+            summary="Cuộc thi dữ liệu năm 2026 dành cho sinh viên.",
+            category=["Data Science"],
+            target_audience="Sinh viên đại học",
+            season_year=2026,
+            bronze_key="bronze/dataforlife.vn/year=2026/month=11/day=23/1.html",
+        ),
+        Competition(
+            name="November 2026 DataDNA Challenge",
+            url="https://datadna.example.org",
+            summary="Analytics challenge 2026 for students.",
+            category=["Data Analytics"],
+            target_audience="Sinh viên đại học",
+            season_year=2026,
+            bronze_key="bronze/datadna.example.org/year=2026/month=11/day=23/2.html",
+        ),
+        Competition(
+            name="Olympic Tin học lần thứ 35 năm 2026",
+            url="https://www.olp.vn/",
+            summary="Kỳ thi Olympic Tin học lần thứ 35 năm 2026.",
+            category=["Competitive Programming"],
+            target_audience="Sinh viên đại học",
+            season_year=2026,
+            bronze_key="bronze/olp.vn/year=2026/month=11/day=23/3.html",
+        ),
+    ]
+    mocks = mock_seed.generate_derived_mock_competitions(
+        bases, count=6, open_count=3, reference_date=date(2027, 1, 2)
+    )
+    open_dls = [m.registration_deadline_date for m in mocks if m.registration_status == "open"]
+    up_dls = [m.registration_deadline_date for m in mocks if m.registration_status == "upcoming"]
+    assert open_dls and up_dls
+    assert max(d for d in open_dls if d) < min(d for d in up_dls if d)
+
+    dfl = next(m for m in mocks if "data for life" in m.name.lower())
+    assert "mùa 5" in dfl.name.lower()
+    assert "năm 2027" in dfl.summary
+
+    olp = next(m for m in mocks if "olympic" in m.name.lower())
+    assert "lần thứ 36" in olp.name.lower()
+
+    aligned = mock_seed._format_mock_name("November 2026 DataDNA Challenge", target_month=5)
+    assert aligned.startswith("May 2027 DataDNA Challenge")
+
+
+def test_gold_queries_include_simulated_filter_and_bridge_parity(tmp_path: Path) -> None:
+    """Verify include_simulated=False excludes derived mock records and maintains exact bridge parity."""
+    real_bases = _build_mock_seed_bases()
+    for i, c in enumerate(real_bases):
+        real_bases[i] = c.model_copy(update={"total_prize_pool": "100.000.000 VNĐ"})
+    mocks = mock_seed.generate_derived_mock_competitions(
+        real_bases, count=4, open_count=2, reference_date=date(2027, 1, 2)
+    )
+    gold_dir = tmp_path / "gold_sim"
+    gold.build_gold_star_schema(db_path=None, competitions=real_bases + mocks, gold_dir=gold_dir, sync_r2=False)
+
+    con = duckdb.connect(":memory:")
+    try:
+        for pq_file in gold_dir.glob("*.parquet"):
+            con.execute(f"CREATE VIEW {pq_file.stem} AS SELECT * FROM read_parquet('{pq_file.as_posix()}')")
+        gold_queries.invalidate_gold_mart_cache()
+
+        ov_all = gold_queries.fetch_analytics_overview(con, include_simulated=True)
+        ov_real = gold_queries.fetch_analytics_overview(con, include_simulated=False)
+        assert ov_all.kpi.total_competitions == len(real_bases) + len(mocks)
+        assert ov_real.kpi.total_competitions == len(real_bases)
+        assert ov_real.kpi.total_prize_pool_vnd == sum(d.allocated_prize_vnd for d in ov_real.domains)
+
+        _, total_all = gold_queries.fetch_competitions(con, include_simulated=True)
+        items_real, total_real = gold_queries.fetch_competitions(con, include_simulated=False)
+        assert total_all == len(real_bases) + len(mocks)
+        assert total_real == len(real_bases)
+        assert all("(Mô phỏng" not in it.name for it in items_real)
+    finally:
+        con.close()

@@ -61,9 +61,9 @@ export class ApiError extends Error {
 
 export async function apiFetch<T>(
   path: string,
-  options: RequestInit & { token?: string | null } = {},
+  options: RequestInit & { token?: string | null; next?: { revalidate?: number | false; tags?: string[] } } = {},
 ): Promise<T> {
-  const { token, headers, ...rest } = options;
+  const { token, headers, next, ...rest } = options;
   const reqHeaders = new Headers(headers);
   if (!reqHeaders.has("Content-Type") && rest.body && !(rest.body instanceof FormData)) {
     reqHeaders.set("Content-Type", "application/json");
@@ -72,12 +72,17 @@ export async function apiFetch<T>(
     reqHeaders.set("Authorization", `Bearer ${token}`);
   }
 
-  const res = await fetch(`${getApiBaseUrl()}${path}`, {
+  const fetchInit: RequestInit & { next?: { revalidate?: number | false; tags?: string[] } } = {
     ...rest,
     headers: reqHeaders,
     credentials: "include",
-    cache: rest.cache ?? "no-store",
-  });
+    cache: rest.cache ?? (next ? undefined : "no-store"),
+  };
+  if (next) {
+    fetchInit.next = next;
+  }
+
+  const res = await fetch(`${getApiBaseUrl()}${path}`, fetchInit);
 
   if (!res.ok) {
     let detail = `HTTP ${res.status}`;

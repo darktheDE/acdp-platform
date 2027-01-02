@@ -35,6 +35,18 @@ interface TermAggRow {
   total_prize_vnd: number;
 }
 
+interface MonthlyAggRow {
+  label: string;
+  year: number;
+  month: number;
+  competition_count: number;
+  total_prize_vnd: number;
+  academic_year: string;
+  academic_term: string;
+  termLabel: string;
+  dominantCount: number;
+}
+
 export function SeasonalityChart({ data }: { data: SeasonalityMetricDTO[] }) {
   const [mounted, setMounted] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("month");
@@ -43,17 +55,61 @@ export function SeasonalityChart({ data }: { data: SeasonalityMetricDTO[] }) {
     setMounted(true);
   }, []);
 
-  const monthlyData = useMemo(
-    () =>
-      data
-        .filter((s) => s.year !== null && s.month !== null)
-        .map((s) => ({
-          ...s,
+  const monthlyData = useMemo<MonthlyAggRow[]>(() => {
+    const grouped = new Map<string, MonthlyAggRow & { termCounts: Map<string, number>; terms: string[]; years: string[] }>();
+    for (const s of data) {
+      if (s.year === null || s.month === null) continue;
+      const key = `${s.year}-${String(s.month).padStart(2, "0")}`;
+      const term = s.academic_term || "Chưa rõ";
+      const acadYear = s.academic_year || "Chưa rõ";
+      const existing = grouped.get(key);
+      if (existing) {
+        existing.competition_count += s.competition_count;
+        existing.total_prize_vnd += s.total_prize_vnd;
+        existing.termCounts.set(term, (existing.termCounts.get(term) ?? 0) + s.competition_count);
+        if (!existing.terms.includes(term)) existing.terms.push(term);
+        if (!existing.years.includes(acadYear)) existing.years.push(acadYear);
+      } else {
+        grouped.set(key, {
           label: `${String(s.month).padStart(2, "0")}/${String(s.year).slice(-2)}`,
-          termLabel: s.academic_term || "Chưa rõ",
-        })),
-    [data],
-  );
+          year: s.year,
+          month: s.month,
+          competition_count: s.competition_count,
+          total_prize_vnd: s.total_prize_vnd,
+          academic_year: acadYear,
+          academic_term: term,
+          termLabel: term,
+          dominantCount: s.competition_count,
+          termCounts: new Map([[term, s.competition_count]]),
+          terms: [term],
+          years: [acadYear],
+        });
+      }
+    }
+    return Array.from(grouped.values())
+      .map((row) => {
+        let dominantTerm = row.academic_term;
+        let maxCnt = -1;
+        for (const [t, cnt] of row.termCounts.entries()) {
+          if (cnt > maxCnt) {
+            maxCnt = cnt;
+            dominantTerm = t;
+          }
+        }
+        return {
+          label: row.label,
+          year: row.year,
+          month: row.month,
+          competition_count: row.competition_count,
+          total_prize_vnd: row.total_prize_vnd,
+          academic_year: row.years.join(" / "),
+          academic_term: dominantTerm,
+          termLabel: row.terms.join(" / "),
+          dominantCount: maxCnt,
+        };
+      })
+      .sort((a, b) => (a.year !== b.year ? a.year - b.year : a.month - b.month));
+  }, [data]);
 
   const termData = useMemo<TermAggRow[]>(() => {
     const grouped = new Map<string, TermAggRow>();
@@ -123,7 +179,7 @@ export function SeasonalityChart({ data }: { data: SeasonalityMetricDTO[] }) {
             <button
               type="button"
               onClick={() => setViewMode("month")}
-              className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+              className={`min-h-9 rounded-md px-3 py-1 font-medium transition-colors ${
                 viewMode === "month"
                   ? "bg-[var(--color-brand-primary)] text-white dark:text-slate-950"
                   : "text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
@@ -134,7 +190,7 @@ export function SeasonalityChart({ data }: { data: SeasonalityMetricDTO[] }) {
             <button
               type="button"
               onClick={() => setViewMode("term")}
-              className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+              className={`min-h-9 rounded-md px-3 py-1 font-medium transition-colors ${
                 viewMode === "term"
                   ? "bg-[var(--color-brand-primary)] text-white dark:text-slate-950"
                   : "text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
@@ -190,8 +246,8 @@ export function SeasonalityChart({ data }: { data: SeasonalityMetricDTO[] }) {
                     }}
                   />
                   <Bar dataKey="competition_count" name="Số cuộc thi" radius={[4, 4, 0, 0]}>
-                    {monthlyData.map((entry, idx) => (
-                      <Cell key={`month-cell-${entry.label}-${idx}`} fill={getTermColor(entry.academic_term)} />
+                    {monthlyData.map((entry) => (
+                      <Cell key={`month-cell-${entry.label}`} fill={getTermColor(entry.academic_term)} />
                     ))}
                   </Bar>
                 </BarChart>

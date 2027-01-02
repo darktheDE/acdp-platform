@@ -181,30 +181,81 @@ export function CopilotWorkspace({
   }
 
   if (!user || !accessToken) {
+    const nextHref = `/login?next=${encodeURIComponent(
+      initialDomain || initialQuestion
+        ? `/copilot?${new URLSearchParams({
+            ...(initialDomain ? { domain: initialDomain } : {}),
+            ...(initialQuestion ? { q: initialQuestion } : {}),
+          }).toString()}`
+        : "/copilot",
+    )}`;
+
     return (
-      <div className="mx-auto my-8 max-w-lg rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-surface-subtle)] text-[var(--color-brand-primary)]">
-          <Lock className="h-6 w-6" aria-hidden="true" />
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 lg:col-span-7">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[var(--color-brand-primary)]/10 px-3 py-1 text-xs font-semibold text-[var(--color-brand-primary)]">
+            <Bot className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Xem trước cách Trợ lý trả lời</span>
+          </div>
+          <div className="space-y-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-canvas)] p-4 text-xs">
+            <div className="ml-auto max-w-md rounded-xl bg-[var(--color-brand-primary)] px-3.5 py-2.5 text-white dark:text-slate-950">
+              {initialQuestion || "Zalo AI Challenge có cơ cấu giải thưởng và quy mô đội thế nào?"}
+            </div>
+            <div className="space-y-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5 text-[var(--color-text-primary)]">
+              <p className="leading-relaxed">
+                Hệ thống đối chiếu trực tiếp từ văn bản thể lệ chính thức của Ban tổ chức, tóm tắt rõ <strong>đối tượng, số lượng thành viên, hạn chót</strong> và đính kèm liên kết gốc ngay dưới câu trả lời để bạn tự xác thực.
+              </p>
+              <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
+                <span className="inline-flex items-center gap-1 rounded-md border border-[var(--color-border)] px-2 py-0.5 font-mono text-[var(--color-brand-primary)]">
+                  <span>challenge.zalo.ai</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-md border border-[var(--color-border)] px-2 py-0.5 font-mono text-[var(--color-brand-primary)]">
+                  <span>itconsultantchallenge.org</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-xs font-semibold text-[var(--color-text-muted)]">Câu hỏi gợi ý:</p>
+            <div className="flex flex-wrap gap-2">
+              {SAMPLE_PROMPTS.map((sample) => (
+                <span
+                  key={sample}
+                  className="rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] px-3 py-1.5 text-xs text-[var(--color-text-primary)]"
+                >
+                  {sample}
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
-        <h2 className="mt-3 text-xl font-bold text-[var(--color-text-primary)]">
-          Đăng nhập để hỏi đáp Trợ lý Thể lệ
-        </h2>
-        <p className="mt-2 text-sm text-[var(--color-text-muted)]">
-          Đăng nhập tài khoản sinh viên để đặt câu hỏi trực tiếp về thể lệ cuộc thi, lưu lịch sử tra cứu cá nhân và sử dụng hạn mức AI miễn phí hằng ngày.
-        </p>
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-          <Link
-            href="/login"
-            className="inline-flex min-h-10 items-center rounded-lg bg-[var(--color-brand-primary)] px-4 py-2 text-sm font-semibold text-white dark:text-slate-950"
-          >
-            Đăng nhập / Đăng ký ngay
-          </Link>
-          <Link
-            href="/competitions"
-            className="inline-flex min-h-10 items-center rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface-subtle)]"
-          >
-            Xem danh sách cuộc thi
-          </Link>
+
+        <div className="flex flex-col justify-center rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-center lg:col-span-5">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-surface-subtle)] text-[var(--color-brand-primary)]">
+            <Lock className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <h2 className="mt-4 text-xl font-bold text-[var(--color-text-primary)]">
+            Đăng nhập để hỏi đáp Trợ lý Thể lệ
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-muted)]">
+            Đăng nhập tài khoản để đặt câu hỏi trực tiếp về thể lệ cuộc thi, lưu lịch sử tra cứu cá nhân và sử dụng hạn mức AI miễn phí hằng ngày.
+          </p>
+          <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+            <Link
+              href={nextHref}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--color-brand-primary)] px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 dark:text-slate-950"
+            >
+              Đăng nhập / Đăng ký
+            </Link>
+            <Link
+              href="/competitions"
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface-subtle)]"
+            >
+              Xem danh sách cuộc thi
+            </Link>
+          </div>
         </div>
       </div>
     );

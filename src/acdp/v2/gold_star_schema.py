@@ -940,6 +940,36 @@ def classify_organizer_tier(name: str) -> str:
     return "Unknown"
 
 
+_VI_MONTH_YEAR_RE = re.compile(r"^tháng\s*(\d{1,2})\s*(?:năm|,|/|-|\s)\s*(\d{4})$", flags=re.IGNORECASE)
+_EN_MONTH_YEAR_MAP = {
+    "jan": 1,
+    "january": 1,
+    "feb": 2,
+    "february": 2,
+    "mar": 3,
+    "march": 3,
+    "apr": 4,
+    "april": 4,
+    "may": 5,
+    "jun": 6,
+    "june": 6,
+    "jul": 7,
+    "july": 7,
+    "aug": 8,
+    "august": 8,
+    "sep": 9,
+    "sept": 9,
+    "september": 9,
+    "oct": 10,
+    "october": 10,
+    "nov": 11,
+    "november": 11,
+    "dec": 12,
+    "december": 12,
+}
+_EN_MONTH_YEAR_RE = re.compile(r"^([a-z]+)\s*,?\s*(\d{4})$", flags=re.IGNORECASE)
+
+
 def _parse_expiry_date(raw: str | None, *, fallback_year: int | None = None) -> date | None:
     """Parse deadline/end strings into an inclusive expiry date (month-only resolves to month end)."""
     if not raw or not isinstance(raw, str):
@@ -950,10 +980,21 @@ def _parse_expiry_date(raw: str | None, *, fallback_year: int | None = None) -> 
         m, y = int(my_match.group(1)), int(my_match.group(2))
         if 1 <= m <= 12 and 2020 <= y <= 2035:
             return date(y, m, calendar.monthrange(y, m)[1])
+    vi_my_match = _VI_MONTH_YEAR_RE.match(lower)
+    if vi_my_match:
+        m, y = int(vi_my_match.group(1)), int(vi_my_match.group(2))
+        if 1 <= m <= 12 and 2020 <= y <= 2035:
+            return date(y, m, calendar.monthrange(y, m)[1])
     ym_match = re.match(r"^(\d{4})[/\-](\d{1,2})$", lower)
     if ym_match:
         y, m = int(ym_match.group(1)), int(ym_match.group(2))
         if 1 <= m <= 12 and 2020 <= y <= 2035:
+            return date(y, m, calendar.monthrange(y, m)[1])
+    en_my_match = _EN_MONTH_YEAR_RE.match(lower)
+    if en_my_match:
+        m = _EN_MONTH_YEAR_MAP.get(en_my_match.group(1).lower())
+        y = int(en_my_match.group(2))
+        if m is not None and 2020 <= y <= 2035:
             return date(y, m, calendar.monthrange(y, m)[1])
     parsed = parse_date_value(raw)
     if parsed is not None:
@@ -985,24 +1026,34 @@ def resolve_effective_registration_status(
         deadline_dt = _parse_expiry_date(registration_deadline, fallback_year=fallback_yr)
         if deadline_dt is not None and deadline_dt < today_dt:
             return "closed"
-        if deadline_dt is None and event_end:
-            event_end_dt = _parse_expiry_date(event_end, fallback_year=fallback_yr)
-            if event_end_dt is not None and event_end_dt < today_dt:
-                return "closed"
-        if deadline_dt is None and timeline_end_dates:
-            parsed_stages = [
-                dt
-                for raw in timeline_end_dates
-                if (dt := _parse_expiry_date(raw, fallback_year=fallback_yr)) is not None
-            ]
-            if parsed_stages and max(parsed_stages) < today_dt:
-                return "closed"
+        event_end_dt = _parse_expiry_date(event_end, fallback_year=fallback_yr) if event_end else None
+        if deadline_dt is None and event_end_dt is not None and event_end_dt < today_dt:
+            return "closed"
+        parsed_stages = [
+            dt
+            for raw in (timeline_end_dates or ())
+            if (dt := _parse_expiry_date(raw, fallback_year=fallback_yr)) is not None
+        ]
+        if deadline_dt is None and parsed_stages and max(parsed_stages) < today_dt:
+            return "closed"
         if normalized in {"open", "upcoming"} and deadline_dt is None and name:
             s_month = extract_season_month(name)
             if s_month is not None and fallback_yr is not None:
                 month_end = date(fallback_yr, s_month, calendar.monthrange(fallback_yr, s_month)[1])
                 if month_end < today_dt:
                     return "closed"
+        # Close undated contests from a past season year unless an event/stage end is still in the future.
+        has_future_end = (event_end_dt is not None and event_end_dt >= today_dt) or any(
+            dt >= today_dt for dt in parsed_stages
+        )
+        if (
+            normalized in {"open", "upcoming"}
+            and deadline_dt is None
+            and not has_future_end
+            and fallback_yr is not None
+            and date(fallback_yr, 12, 31) < today_dt
+        ):
+            return "closed"
     return normalized
 
 

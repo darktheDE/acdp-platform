@@ -68,6 +68,7 @@ export function ModeDonutChart({ data }: { data: ModeTeamMetricDTO[] }) {
       title="Hình thức Tổ chức & Quy mô Đội"
       subtitle="Nhấp vào hình thức thi để lọc nhanh; đối chiếu số lượng thi cá nhân hay lập nhóm"
       ariaLabel="Biểu đồ tròn phân bố hình thức tổ chức và quy mô đội thi"
+      chartContainerClassName="min-h-80 w-full min-w-0 sm:h-80"
       tableContent={
         <table className="w-full text-left text-xs">
           <caption className="visually-hidden">Ma trận hình thức tổ chức và quy mô đội thi</caption>
@@ -92,7 +93,7 @@ export function ModeDonutChart({ data }: { data: ModeTeamMetricDTO[] }) {
     >
       {mounted ? (
         <div className="flex h-full flex-col items-center justify-center gap-4 sm:flex-row">
-          <div className="h-56 w-full sm:w-1/2">
+          <div className="h-52 w-full shrink-0 sm:h-56 sm:w-1/2">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -102,6 +103,8 @@ export function ModeDonutChart({ data }: { data: ModeTeamMetricDTO[] }) {
                   innerRadius={48}
                   outerRadius={82}
                   paddingAngle={3}
+                  stroke="var(--color-surface)"
+                  strokeWidth={2}
                   cursor="pointer"
                   onClick={(entry) => {
                     const m = (entry as unknown as { mode?: string })?.mode;
@@ -137,7 +140,7 @@ export function ModeDonutChart({ data }: { data: ModeTeamMetricDTO[] }) {
                         router.push(`/competitions?mode=${encodeURIComponent(entry.mode)}`);
                       }
                     }}
-                    className="flex w-full items-center justify-between gap-2 rounded-md border border-[var(--color-border)] px-2.5 py-1.5 text-left transition-colors hover:border-[var(--color-brand-primary)] disabled:cursor-default disabled:hover:border-[var(--color-border)]"
+                    className="flex min-h-9 w-full items-center justify-between gap-2 rounded-md border border-[var(--color-border)] px-2.5 py-1.5 text-left transition-colors hover:border-[var(--color-brand-primary)] disabled:cursor-default disabled:hover:border-[var(--color-border)]"
                   >
                     <span className="inline-flex items-center gap-2 font-medium text-[var(--color-text-primary)]">
                       <span

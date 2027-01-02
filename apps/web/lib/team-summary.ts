@@ -37,7 +37,7 @@ export function buildTeamEmailSummaryText(
       `- Giải thưởng: ${prizeText}`,
       `- Quy mô đội theo thể lệ: ${competition.team_profile || "Theo thể lệ BTC"}`,
       `- Đơn vị tổ chức: ${organizersText}`,
-      `- Nguồn tham khảo: ${competition.canonical_url}`,
+      `- Nguồn tham khảo: ${competition.display_url || competition.canonical_url}`,
     );
     if (competition.official_rules_url && competition.official_rules_url !== competition.canonical_url) {
       lines.push(`- Thể lệ chính thức: ${competition.official_rules_url}`);

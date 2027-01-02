@@ -24,13 +24,33 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://acdp-platform.vercel.app";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "ACDP | Nền tảng Khám phá Cuộc thi Công nghệ & Học thuật",
     template: "%s | ACDP",
   },
   description:
     "Khám phá cuộc thi học thuật & công nghệ, theo dõi xu hướng giải thưởng theo tháng và tra cứu thể lệ kèm nguồn tham khảo xác thực.",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "vi_VN",
+    siteName: "ACDP",
+    title: "ACDP | Nền tảng Khám phá Cuộc thi Công nghệ & Học thuật",
+    description:
+      "Khám phá hackathon, cuộc thi AI, Lập trình & An toàn thông tin, theo dõi xu hướng giải thưởng và tra cứu thể lệ kèm trích dẫn nguồn chính thức.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "ACDP | Nền tảng Khám phá Cuộc thi Công nghệ & Học thuật",
+    description:
+      "Khám phá cuộc thi học thuật & công nghệ và tra cứu thể lệ kèm nguồn tham khảo xác thực.",
+  },
   icons: {
     icon: "/favicon.svg",
   },

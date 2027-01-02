@@ -9,16 +9,24 @@ interface ChartCardProps {
   ariaLabel: string;
   children: ReactNode;
   tableContent: ReactNode;
+  chartContainerClassName?: string;
 }
 
-export function ChartCard({ title, subtitle, ariaLabel, children, tableContent }: ChartCardProps) {
+export function ChartCard({
+  title,
+  subtitle,
+  ariaLabel,
+  children,
+  tableContent,
+  chartContainerClassName = "h-80 w-full min-w-0",
+}: ChartCardProps) {
   const [showTable, setShowTable] = useState(false);
 
   return (
     <section
       role="region"
       aria-label={ariaLabel}
-      className="flex flex-col rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
+      className="flex min-w-0 flex-col rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
     >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
@@ -49,7 +57,7 @@ export function ChartCard({ title, subtitle, ariaLabel, children, tableContent }
           {tableContent}
         </div>
       ) : (
-        <div className="h-80 w-full min-w-0">{children}</div>
+        <div className={chartContainerClassName}>{children}</div>
       )}
     </section>
   );

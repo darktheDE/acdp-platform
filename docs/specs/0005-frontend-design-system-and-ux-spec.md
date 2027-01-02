@@ -192,28 +192,41 @@ Theo quy chuẩn WCAG 2.2 Level AA, văn bản thường yêu cầu tỷ lệ t�
 ```text
 apps/web/
 ├── app/
-│   ├── layout.tsx                   # Khai báo font Plus Jakarta Sans / Be Vietnam Pro / JetBrains Mono & ThemeProvider
-│   ├── globals.css                  # Tailwind v4 @theme & Dark CSS variables
-│   ├── page.tsx                     # Landing / Điều hướng thông minh tới Explorer & Dashboard
+│   ├── layout.tsx                   # Font Plus Jakarta Sans / Be Vietnam Pro / JetBrains Mono, OG/Twitter/canonical
+│   ├── not-found.tsx                # Trang 404 tiếng Việt đồng bộ Design System
+│   ├── robots.ts                    # Cấu hình robots.txt (chặn /admin, /api/)
+│   ├── sitemap.ts                   # Sinh động sitemap.xml an toàn khi build offline
+│   ├── globals.css                  # Tailwind v4 @theme, Dark CSS variables, .bg-dot-grid, .hero-ambient
+│   ├── page.tsx                     # Split Asymmetric Hero 60/40, Live Spotlight, FeaturedTabs, Bento Grid, CTA
 │   ├── competitions/
-│   │   ├── page.tsx                 # Explorer: Grid thẻ cuộc thi, bộ lọc faceted, sắp xếp deadline_asc
-│   │   └── [key]/page.tsx           # Chi tiết: Timeline, Giải thưởng, 8 trường Silver, Ghép đội & Bookmark
-│   ├── dashboard/page.tsx           # Analytics Dashboard (4 KPI cards + 5 Recharts widgets, HK1/HK2/Hè)
-│   ├── copilot/page.tsx             # Trợ lý thể lệ RAG (render Markdown + trích dẫn URL kiểm chứng)
-│   ├── bookmarks/page.tsx           # Danh sách cuộc thi đã lưu + ghi chú cá nhân
-│   ├── profile/page.tsx             # Hồ sơ Mini-CV, kỹ năng, vai trò & tệp PDF
+│   │   ├── page.tsx                 # Explorer: phân trang PAGE_SIZE=24, lọc include_simulated=false
+│   │   └── [key]/page.tsx           # Chi tiết: generateMetadata động, 8 trường Silver, ghi chú quỹ học bổng
+│   ├── dashboard/page.tsx           # Analytics Dashboard (mặc định Dữ liệu thực tế, toggle Gồm mô phỏng 2027)
+│   ├── copilot/page.tsx             # Trợ lý thể lệ (preview 2 cột khi chưa đăng nhập, Markdown + trích dẫn)
+│   ├── bookmarks/
+│   │   ├── layout.tsx               # Metadata title riêng
+│   │   └── page.tsx                 # Danh sách cuộc thi đã lưu + ghi chú cá nhân
+│   ├── profile/
+│   │   ├── layout.tsx               # Metadata title riêng
+│   │   └── page.tsx                 # Hồ sơ Mini-CV, kỹ năng, vai trò & tệp PDF
 │   ├── teams/
-│   │   ├── page.tsx                 # Danh sách đội thi của tôi & yêu cầu gia nhập
+│   │   ├── layout.tsx               # Metadata title riêng
+│   │   ├── page.tsx                 # Danh sách đội thi của tôi (preview quy trình khi chưa đăng nhập)
 │   │   └── [teamId]/page.tsx        # Chi tiết đội & Phiếu tổng hợp A4 gửi giảng viên
-│   ├── admin/page.tsx               # Bảng điều khiển Quản trị RBAC & sức khỏe dịch vụ
-│   └── login/page.tsx               # Đăng nhập / Đăng ký tài khoản (PostgreSQL 18 Auth)
+│   ├── admin/
+│   │   ├── layout.tsx               # Metadata noindex, title riêng
+│   │   └── page.tsx                 # Bảng điều khiển Quản trị RBAC & sức khỏe dịch vụ
+│   └── login/
+│       ├── layout.tsx               # Metadata title riêng
+│       └── page.tsx                 # Đăng nhập / Đăng ký (giữ ?next= an toàn)
 ├── components/
 │   ├── brand/AcdpLogo.tsx           # LogoMark, LogoFull (trung lập), LogoMonochrome
 │   ├── charts/                      # Client components bọc Recharts (DomainBarChart, SeasonalityChart...)
 │   ├── competitions/                # CompetitionCard, CompetitionTeamsSection, FilterSidebar, BookmarkButton
+│   ├── home/                        # FeaturedTabs, HomeBentoGrid
 │   ├── teams/                       # TeamSummarySheet (Phiếu tổng hợp A4)
 │   ├── copilot/                     # CopilotWorkspace (react-markdown + remark-gfm)
-│   ├── layout/                      # AppShell, TopNav, ThemeToggle, MobileNavDrawer
+│   ├── layout/                      # AppShell (Footer 4 cột), TopNav (kính mờ + User Dropdown), CommandSearch (Ctrl+K), ThemeToggle
 │   └── ui/                          # CitationChip, PrizeBadge, Skeletons
 ├── lib/
 │   ├── api-client.ts                # Fetch wrapper đọc kiểu từ types/api.d.ts
@@ -256,6 +269,13 @@ Bảng ánh xạ chính xác từng Widget trên giao diện với nguồn dữ 
 ### 3.3. Định dạng Số & Tiền tệ Việt Nam (`tabular-nums`)
 
 Mọi giá trị tiền tệ (`total_prize_vnd`, `allocated_prize_vnd`, `estimated_value_vnd`) áp dụng hàm định dạng chuẩn `Intl.NumberFormat("vi-VN")` kết hợp rút gọn thông minh (`1.25 tỷ VNĐ`, `45 triệu VNĐ`, giữ giá trị đầy đủ trong `title` hoặc Tooltip) kèm lớp Tailwind `font-mono tabular-nums` để cột số trong bảng luôn thẳng hàng dọc.
+
+### 3.4. Nâng cấp Trải nghiệm Khám phá, SEO & Bảo mật (`TASK-FIN-08`)
+
+- **Shell & Discovery**: `TopNav.tsx` chuyển sang thanh kính mờ `h-16` kết hợp `CommandSearch.tsx` (`Ctrl+K` / `⌘K`) và User Dropdown; `AppShell.tsx` triển khai Footer 4 cột kèm chỉ báo trạng thái hệ thống; trang chủ dùng Split Hero 60/40 + Live Spotlight, `FeaturedTabs.tsx` (loại bỏ cặp trùng 2026/2027), lưới 5 lĩnh vực và `HomeBentoGrid.tsx`.
+- **Trạng thái phiên & Bookmark**: `AuthProvider` (`lib/auth-context.tsx`) dùng cờ phiên `acdp_has_session` trên `localStorage` để tránh gọi `POST /api/v1/auth/refresh` thừa gây lỗi `401` cho khách, đồng thời giữ `bookmarkedKeys` dùng chung toàn ứng dụng.
+- **Tách dữ liệu thực tế vs. mô phỏng**: `/dashboard` mặc định tải `?include_simulated=false` (có nút bật `Gồm mô phỏng 2027`); `/competitions` và `FilterSidebar.tsx` hỗ trợ checkbox **Ẩn bản mô phỏng 2027** cùng auto-apply filter trên desktop.
+- **SEO, Caching & CSP**: Bổ sung `robots.ts`, `sitemap.ts`, `generateMetadata` động, metadata layout riêng cho từng route client, `next: { revalidate: 120 }` trong `api-client.ts` và header `Content-Security-Policy` tại `apps/web/next.config.ts` (`connect-src 'self' https:` trên Vercel).
 
 ---
 
